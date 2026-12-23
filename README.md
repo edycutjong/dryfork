@@ -99,8 +99,15 @@ npx github:edycutjong/dryfork prove --row C1      # one row of the published lis
 ```
 
 The [list of rows](evidence) and its hash were committed before the first recorded result: 117 past epochs, and 18 real
-changes by subnet owners that are made again on the fork. Results so far are in
-[`evidence/proof.jsonl`](evidence/proof.jsonl), one line per row; the run is not finished. Row C5 could not run at first: the
+changes by subnet owners that are made again on the fork. Results are in
+[`evidence/proof.jsonl`](evidence/proof.jsonl), one line per row.
+
+- **The 18 owner changes are done.** They are on 17 subnets and 12 versions of the runtime. In 17 of them the change made a
+  difference, and all 17 came out equal to mainnet: 6 under Yuma consensus, 11 under `null`. One made no difference. Two were
+  equal only with their block's own transactions.
+- **The 117 epochs are still running.**
+
+Row C5 could not run at first: the
 list gives no value for it, and our check expected one. We fixed the check and ran it again; the first line is in the history.
 
 If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says so in

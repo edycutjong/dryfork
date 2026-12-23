@@ -2374,12 +2374,12 @@ var real_cases_default = {
     equal: 2
   },
   "epoch_consensus=null": {
-    cases: 9,
-    equal: 9
+    cases: 11,
+    equal: 11
   },
   "epoch_consensus=yuma": {
-    cases: 1,
-    equal: 1
+    cases: 2,
+    equal: 2
   },
   liquid_alpha_enabled: {
     cases: 1,
