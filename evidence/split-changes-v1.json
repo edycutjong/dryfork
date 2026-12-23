@@ -1,0 +1,237 @@
+{
+"what": "every split change by an owner that the chain recorded in the 90 days before block 9,780,432",
+"rows": [
+{
+"netuid": 114,
+"call": 9779022
+},
+{
+"netuid": 111,
+"call": 9778898
+},
+{
+"netuid": 22,
+"call": 9777646
+},
+{
+"netuid": 31,
+"call": 9774545
+},
+{
+"netuid": 68,
+"call": 9774145
+},
+{
+"netuid": 116,
+"call": 9771561
+},
+{
+"netuid": 7,
+"call": 9770830
+},
+{
+"netuid": 3,
+"call": 9767698
+},
+{
+"netuid": 90,
+"call": 9765262
+},
+{
+"netuid": 120,
+"call": 9764523
+},
+{
+"netuid": 136,
+"call": 9762737
+},
+{
+"netuid": 134,
+"call": 9762434
+},
+{
+"netuid": 93,
+"call": 9756908
+},
+{
+"netuid": 60,
+"call": 9752676
+},
+{
+"netuid": 133,
+"call": 9750894
+},
+{
+"netuid": 33,
+"call": 9750371
+},
+{
+"netuid": 137,
+"call": 9750321
+},
+{
+"netuid": 29,
+"call": 9745121
+},
+{
+"netuid": 139,
+"call": 9744434
+},
+{
+"netuid": 113,
+"call": 9743478
+},
+{
+"netuid": 69,
+"call": 9742823
+},
+{
+"netuid": 43,
+"call": 9740572
+},
+{
+"netuid": 76,
+"call": 9735074
+},
+{
+"netuid": 49,
+"call": 9732796
+},
+{
+"netuid": 131,
+"call": 9732591
+},
+{
+"netuid": 44,
+"call": 9730837
+},
+{
+"netuid": 66,
+"call": 9730591
+},
+{
+"netuid": 117,
+"call": 9721092
+},
+{
+"netuid": 47,
+"call": 9718133
+},
+{
+"netuid": 78,
+"call": 9693296
+},
+{
+"netuid": 41,
+"call": 9688863
+},
+{
+"netuid": 51,
+"call": 9685277
+},
+{
+"netuid": 96,
+"call": 9683815
+},
+{
+"netuid": 130,
+"call": 9683527
+},
+{
+"netuid": 23,
+"call": 9669363
+},
+{
+"netuid": 50,
+"call": 9644234
+},
+{
+"netuid": 99,
+"call": 9634742
+},
+{
+"netuid": 72,
+"call": 9629725
+},
+{
+"netuid": 81,
+"call": 9619123
+},
+{
+"netuid": 97,
+"call": 9592269
+},
+{
+"netuid": 103,
+"call": 9591285
+},
+{
+"netuid": 24,
+"call": 9587431
+},
+{
+"netuid": 115,
+"call": 9580999
+},
+{
+"netuid": 91,
+"call": 9568784
+},
+{
+"netuid": 119,
+"call": 9539736
+},
+{
+"netuid": 87,
+"call": 9505951
+},
+{
+"netuid": 42,
+"call": 9490975
+},
+{
+"netuid": 59,
+"call": 9476692
+},
+{
+"netuid": 124,
+"call": 9476454
+},
+{
+"netuid": 106,
+"call": 9419475
+},
+{
+"netuid": 118,
+"call": 9412610
+},
+{
+"netuid": 92,
+"call": 9399960
+},
+{
+"netuid": 20,
+"call": 9378110
+},
+{
+"netuid": 54,
+"call": 9376080
+},
+{
+"netuid": 73,
+"call": 9372736
+},
+{
+"netuid": 98,
+"call": 9371009
+},
+{
+"netuid": 8,
+"call": 9321052
+},
+{
+"netuid": 122,
+"call": 9319434
+}
+]
+}

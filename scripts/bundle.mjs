@@ -8,5 +8,5 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
-  external: ['@acala-network/*', '@polkadot/*'],
+  external: ['@acala-network/*', '@polkadot/*', 'ws'],
 })
