@@ -227,6 +227,9 @@ function drawRefusal(text: string, error: { name: string; message: string }) {
 /** an example that shows winners and losers, so that an empty answer is never the end */
 const ready = () =>
   `<button type="button" class="try" data-netuid="44" data-change="--set epoch_consensus=null">See one that moves 25 slots on subnet 44</button>`
+/** the subnets that need no node at all, as buttons */
+const readyNow = () =>
+  BUNDLED.map((x) => `<button type="button" class="try" data-netuid="${x}">Subnet ${x}</button>`).join(' ')
 
 function notice(html: string, bad = false) {
   const el = $('notice')
@@ -237,11 +240,45 @@ function notice(html: string, bad = false) {
 
 const snapshotNote = () => {
   const b = subnet.built
-  return b ? `block ${n(b.block)}, ${ago(b.builtAt)}` : ''
+  if (!b) return ''
+  const age = ago(b.builtAt)
+  return `block ${n(b.block)}, ${age === 'today' ? 'read today' : age}`
 }
 
 function showAge() {
   $('at-age').textContent = subnet.built ? `state: ${snapshotNote()}` : 'state: read from the public node'
+}
+
+/** stop what the engine is doing: a late answer must never be drawn over a newer question */
+function cancel() {
+  if (!pending && !loading) return
+  worker?.terminate()
+  worker = undefined
+  pending = undefined
+  loading = 0
+  busy(false)
+  $('steps').hidden = true
+  for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
+}
+
+/**
+ * The node is down, or the visitor would rather not wait for it: the answer built into the page, with its age. When
+ * the page has none for this change it shows another one and says which, never an invented one.
+ */
+function fallBack(change: string, lead: string) {
+  const runs = subnet.built!.reports.runs
+  const asked = runs.some((r) => r.text === change)
+  const shown = asked ? change : subnet.offered[0]!
+  $<HTMLInputElement>('live').checked = false
+  const select = $<HTMLSelectElement>('change')
+  select.value = shown
+  showKind()
+  showBuilt(shown)
+  remember(shown, false)
+  const other = asked
+    ? ''
+    : ` The page has no answer ready for <code>${escapeText(change)}</code>, so this is <code>${escapeText(shown)}</code>.`
+  notice(`<strong>${lead}</strong> Using ${snapshotNote()}.${other}`, true)
 }
 
 /** the answer computed when the page was built, if there is one for this change */
@@ -315,6 +352,11 @@ function run(push = true) {
     live,
     ...(subnet.data && { data: subnet.data }),
   })
+  // the public node may be slow, busy or down: the page's own answer is one press away, from the first second
+  if (live && subnet.built)
+    notice(
+      `Reading the public node can take a minute. <button type="button" class="try" id="no-wait">Do not wait: show the ready answer (${snapshotNote()})</button>`,
+    )
   if (push) remember(change, live)
 }
 
@@ -326,8 +368,7 @@ function fail(what: string, why: string) {
   busy(false)
   $('steps').hidden = true
   for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
-  const fallback = pending?.live && subnet.built ? ` Using ${snapshotNote()} instead.` : ''
-  notice(`<strong>${escapeText(what)}.</strong> ${escapeText(why)}${fallback}`, true)
+  notice(`<strong>${escapeText(what)}.</strong> ${escapeText(why)}`, true)
 }
 
 function answer(a: Answer) {
@@ -351,11 +392,12 @@ function answer(a: Answer) {
     loading = 0
     busy(false)
     $('steps').hidden = true
-    $('outcome').textContent = 'That subnet could not be read.'
-    notice(
-      `${escapeText(a.message)} The page has these ready: ${BUNDLED.map((x) => `subnet ${x}`).join(', ')}.`,
-      true,
-    )
+    const down = a.name === 'NodeUnavailable'
+    $('outcome').textContent = down
+      ? 'Node not reachable, and the page has no file for that subnet.'
+      : 'That subnet could not be read.'
+    $('plain').textContent = down ? 'Try again later, or take one that needs no node.' : ''
+    notice(`${escapeText(a.message)} Ready now: ${readyNow()}`, true)
     return
   }
   if (!pending || pending.id !== a.id) return
@@ -368,12 +410,14 @@ function answer(a: Answer) {
       return drawRefusal(p.change, a)
     }
     if (a.name === 'NodeUnavailable' || a.name === 'NoBlock') {
-      pending = p
-      fail('The public node is not reachable', a.message)
-      pending = undefined
-      if (p.live && subnet.built)
-        showBuilt(subnet.built.reports.runs.some((r) => r.text === p.change) ? p.change : subnet.offered[0]!)
-      return
+      busy(false)
+      $('steps').hidden = true
+      for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
+      if (subnet.built) return fallBack(p.change, 'Node not reachable.')
+      return notice(
+        `<strong>Node not reachable.</strong> ${escapeText(a.message)} Ready now: ${readyNow()}`,
+        true,
+      )
     }
     return fail(a.name === 'Usage' ? 'Check the change' : 'It did not finish', a.message)
   }
@@ -390,6 +434,7 @@ function answer(a: Answer) {
   const agrees = p.compare && same(p.compare, a.report) ? ' Same numbers as when the page was built.' : ''
   const disagrees =
     p.compare && !agrees ? ' <strong>These numbers differ from the ones built into the page.</strong>' : ''
+  notice('')
   draw(
     a.report,
     `<strong>Computed in your browser in ${a.seconds.toFixed(1)} s</strong>, ${where}.${agrees}${disagrees}`,
@@ -404,6 +449,7 @@ function load(netuid: number) {
   if (!Number.isInteger(netuid) || netuid < 1 || netuid > 1023)
     return notice('A subnet number is a whole number, for example 1.', true)
   if (BUNDLED.includes(netuid)) return choose(netuid)
+  cancel()
   notice('')
   loading = ++asked
   $('steps').replaceChildren()
@@ -411,6 +457,7 @@ function load(netuid: number) {
   $('outcome').textContent = `Reading subnet ${netuid} from the chain…`
   $('plain').textContent =
     'No file came with the page for this one, so your browser reads it from the public archive node. About two minutes.'
+  notice(`Do not want to wait? Ready now: ${readyNow()}`)
   $('computed').textContent = ''
   for (const id of ['map', 'results', 'closing']) $(id).innerHTML = ''
   send({ type: 'load', id: loading, netuid })
@@ -445,6 +492,7 @@ async function freshen(netuid: number, change: string) {
 }
 
 async function choose(netuid: number, change?: string) {
+  cancel()
   try {
     const there = (await Promise.race([nightly, new Promise<undefined>((r) => setTimeout(r, 300))]))?.[netuid]
     subnet = await bundledSubnet(netuid)
@@ -548,7 +596,13 @@ $('other').addEventListener('keydown', (e) => {
 })
 document.addEventListener('click', (e) => {
   const t = (e.target as Element).closest<HTMLButtonElement>('button.try')
-  if (t) choose(Number(t.dataset.netuid), t.dataset.change)
+  if (!t) return
+  if (t.id === 'no-wait') {
+    const change = pending!.change
+    cancel()
+    return fallBack(change, 'You chose not to wait.')
+  }
+  choose(Number(t.dataset.netuid), t.dataset.change)
 })
 
 // the blink: the fork's threads lie over mainnet's course; what stands still is the same, what jumps has moved
