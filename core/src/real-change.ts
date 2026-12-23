@@ -25,6 +25,8 @@ export interface ChangeRow {
   epoch: number
   before: Hex | null
   after: Hex | null
+  /** false: the list holds no value for this row */
+  changed: boolean
 }
 
 export interface ChangeProof extends Omit<ControlCheck, 'checked'> {
@@ -154,14 +156,18 @@ export async function proveChange(row: ChangeRow, o: ChangeProofOptions = {}): P
   }
   const start = f.layer.fork(putBack)
   const at = f.entry(setting.entry).key(u16le(netuid))
-  if ((await stored(start, at)) !== row.before)
+  // rows 5 and 11 of the list name the setting's timer, not its entry, so it holds no value for them: the call tells
+  const was = row.changed ? row.before : await stored(early.layer, at)
+  const became = row.changed ? row.after : new Map(learned.wrote).get(at)
+  if (became === undefined) throw new Integrity(`the owner's call did not write ${setting.entry}`)
+  if ((await stored(start, at)) !== was)
     throw new Integrity(`after the put-back ${setting.entry} is not what it was before the owner's call`)
 
   const b = new Branches(f, start)
   const hidden = consensus ? await hiddenWeights(f, start, netuid) : []
   b.putAside = hidden.map((key) => ({ label: 'hidden weights sent after the real call', key, value: null }))
   await (o.change ?? applyChange)(b, netuid, change)
-  if (!o.change && (await stored(b.changed, at)) !== row.after)
+  if (!o.change && (await stored(b.changed, at)) !== became)
     throw new Integrity(`the change wrote another value to ${setting.entry} than the owner's call did`)
 
   const withIt = await runEpoch(e, f, b.changed)

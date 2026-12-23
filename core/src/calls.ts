@@ -44,15 +44,33 @@ const EXTRINSIC_INDEX = '0x3a65787472696e7369635f696e646578'
 const PLACEHOLDER = new Uint8Array(64).fill(0xcd)
 PLACEHOLDER.set([0xde, 0xad, 0xbe, 0xef])
 
+const errorName = (f: Fork, e: any): string => {
+  if (!e.isModule) return e.toString()
+  const { section, name } = f.registry.findMetaError(e.asModule)
+  return `${section}.${name}`
+}
+
 /** why the chain said no, as "pallet.Error"; null when it said yes */
 export function refusal(f: Fork, result: Hex): string | null {
   const r: any = f.registry.createType('ApplyExtrinsicResult', result)
   if (r.isErr) return `invalid transaction: ${JSON.stringify(r.asErr.toHuman())}`
   if (r.asOk.isOk) return null
-  const e = r.asOk.asErr
-  if (!e.isModule) return e.toString()
-  const { section, name } = f.registry.findMetaError(e.asModule)
-  return `${section}.${name}`
+  return errorName(f, r.asOk.asErr)
+}
+
+/** the same for a transaction in a finished block, from the block's events */
+export function refusalIn(f: Fork, events: Hex | null, index: number): string | null {
+  if (!events) return 'the block has no events'
+  let done = false
+  for (const { phase, event } of f.registry.createType('Vec<EventRecord>', hexToU8a(events)) as any) {
+    if (!phase.isApplyExtrinsic || phase.asApplyExtrinsic.toNumber() !== index) continue
+    if (event.section === 'system' && event.method === 'ExtrinsicSuccess') done = true
+    const inner = event.section === 'sudo' && event.method === 'Sudid' && event.data[0].isErr
+    const failed = event.section === 'system' && event.method === 'ExtrinsicFailed'
+    if (!inner && !failed) continue
+    return errorName(f, inner ? event.data[0].asErr : event.data[0])
+  }
+  return done ? null : 'the block does not say what became of the transaction'
 }
 
 /** a call sent by root succeeds even when the call inside it failed: that answer is in an event */
@@ -61,10 +79,7 @@ function sudoRefusal(f: Fork, diff: [Hex, Hex | null][]): string | null {
   if (!raw) return null
   for (const { event } of f.registry.createType('Vec<EventRecord>', hexToU8a(raw)) as any) {
     if (event.section !== 'sudo' || event.method !== 'Sudid' || !event.data[0].isErr) continue
-    const e = event.data[0].asErr
-    if (!e.isModule) return e.toString()
-    const { section, name } = f.registry.findMetaError(e.asModule)
-    return `${section}.${name}`
+    return errorName(f, event.data[0].asErr)
   }
   return null
 }

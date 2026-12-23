@@ -1,0 +1,153 @@
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { checkCommand, safeEnvironment } from '../src/run.ts'
+
+const URL_ = 'ws://127.0.0.1:5000'
+const refused = (command: string) => () => checkCommand(command.split(' '), URL_)
+
+describe('a command for the fork', () => {
+  it.each([
+    'btcli --network finney subnets list',
+    'btcli --network=finney subnets list',
+    'btcli subnets list --chain wss://entrypoint-finney.opentensor.ai:443',
+    'python -m btcli --network test subnets list',
+    'btcli --fallback-endpoints wss://example.com x',
+    'btcli wallet list --wallet-path /Users/me/.bittensor/wallets',
+    'btcli wallet list -p ~/.bittensor/wallets',
+    'btcli tx transfer -w ../../real',
+    'btcli tx transfer --signer extension',
+    'btcli tx transfer --signer ledger',
+    'python -S x.py',
+    'python3.12 -E x.py',
+    'python -I x.py',
+    'python -uBI x.py',
+    '/usr/bin/python3 -W ignore -S x.py',
+  ])('%s is refused', (command) => {
+    expect(refused(command)).toThrow(expect.objectContaining({ name: 'Unsafe' }))
+  })
+
+  it.each([
+    `btcli --network ${URL_} subnets list`,
+    'btcli --fallback-endpoints none subnets list',
+    'btcli tx transfer -w alice --dest 5F',
+    'python -c print("-S")',
+    'python x.py -S -I --network finney',
+    'python -m pytest -I',
+  ])('%s may run', (command) => {
+    expect(refused(command)).not.toThrow()
+  })
+})
+
+describe('the environment of a guarded program', () => {
+  it('inherits nothing of the user’s Bittensor settings, and has a home of its own', () => {
+    const env = safeEnvironment({ url: URL_, port: 5000 }, '/tmp/h', '/tmp/r', {
+      PATH: '/bin',
+      HOME: '/Users/me',
+      BT_WALLET_PATH: '/Users/me/.bittensor/wallets',
+      BT_NETWORK: 'finney',
+      DRYFORK_ALLOW: '127.0.0.1:9944',
+      MINE: 'kept',
+    })
+    expect(env).toMatchObject({
+      HOME: '/tmp/h',
+      BT_NETWORK: URL_,
+      BT_FALLBACK_ENDPOINTS: 'none',
+      BT_ARCHIVE_ENDPOINTS: 'none',
+      DRYFORK_ALLOW: '127.0.0.1:5000',
+      MINE: 'kept',
+    })
+    expect(env.BT_WALLET_PATH).toBeUndefined()
+  })
+})
+
+const PYTHON = spawnSync('python3', ['-c', 'import sys; print(sys.version_info >= (3, 9))'], {
+  encoding: 'utf8',
+})
+describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in place of the fork', () => {
+  const seen: number[] = []
+  const servers = [0, 1].map((i) =>
+    createServer((s) => {
+      seen.push(i)
+      s.destroy()
+    }),
+  )
+  let ports: number[]
+  const runs = mkdtempSync(join(tmpdir(), 'dryfork-test-'))
+  beforeAll(async () => {
+    ports = await Promise.all(
+      servers.map(
+        (s) => new Promise<number>((r) => s.listen(0, '127.0.0.1', () => r((s.address() as any).port))),
+      ),
+    )
+    const node = {
+      url: `ws://127.0.0.1:${ports[0]}`,
+      port: ports[0],
+      token: 't',
+      netuid: 1,
+      pid: process.pid,
+    }
+    writeFileSync(join(runs, `${ports[0]}.json`), JSON.stringify(node))
+  })
+  afterAll(() => {
+    for (const s of servers) s.close()
+  })
+  const run = (...command: string[]) =>
+    new Promise<{ code: number | null; out: string; err: string }>((done) => {
+      const bin = fileURLToPath(new URL('../src/bin.ts', import.meta.url))
+      const child = spawn(process.execPath, [bin, 'run', '--', ...command], {
+        env: { ...process.env, DRYFORK_RUN: runs, BT_WALLET_PATH: '/secret/wallets' },
+      })
+      let [out, err] = ['', '']
+      child.stdout.on('data', (d) => (out += d))
+      child.stderr.on('data', (d) => (err += d))
+      child.on('exit', (code) => done({ code, out, err }))
+    })
+  const connect = (port: number | string) =>
+    `import socket; socket.create_connection(("127.0.0.1", ${port}), 5); print("reached")`
+
+  it('lets a program reach its fork', async () => {
+    const r = await run('python3', '-c', connect(ports[0]!))
+    expect(r).toMatchObject({ code: 0, out: 'reached\n' })
+    expect(r.err).not.toContain('not guarded')
+  })
+
+  it('stops it before another port of this machine, and says so', async () => {
+    seen.length = 0
+    const r = await run('python3', '-c', connect(ports[1]!))
+    expect(r.code).not.toBe(0)
+    expect(r.err).toContain(`refused a connection to 127.0.0.1:${ports[1]}`)
+    expect(seen).toEqual([])
+  })
+
+  it('stops it before a public host', async () => {
+    const r = await run(
+      'python3',
+      '-c',
+      'import socket; socket.create_connection(("entrypoint-finney.opentensor.ai", 443), 5)',
+    )
+    expect(r.err).toContain('refused a lookup of entrypoint-finney.opentensor.ai')
+  })
+
+  it('gives it a test wallet, and not the path of the user’s', async () => {
+    const r = await run(
+      'python3',
+      '-c',
+      'import os, pathlib; print(os.environ.get("BT_WALLET_PATH")); print([p.name for p in pathlib.Path.home().joinpath(".bittensor/wallets").iterdir()])',
+    )
+    expect(r.out).toBe("None\n['alice']\n")
+  })
+
+  it('says when no guard reported in', async () => {
+    expect((await run('/bin/echo', 'hi')).err).toContain('this program is not guarded')
+  })
+
+  it('passes on the exit code, and has its own for a refusal', async () => {
+    expect((await run('python3', '-c', 'raise SystemExit(3)')).code).toBe(3)
+    expect((await run('python3', '-I', '-c', '1')).code).toBe(5)
+  })
+})

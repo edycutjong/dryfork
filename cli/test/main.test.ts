@@ -59,7 +59,7 @@ describe('command line', () => {
       new NoEpoch(),
       new NodeUnavailable(),
       new RefusedUpstream(),
-      new OfflineRead(),
+      new OfflineRead('x'),
       new Error(),
     ].map(exitCode)
     expect(codes).toEqual([2, 2, 3, 5, 6, 1])

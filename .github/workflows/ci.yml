@@ -27,6 +27,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # the bundle is in the repository so that npx can run it without a build step; it must be the one of this source
+      - run: git diff --exit-code --stat dist
       - run: pip install -q -e '.[dev]'
       - run: ruff check python && ruff format --check python
       - run: npm run test:python

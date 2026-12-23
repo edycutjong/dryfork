@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import type { PassedOver, Report } from '@dryfork/core'
+import type { Edit, PassedOver, Report } from '@dryfork/core'
 import {
   ARCHIVE,
   ChainRefused,
@@ -9,6 +10,7 @@ import {
   Guard,
   Integrity,
   isPassedOver,
+  lastEpoch,
   NoBlock,
   NodeUnavailable,
   NoEpoch,
@@ -24,10 +26,17 @@ import {
   Unsafe,
   Usage,
   upgrade,
+  verifySnapshot,
   whatIf,
 } from '@dryfork/core'
 import { DiskCache } from '@dryfork/core/cache'
+import { DEV_WALLET } from './dev-wallet.ts'
+import type { AsResult } from './local-node.ts'
+import { startNode } from './local-node.ts'
 import { append, describeLine, finished, isEqual, pickRows, proofList, runRow } from './proof-list.ts'
+import type { Running } from './run.ts'
+import { announce, control, findRunning, runGuarded } from './run.ts'
+import { buildSnapshot, describeSnapshot, pullSnapshot, readSnapshot } from './snapshots.ts'
 
 const HELP = `dryfork: fork Bittensor with a subnet's real state, change one thing, run the epoch, and read who gains and who loses.
 
@@ -38,6 +47,15 @@ Usage
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
+
+  dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
+  dryfork run -- <command>                 run btcli or a script against it, unable to reach anything else
+  dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
+  dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
+
+  dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
+  dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
+  dryfork snapshot pull --netuid <n> --from <url>
 
 Changes (one at a time)
   --set <name>=<value>       a setting that acts in the epoch: ${SETTINGS.map((s) => s.name).join(', ')}
@@ -51,6 +69,12 @@ Options
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
   --json                print the result as JSON
   --out <file>          prove --set: add each row to this file, and pass over rows it already holds
+  --offline             what-if, prove: use the snapshot that came with dryfork, and no network
+  --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
+  --local-node          snapshot build: also keep what a local node reads in its first blocks
+  --at <block>          up: fork after this block, latest, or last-epoch (the epoch is then the first new block)
+  --port <n>            up, run, as, delegate: port of the local node (up: any free one)
+  --allow-origin <url>  up: let web pages of this address connect
   --endpoint <url>      archive node to read from (default ${ARCHIVE})
   --no-cache            read everything from the chain again
   -h, --help            show this text
@@ -119,9 +143,116 @@ const release = (text: string | undefined, i: number): number => {
 const describePair = (r: Report | PassedOver): string =>
   isPassedOver(r) ? `Runtime v${r.from} -> v${r.to}: passed over, ${r.skipped}` : describeReport(r)
 
+async function callAs(
+  node: Running,
+  who: string,
+  [call, ...args]: string[],
+  json?: boolean,
+): Promise<number> {
+  if (!call) throw new Usage('as needs a call: dryfork as owner -- adminUtils.sudoSetTempo 114 360')
+  const values = args.map((a) => {
+    try {
+      // big numbers stay text, so that no digit is lost
+      return /^\d{16,}$/.test(a) ? a : JSON.parse(a)
+    } catch {
+      return a
+    }
+  })
+  const r = await control<AsResult>(node, 'dryfork_as', { from: who, call, args: values })
+  if (json) console.log(JSON.stringify(r, null, 2))
+  if (r.error) throw new ChainRefused(`${r.call} from ${r.from}`, r.error)
+  if (!json) console.log(`${r.call} from ${r.from} went through in block ${r.block} of the fork.`)
+  return 0
+}
+
+async function delegate(node: Running, role: string, json?: boolean): Promise<number> {
+  const r = await control<{ account: string; uid?: number; edits: Edit[] }>(node, 'dryfork_delegate', {
+    role,
+  })
+  const command =
+    r.uid === undefined
+      ? `dryfork run -- btcli tx set-hyperparameter --netuid ${node.netuid} --name <name> --value <value> -w ${DEV_WALLET} --proxy-for ${r.account} --no-mev-shield`
+      : `dryfork run -- python <your script>   # SetWeights(netuid=${node.netuid}, ..., for_hotkey="${r.account}"), signed by wallet "${DEV_WALLET}"`
+  if (json) console.log(JSON.stringify({ ...r, command }, null, 2))
+  else {
+    console.log(`Edits we made on the fork:${r.edits.length ? '' : ' none, this was in place already'}`)
+    for (const e of r.edits) console.log(`  ${e.label}  (${e.name})`)
+    console.log(`\nNow the test wallet can act for ${r.account}:\n  ${command}`)
+  }
+  return 0
+}
+
+type Shared = { netuid: number; guard: Guard; cache?: DiskCache; onStep: (text: string) => void }
+
+async function up(
+  o: Shared & { at?: string | undefined; port?: number | undefined; origins?: string[] | undefined },
+) {
+  const { at = 'latest', ...rest } = o
+  const last = await lastEpoch(o.guard, o.netuid)
+  const block = at === 'latest' ? last.head : at === 'last-epoch' ? last.block - 1 : wholeNumber('at', at)
+  const node = await startNode({ ...rest, block })
+  const forget = announce(node)
+  console.log(`Local node ready: ${node.url}
+  A fork of mainnet after block ${node.forkedAt}, runtime ${node.spec}, with its own genesis hash: a signature made here is worth nothing there.
+  Edits we made: ${node.edits.map((e) => e.label).join('; ')}
+
+  dryfork run -- btcli subnets list                     btcli and the SDK, unable to reach anything else
+  dryfork delegate owner                                let the test wallet act for the owner of subnet ${o.netuid}
+  dryfork as owner -- adminUtils.sudoSetTempo ${o.netuid} 360   one call as the owner, without a key
+
+Ctrl+C stops it.`)
+  await new Promise<void>((done) => {
+    for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(s, () => done())
+  })
+  forget()
+  await node.close()
+  return 0
+}
+
+async function snapshotCommand(
+  what: string,
+  {
+    folder,
+    from,
+    block,
+    netuid,
+    guard,
+    onStep,
+    localNode,
+  }: Shared & {
+    folder: string
+    from?: string | undefined
+    block?: number | undefined
+    localNode?: boolean | undefined
+  },
+): Promise<number> {
+  if (what === 'build') {
+    const m = await buildSnapshot({ netuid, block, folder, guard, onStep, localNode })
+    console.log(
+      `Kept in ${folder}: ${describeSnapshot(m)}\nIts ${m.runs.length} runs give the same answers with the network off.`,
+    )
+    return 0
+  }
+  if (what === 'pull') {
+    if (!from) throw new Usage('snapshot pull needs --from <url>')
+    console.log(`Kept in ${folder}: ${describeSnapshot(await pullSnapshot(from, folder))}`)
+    return 0
+  }
+  if (what !== 'verify') throw new Usage('snapshot takes build, pull or verify')
+  const { manifest, snapshot } = await readSnapshot(folder)
+  const r = await verifySnapshot(snapshot, manifest, guard)
+  console.log(
+    `${describeSnapshot(manifest)}\nRead again from ${guard.endpoint}: ${r.sampled} values picked at random and all ${r.expected} stored after the epoch; ${r.different.length} differ.`,
+  )
+  if (r.different.length) throw new Integrity(`the chain has another value for ${r.different[0]}`)
+  return 0
+}
+
 export async function main(argv: string[]): Promise<number> {
+  const cut = argv.indexOf('--')
+  const [own, theirs] = cut < 0 ? [argv, []] : [argv.slice(0, cut), argv.slice(cut + 1)]
   const { values, positionals } = parseArgs({
-    args: argv,
+    args: own,
     allowPositionals: true,
     options: {
       netuid: { type: 'string' },
@@ -135,6 +266,12 @@ export async function main(argv: string[]): Promise<number> {
       to: { type: 'string' },
       row: { type: 'string' },
       out: { type: 'string' },
+      at: { type: 'string' },
+      port: { type: 'string' },
+      snapshot: { type: 'string' },
+      offline: { type: 'boolean' },
+      'local-node': { type: 'boolean' },
+      'allow-origin': { type: 'string', multiple: true },
       endpoint: { type: 'string' },
       json: { type: 'boolean' },
       'no-cache': { type: 'boolean' },
@@ -150,9 +287,32 @@ export async function main(argv: string[]): Promise<number> {
     console.log(HELP)
     return values.help ? 0 : 2
   }
-  const [command] = positionals
-  if (positionals.length > 1 || !['prove', 'what-if', 'upgrade'].includes(command!))
+  const [command, second, ...rest] = positionals
+  const kinds: Record<string, number> = {
+    snapshot: 1,
+    as: 1,
+    delegate: 1,
+    up: 0,
+    run: 0,
+    prove: 0,
+    upgrade: 0,
+    'what-if': 0,
+  }
+  const takes = Object.hasOwn(kinds, command!) ? kinds[command!]! : -1
+  if (takes < 0 || rest.length || (second !== undefined) !== (takes === 1))
     throw new Usage(`unknown command: ${positionals.join(' ')}`)
+  if (cut >= 0 && command !== 'run' && command !== 'as')
+    throw new Usage(`${command} takes nothing after "--"`)
+
+  const port = values.port === undefined ? undefined : wholeNumber('port', values.port)
+  if (command === 'run') return runGuarded(theirs, findRunning(port))
+  if (command === 'as' || command === 'delegate') {
+    const node = findRunning(port)
+    return command === 'as'
+      ? callAs(node, second!, theirs, values.json)
+      : delegate(node, second!, values.json)
+  }
+
   // everything typed is read before anything is fetched: a mistake should not cost a minute
   const listed = command === 'prove' && (values.row !== undefined || values.set !== undefined)
   const rows = listed
@@ -169,20 +329,40 @@ export async function main(argv: string[]): Promise<number> {
     (command === 'prove' && !listed) || values.block !== undefined
       ? wholeNumber('block', values.block)
       : undefined
-  const guard = new Guard({
+  const say = (text: string) => console.error(`  ${text}`)
+  const folder = values.snapshot ?? fileURLToPath(new URL(`snapshots/${netuid}/`, PACKAGE))
+  const kept =
+    (command === 'what-if' || command === 'prove') && !listed && (values.offline || values.snapshot)
+      ? await readSnapshot(folder)
+      : undefined
+  if (kept && (kept.manifest.netuid !== netuid || (block ?? kept.manifest.block) !== kept.manifest.block))
+    throw new Usage(`this snapshot holds ${describeSnapshot(kept.manifest)}`)
+  if (kept) say(`snapshot: ${describeSnapshot(kept.manifest)}${values.offline ? '; network off' : ''}`)
+  const node = new Guard({
     ...(values.endpoint && { endpoint: values.endpoint }),
-    onWait: (s, why) => console.error(`  waiting ${s} s: ${why}`),
+    onWait: (s, why) => say(`waiting ${s} s: ${why}`),
   })
-  const cache = values['no-cache'] ? undefined : new DiskCache()
+  const guard = kept ? new Guard({ upstream: kept.snapshot.over(values.offline ? undefined : node) }) : node
+  const cache = values['no-cache'] || kept ? undefined : new DiskCache()
   const shared = {
     netuid,
     guard,
     ...(cache && { cache }),
-    onStep: (text: string) => console.error(`  ${text}`),
+    onStep: say,
   }
   try {
+    if (command === 'snapshot')
+      return await snapshotCommand(second!, {
+        folder,
+        from: values.from,
+        block,
+        localNode: values['local-node'],
+        ...shared,
+      })
+    if (command === 'up') return await up({ ...shared, at: values.at, port, origins: values['allow-origin'] })
     if (change) {
-      const report = await whatIf({ ...shared, change, ...(block !== undefined && { block }) })
+      const at = kept?.manifest.block ?? block
+      const report = await whatIf({ ...shared, change, ...(at !== undefined && { block: at }) })
       console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report))
       return reportCode(report, limit)
     }
@@ -215,5 +395,6 @@ export async function main(argv: string[]): Promise<number> {
     return proof.verdict === 'different' ? 4 : 0
   } finally {
     await guard.close()
+    await node.close()
   }
 }

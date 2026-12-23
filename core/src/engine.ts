@@ -5,7 +5,7 @@ import type { Entries, Entry } from './keys.ts'
 import { RUNTIME_CODE, readEntries, toNumber, u64le } from './keys.ts'
 import { Layer } from './layer.ts'
 import type { Hex } from './store.ts'
-import { Store } from './store.ts'
+import { MAP_LENGTH, Store } from './store.ts'
 
 /** keeps what was read at a block for the next run; the core works without one */
 export interface Cache {
@@ -75,10 +75,18 @@ export interface OpenOptions {
   cache?: Cache
   /** another fork of the same chain: its runtime is used again if the version is the same */
   sibling?: Fork
+  /** how Chopsticks builds blocks by itself; only the local node needs this */
+  chain?: { buildBlockMode: any; inherentProviders: any[] }
 }
 
 /** Fork mainnet as it was after `block`, with that block's own runtime. */
-export async function openFork({ block, guard = new Guard(), cache, sibling }: OpenOptions): Promise<Fork> {
+export async function openFork({
+  block,
+  guard = new Guard(),
+  cache,
+  sibling,
+  chain: how,
+}: OpenOptions): Promise<Fork> {
   const hash: Hex | null = await guard.send('chain_getBlockHash', [block])
   if (!hash) throw new NoBlock(`block ${block} does not exist yet`)
   const store = new Store(guard, hash)
@@ -97,9 +105,12 @@ export async function openFork({ block, guard = new Guard(), cache, sibling }: O
     allowUnresolvedImports: true,
     maxMemoryBlockCount: 100,
     registeredTypes: {},
+    ...how,
   })
   const base = chain.head
-  return { guard, store, chain, base, layer: new Layer(store), block, hash, ...(await describe(base)) }
+  const known = await describe(base)
+  guard.nameOf = (key) => known.byPrefix.get(key.slice(0, MAP_LENGTH))?.full
+  return { guard, store, chain, base, layer: new Layer(store), block, hash, ...known }
 }
 
 export async function mainnetBlock(guard: Guard, number: number): Promise<MainnetBlock> {

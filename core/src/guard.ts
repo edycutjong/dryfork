@@ -30,6 +30,12 @@ export class RefusedUpstream extends Error {
 /** A read was needed while working from a snapshot alone. Exit code 6. */
 export class OfflineRead extends Error {
   override name = 'OfflineRead'
+  /** the storage key nobody can answer for */
+  key?: string | undefined
+  constructor(message: string, key?: string) {
+    super(message)
+    this.key = key
+  }
 }
 /** The public node stayed throttled or unreachable after waiting. Exit code 3. */
 export class NodeUnavailable extends Error {
@@ -67,6 +73,8 @@ export class Guard {
   readonly offline: boolean
   requests = 0
   throttled = 0
+  /** storage names of the runtime in use, so that a missing key can be named in words */
+  nameOf: ((key: string) => string | undefined) | undefined
   #upstream: Upstream | undefined
   #opening: Promise<Upstream> | undefined
   #active = 0
@@ -119,6 +127,10 @@ export class Guard {
         this.#calm()
         return answer
       } catch (e) {
+        if (e instanceof OfflineRead) {
+          const name = e.key && this.nameOf?.(e.key)
+          throw name ? new OfflineRead(e.message.replace(e.key!, `${name} (${e.key})`), e.key) : e
+        }
         const text = String((e as Error)?.message ?? e)
         const busy = THROTTLED.test(text)
         if (e instanceof NodeUnavailable || (!busy && !LOST.test(text))) throw e

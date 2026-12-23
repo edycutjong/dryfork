@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "netuid": 114,
+  "subnetName": "bitts.io",
+  "block": 9780113,
+  "blockHash": "0x4f4df71240a066906d6b50f13a68214a42c538db502ff4b0b9a494ace980ce3a",
+  "spec": 601,
+  "head": 9785609,
+  "runs": [
+    {
+      "text": "unchanged",
+      "result": "equal: 440 of 440 values, 174 of 174 moved"
+    },
+    {
+      "text": "--split owner=18,validator=41,miner=rest",
+      "result": "control 440 of 440; 10 slots lose, 6 gain; paid 227.536527 alpha after the change; send: now"
+    },
+    {
+      "text": "--set epoch_consensus=null",
+      "result": "control 440 of 440; 1 slots lose, 8 gain; paid 264.457603 alpha after the change; send: now"
+    },
+    {
+      "text": "--set activity_cutoff_factor=1000",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.342032 alpha after the change; send: now"
+    },
+    {
+      "text": "--silence 0",
+      "result": "control 440 of 440; 1 slots lose, 4 gain; paid 264.697612 alpha after the change; not a call"
+    },
+    {
+      "text": "--set yuma3_enabled=on",
+      "result": "control 440 of 440; 3 slots lose, 2 gain; paid 264.308464 alpha after the change; send: now"
+    },
+    {
+      "text": "--set liquid_alpha_enabled=on",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.342032 alpha after the change; send: now"
+    },
+    {
+      "text": "--set liquid_alpha_consensus_mode=current",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.342032 alpha after the change; send: now"
+    },
+    {
+      "text": "--set alpha_values=45875,58982",
+      "result": "ChainRefused: the chain refused --set alpha_values=45875,58982: subtensorModule.LiquidAlphaDisabled. Accepted values: low,high in 65535ths"
+    },
+    {
+      "text": "--set bonds_moving_avg=800000",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.354541 alpha after the change; send: now"
+    },
+    {
+      "text": "--set bonds_penalty=0",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.342032 alpha after the change; send: now"
+    },
+    {
+      "text": "--set kappa=40000",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.342032 alpha after the change; not a call"
+    },
+    {
+      "text": "--set max_validators=8",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.342032 alpha after the change; not a call"
+    },
+    {
+      "text": "--stake 0=+100",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.351200 alpha after the change; not a call"
+    },
+    {
+      "text": "--stake 0=-1",
+      "result": "control 440 of 440; 0 slots lose, 0 gain; paid 264.341939 alpha after the change; not a call"
+    },
+    {
+      "text": "--weights [{\"validator\":0,\"mechanism\":0,\"weights\":{\"254\":3,\"255\":1}}]",
+      "result": "control 440 of 440; 1 slots lose, 4 gain; paid 264.697612 alpha after the change; not a call"
+    },
+    {
+      "text": "local node",
+      "result": "owner 5FHrQMjzzAhmL5zS9ys87ZrGCwG3vsVT9hXAUWZQ8SNdRqig; 9780113 accepted, 9780114 BadOrigin, 9780115 subtensorModule.TxRateLimitExceeded, 9780116 subtensorModule.TxRateLimitExceeded"
+    }
+  ],
+  "wasmSha256": "8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
+  "builtAt": "2026-12-23T13:21:04.749Z",
+  "keys": 361975,
+  "knownEmpty": 280250,
+  "prefixes": 70,
+  "expected": 6103,
+  "bytes": 17128077,
+  "sha256": "fdba06b132df6160ddd1108609497be7e663702261e73bce3fb5a043c31d4cb3"
+}
