@@ -5,6 +5,7 @@ useDefault = true
 [[allowlists]]
 description = "storage keys of SubtensorModule and System in the evidence files and the page's report files"
 condition = "AND"
-paths = ['''^evidence/.*\.json$''', '''^web/public/data/[0-9]+/reports\.json$''']
+# `data/` is the same page files on the branch of that name, which the nightly job writes
+paths = ['''^evidence/.*\.json$''', '''^(web/public/)?data/[0-9]+/reports\.json$''']
 regexTarget = "secret"
 regexes = ['''^0x(658faa385070e074c85bf6b568cf0555|26aa394eea5630e07c48ae0c9558cef7)[0-9a-f]{32,}$''']
