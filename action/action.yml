@@ -1,0 +1,35 @@
+name: dryfork
+description: Repeat a past Bittensor epoch on a fork and compare it with mainnet, byte for byte. Only reads from the chain.
+inputs:
+  netuid:
+    description: Subnet number
+    required: true
+  block:
+    description: Block in which the subnet's epoch ran
+    required: true
+outputs:
+  report:
+    description: Path of the result as JSON
+    value: ${{ steps.prove.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - name: Install
+      shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: npm ci --omit=dev --no-fund --no-audit
+    - name: Prove
+      id: prove
+      shell: bash
+      env:
+        NETUID: ${{ inputs.netuid }}
+        BLOCK: ${{ inputs.block }}
+      run: |
+        report="$RUNNER_TEMP/dryfork-$NETUID-$BLOCK.json"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        node "$GITHUB_ACTION_PATH/../cli/src/bin.ts" prove --netuid "$NETUID" --block "$BLOCK" --json > "$report" || code=$?
+        [ -s "$report" ] && jq '{netuid, block, verdict, entries, equal, moved, movedEqual, spec, seconds, requests, throttled}' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
+        exit "${code:-0}"

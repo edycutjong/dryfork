@@ -1,0 +1,27 @@
+{
+  "name": "dryfork",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1.1.3": {},
+    "ghcr.io/devcontainers/features/node:2.1.2": {
+      "version": "22"
+    },
+    "ghcr.io/devcontainers/features/python:1.8.2": {
+      "version": "3.12"
+    }
+  },
+  "postCreateCommand": "(if [ -f package-lock.json ]; then npm ci; elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm i --frozen-lockfile; elif [ -f package.json ]; then npm install; fi) && (if [ -f pyproject.toml ]; then pip install -e '.[dev]' 2>/dev/null || pip install -e .; elif [ -f requirements.txt ]; then pip install -r requirements.txt; fi)",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "github.vscode-github-actions",
+        "dbaeumer.vscode-eslint",
+        "ms-python.python",
+        "charliermarsh.ruff"
+      ]
+    },
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}
