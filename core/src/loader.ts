@@ -406,3 +406,32 @@ export async function loadNextBlock(
   }
   return { live, due, revealing }
 }
+
+/**
+ * The light version for trying one call: every single value of the chain and of one subnet. A call may also walk a map
+ * over all subnets, so a miss in such a map brings the whole of it.
+ */
+export async function loadForCall(f: Fork, netuid: number): Promise<void> {
+  const { store } = f
+  const bySubnet = (e: Entry) =>
+    e.parts.length === 1 && ['net', 'mech', 'u16'].includes(e.parts[0]!) && e.pallet !== 'Commitments'
+  const all = [...f.entries.values()].filter(
+    (e) => !/^(System\.(Events|ExtrinsicData)|Substrate)/.test(e.full),
+  )
+  await Promise.all([
+    store.loadKeys([
+      ...UNLISTED,
+      ...all.filter((e) => !e.parts.length).map((e) => e.key()),
+      ...all.filter(bySubnet).map((e) => e.key(u16le(netuid))),
+    ]),
+    store.loadPrefix(f.entry('NetworksAdded').prefix),
+  ])
+  const subnets = store.under(f.entry('NetworksAdded').prefix).map((k) => hexToU8a(`0x${k.slice(-4)}`))
+  store.onMiss = async (key) => {
+    const e = f.byPrefix.get(key.slice(0, MAP_LENGTH))
+    if (e && bySubnet(e)) await store.loadKeys(subnets.map((n) => e.key(n)))
+    // one slot of a subnet is never read alone
+    if (e?.parts.length === 2 && ['net', 'mech'].includes(e.parts[0]!) && e.parts[1] === 'u16')
+      await store.loadPrefix(key.slice(0, MAP_LENGTH + 4))
+  }
+}

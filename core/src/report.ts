@@ -1,4 +1,6 @@
 import type { Proof } from './prove.ts'
+import type { Report, SlotReport, Was } from './report-types.ts'
+import { MOVED_ALPHA, MOVED_PERCENT } from './report-types.ts'
 
 /** A proof in words. A verdict never stands without its counts. */
 export function describeProof(p: Proof): string {
@@ -11,7 +13,7 @@ export function describeProof(p: Proof): string {
   if (p.transactions) {
     const t = p.transactions
     lines.push(
-      `  transactions ${t.applied} of ${t.inBlock} applied; without them ${t.differentWithout} values differed`,
+      `  transactions ${t.applied} of ${t.inBlock} applied; without them ${t.differWithout} values differed`,
     )
     for (const n of t.notApplied) lines.push(`    not applied: ${n}`)
   }
@@ -22,4 +24,124 @@ export function describeProof(p: Proof): string {
     `  took         ${p.seconds.toFixed(1)} s, ${p.requests} read requests, ${p.throttled} throttled`,
   )
   return lines.join('\n')
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const amount = (n: number) => (n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4))
+const change = (w: Was) => `${amount(w.before)} -> ${amount(w.after)}`
+export const percentText = (s: Pick<SlotReport, 'pct' | 'after'>): string =>
+  s.pct === null
+    ? s.after > 0
+      ? 'new'
+      : '0%'
+    : s.pct >= 1000
+      ? `x${(1 + s.pct / 100).toFixed(1)}`
+      : `${s.pct > 0 ? '+' : ''}${s.pct.toFixed(1)}%`
+
+export const losers = (r: Report): SlotReport[] =>
+  r.slots.filter((s) => s.moved && s.after < s.before).sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))
+export const winners = (r: Report): SlotReport[] =>
+  r.slots
+    .filter((s) => s.moved && s.after > s.before)
+    .sort(
+      (a, b) =>
+        (b.pct ?? Number.POSITIVE_INFINITY) - (a.pct ?? Number.POSITIVE_INFINITY) || b.after - a.after,
+    )
+
+/** slots that lose more than a limit in percent; pay held back from the owner's own slots does not count */
+export const overLimit = (r: Report, limit: number): SlotReport[] =>
+  losers(r).filter((s) => s.pct !== null && s.pct < -limit)
+
+/** The last line of a report is something to do. */
+export function nextStep(r: Omit<Report, 'next'>): string {
+  const report = r as Report
+  if (r.control.misses.length)
+    return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.'
+  const lost = losers(report)
+  const heavy = overLimit(report, 10)
+  const what = r.kind === 'upgrade' ? 'before the next release' : 'before you send this'
+  if (heavy.length) return `${plural(heavy.length, 'slot')} would lose more than 10%. Tell them ${what}.`
+  if (lost.length) return `${plural(lost.length, 'slot')} would lose, none more than 10%. Tell them ${what}.`
+  if (winners(report).length) return 'No slot would lose pay in this epoch.'
+  if (r.kind === 'upgrade') return 'No slot moved in this epoch.'
+  return r.change.moves === 'validators only'
+    ? 'No slot moved in this epoch. This setting can only move validators, and may need more epochs to do so.'
+    : `No slot moved in this epoch. To see one that does, try: dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`
+}
+
+export function controlText(c: Report['control']): string {
+  const t = c.transactions
+  const counts = `${c.equal} of ${c.entries} values, ${c.movedEqual} of the ${c.moved} this epoch changed`
+  if (c.misses.length) return `DIFFERS from mainnet: only ${counts} are equal`
+  if (!t) return `equal to mainnet: ${counts}`
+  return `equal to mainnet only with that block's own ${plural(t.inBlock, 'transaction')} (${t.applied} applied): ${counts}. ${plural(t.differWithout, 'value')} differ without them. Gain and loss are built without them`
+}
+
+const shown = (v: string | null) => (v === null ? 'nothing' : v.length > 40 ? `${v.slice(0, 40)}...` : v)
+
+/** A report in words, for a terminal. */
+export function describeReport(r: Report, { max = 12 } = {}): string {
+  const out: string[] = []
+  const line = (label: string, text: string) => out.push(`  ${label.padEnd(12)} ${text}`)
+  const down = losers(r)
+  const up = winners(r)
+  out.push(`Subnet ${r.netuid}${r.subnetName && ` (${r.subnetName})`}: ${r.change.text}`)
+  out.push(r.notForecast, '')
+  const slots = (title: string, list: SlotReport[]) => {
+    out.push(`${title} (${list.length})`)
+    for (const s of list.slice(0, max))
+      out.push(
+        `  slot ${String(s.uid).padStart(4)}  ${s.role.join('+').padEnd(15)} ${amount(s.before).padStart(9)} -> ${amount(s.after).padStart(9)} alpha  ${percentText(s).padStart(8)}`,
+      )
+    if (list.length > max) out.push(`  and ${list.length - max} more: use --json for all of them`)
+    if (!list.length) out.push('  nobody')
+    out.push('')
+  }
+  slots('Lose', down)
+  slots('Gain', up)
+  out.push(
+    `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
+    '',
+  )
+  const { totals: t, pot } = r
+  line('miners', `${change(t.miners)} alpha`)
+  if (t.withheld.before || t.withheld.after)
+    line('held back', `${change(t.withheld)} alpha aimed at the owner's own slots`)
+  line(
+    'validators',
+    `${change(t.validators)} alpha, of which ${change(t.outside)} to hotkeys without a slot here`,
+  )
+  line("owner's cut", `${change(t.owner)} alpha`)
+  if (t.neverPaidPercent) line('never paid', `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`)
+  out.push('')
+  line(
+    'mode',
+    `rewind: this epoch, run again${r.epochMode.control === r.epochMode.changed ? ` (${r.epochMode.control})` : ` (${r.epochMode.control} -> ${r.epochMode.changed})`}`,
+  )
+  line(
+    'pot',
+    `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ', divided again by the new split' : ''}`,
+  )
+  if (pot.split)
+    line(
+      'split',
+      Object.entries(pot.split)
+        .filter(([, w]) => w.before || w.after)
+        .map(([p, w]) => `${p} ${w.before.toFixed(1)}% -> ${w.after.toFixed(1)}%`)
+        .join(', '),
+    )
+  line(
+    'runtime',
+    `${r.runtime.spec}${r.upgradedTo ? ` -> ${r.upgradedTo.spec}` : ''}, sha256 ${(r.upgradedTo ?? r.runtime).sha256}`,
+  )
+  line('unchanged', controlText(r.control))
+  line('changed', r.change.realCase.text)
+  line('edits we made', r.edits.length ? '' : 'none')
+  for (const e of r.edits)
+    out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before)} -> ${shown(e.after)}`)
+  if (r.send) line('sending it', r.send.text)
+  else if (r.change.sender === 'root') line('sending it', 'an owner cannot send this: only root can')
+  line('took', `${r.timing.seconds.toFixed(1)} s, ${plural(r.timing.requests, 'read request')}`)
+  out.push('', `Next: ${r.next}`)
+  return out.join('\n')
 }
