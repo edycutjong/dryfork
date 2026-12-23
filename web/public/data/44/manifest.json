@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "netuid": 44,
+  "subnetName": "Autonomy",
+  "block": 9787743,
+  "blockHash": "0x3b499f763cbf65bfd3167ff43436a67a90ec9d1f379afebabd96dcda3f613822",
+  "spec": 602,
+  "head": 9787981,
+  "wasmSha256": "",
+  "builtAt": "2026-12-23T21:15:47.361Z",
+  "keys": 59648,
+  "knownEmpty": 9473,
+  "prefixes": 73,
+  "expected": 5983,
+  "bytes": 2170073,
+  "sha256": "926b918b055b45bcd169e38f1ab788006706c2810770fc79726ace03b8e1d20e"
+}

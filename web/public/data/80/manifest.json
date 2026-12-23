@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "netuid": 80,
+  "subnetName": "OpenRoboto",
+  "block": 9787707,
+  "blockHash": "0xad8eecc7f3c9cb0f06340f71b0c08a5a67e756f0205f7b912a30359a67435996",
+  "spec": 602,
+  "head": 9788010,
+  "wasmSha256": "",
+  "builtAt": "2026-12-23T21:19:35.999Z",
+  "keys": 50482,
+  "knownEmpty": 8419,
+  "prefixes": 62,
+  "expected": 6048,
+  "bytes": 1697071,
+  "sha256": "337414502837b229377db0241a548f4d9427ee34a9d888b441156eee79e1d7e1"
+}

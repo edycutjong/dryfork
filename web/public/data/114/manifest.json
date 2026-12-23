@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "netuid": 114,
+  "subnetName": "bitts.io",
+  "block": 9780113,
+  "blockHash": "0x4f4df71240a066906d6b50f13a68214a42c538db502ff4b0b9a494ace980ce3a",
+  "spec": 601,
+  "head": 9785822,
+  "wasmSha256": "a51f9c77a2d76230c5afba374451e15d5c6203fe722e57b08735bc8dc1fc021f",
+  "builtAt": "2026-12-23T21:09:57.112Z",
+  "keys": 55689,
+  "knownEmpty": 8001,
+  "prefixes": 62,
+  "expected": 6103,
+  "bytes": 5288022,
+  "sha256": "c78c63c7c92bb6d6cabcfad4ccb66f116c361d7fb6ce7fd81c4639f936ecb026"
+}
