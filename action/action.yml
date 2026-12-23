@@ -8,10 +8,10 @@ inputs:
     description: Block in which the subnet's epoch ran. Needed without a change; with one, the default is the newest finished epoch
     default: ""
   change:
-    description: 'One change to try, as on the command line, for example: --set epoch_consensus=null'
+    description: "One change to try, as on the command line, for example: --set epoch_consensus=null"
     default: ""
   fail-if-loss:
-    description: 'With a change: fail when a slot would lose more than this percent'
+    description: "With a change: fail when a slot would lose more than this percent"
     default: ""
   offline:
     description: "'true': use the snapshot that comes with dryfork, and no network"

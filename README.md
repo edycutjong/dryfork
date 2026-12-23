@@ -32,13 +32,13 @@ Next: 10 slots would lose more than 10%. Tell them before you send this.
 
 Without `--offline` it takes the subnet's newest finished epoch from a public archive node.
 
-| Change | Example |
-| --- | --- |
-| a setting that acts in the epoch | `--set epoch_consensus=null` |
-| how the output is divided | `--split miner=33,validator=rest` |
-| a validator that goes quiet | `--silence 0` |
-| stake added or taken away | `--stake 12=+100` |
-| weights of a validator | `--weights weights.json` |
+| Change                           | Example                           |
+| -------------------------------- | --------------------------------- |
+| a setting that acts in the epoch | `--set epoch_consensus=null`      |
+| how the output is divided        | `--split miner=33,validator=rest` |
+| a validator that goes quiet      | `--silence 0`                     |
+| stake added or taken away        | `--stake 12=+100`                 |
+| weights of a validator           | `--weights weights.json`          |
 
 - **The same epoch runs twice**, unchanged and changed. The unchanged one is compared with what mainnet stored, byte for
   byte, and the counts are printed.
@@ -99,16 +99,16 @@ and nothing else. That matters: the SDK's `Subtensor()` without arguments goes t
 
 ## Layout
 
-| Folder      | What is in it                                                      |
-| ----------- | ------------------------------------------------------------------ |
-| `core`      | guard, storage loader, block builder, changes, pay, comparison     |
-| `cli`       | the `dryfork` command and the local node                           |
-| `web`       | the same core in a browser                                         |
-| `python`    | start-up guard for Python programs that use a fork                 |
-| `action`    | GitHub Action                                                      |
-| `snapshots` | everything one epoch reads, in one file, with its checksum         |
-| `evidence`  | the proof list, its results, and reports of real runs              |
-| `schemas`   | JSON Schemas of the report, the proof rows and the snapshot        |
+| Folder      | What is in it                                                  |
+| ----------- | -------------------------------------------------------------- |
+| `core`      | guard, storage loader, block builder, changes, pay, comparison |
+| `cli`       | the `dryfork` command and the local node                       |
+| `web`       | the same core in a browser                                     |
+| `python`    | start-up guard for Python programs that use a fork             |
+| `action`    | GitHub Action                                                  |
+| `snapshots` | everything one epoch reads, in one file, with its checksum     |
+| `evidence`  | the proof list, its results, and reports of real runs          |
+| `schemas`   | JSON Schemas of the report, the proof rows and the snapshot    |
 
 Checks: `npm run lint`, `npm run typecheck`, `npm test`, and `pip install -e '.[dev]' && npm run test:python`.
 `npm run build && npm run preview -w web` serves the proof for a browser tab.
