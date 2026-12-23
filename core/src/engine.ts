@@ -13,6 +13,11 @@ export interface Cache {
   save(store: Store): Promise<void>
 }
 
+/** The chain has not produced this block yet. */
+export class NoBlock extends Error {
+  override name = 'NoBlock'
+}
+
 export interface MainnetBlock {
   number: number
   hash: Hex
@@ -73,7 +78,7 @@ export interface OpenOptions {
 /** Fork mainnet as it was after `block`, with that block's own runtime. */
 export async function openFork({ block, guard = new Guard(), cache }: OpenOptions): Promise<Fork> {
   const hash: Hex | null = await guard.send('chain_getBlockHash', [block])
-  if (!hash) throw new Error(`block ${block} does not exist yet`)
+  if (!hash) throw new NoBlock(`block ${block} does not exist yet`)
   const store = new Store(guard, hash)
   await cache?.load(store)
   const chain = new Blockchain({
@@ -112,7 +117,7 @@ export async function openFork({ block, guard = new Guard(), cache }: OpenOption
 
 export async function mainnetBlock(guard: Guard, number: number): Promise<MainnetBlock> {
   const hash = await guard.send('chain_getBlockHash', [number])
-  if (!hash) throw new Error(`block ${number} does not exist yet`)
+  if (!hash) throw new NoBlock(`block ${number} does not exist yet`)
   const { block } = await guard.send('chain_getBlock', [hash])
   return { number, hash, header: block.header, extrinsics: block.extrinsics }
 }

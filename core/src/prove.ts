@@ -55,12 +55,15 @@ export async function proveEpoch({
   onStep?.(`forked mainnet at block ${block - 1}, runtime ${f.spec}`)
   const real = await mainnetBlock(guard, block)
   const { due } = await loadNextBlock(f)
-  if (!due.includes(netuid)) throw new NoEpoch(`subnet ${netuid} had no epoch in block ${block}`)
+  const none = () => new NoEpoch(`subnet ${netuid} had no epoch in block ${block}`)
+  if (!due.includes(netuid)) throw none()
   onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`)
   const parent = { number: f.block, hash: f.hash, layer: f.layer }
   let built = await buildBlock(f, parent, { like: real })
   onStep?.(`built block ${block}: ${built.diff.size} values written`)
   let result = await compareEpoch(f, netuid, built, real.hash)
+  // being due is not enough: a block runs two epochs at most and puts the others off
+  if (!result.epochRan) throw none()
   let transactions: Proof['transactions']
   if (result.differences.length) {
     const without = result.differences.length
@@ -74,7 +77,7 @@ export async function proveEpoch({
       differentWithout: without,
     }
   }
-  await cache?.save(f.store)
+  await cache?.save(f.store).catch((e) => onStep?.(`could not keep the state for next time: ${e.message}`))
   const equal = result.differences.length === 0
   return {
     ...result,

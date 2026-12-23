@@ -3,7 +3,7 @@ import type { Built, Fork } from './engine.ts'
 import type { Guard } from './guard.ts'
 import { mechanismIndexes, toNumber, u16le } from './keys.ts'
 import type { Hex } from './store.ts'
-import { MAP_LENGTH } from './store.ts'
+import { answered, MAP_LENGTH } from './store.ts'
 
 /** What an epoch decides for one subnet. This is the set every proof compares, value by value. */
 export const RESULT_SET = {
@@ -56,6 +56,8 @@ export interface Comparison {
   /** storage the result set names that this runtime does not have */
   absent: string[]
   /** every key the fork's block wrote, for all subnets */
+  /** did mainnet run this subnet's epoch in this block? The chain runs two at most and puts off the rest. */
+  epochRan: boolean
   wholeBlock: { keys: number; equal: number; differing: Record<string, number> }
 }
 
@@ -77,7 +79,7 @@ class Reader {
       parts.map(async (part) => {
         const r = await this.guard.send('state_queryStorageAt', [part, this.hash])
         const got = new Map<Hex, Hex | null>(r[0]?.changes ?? [])
-        for (const k of part) this.#kv.set(k, got.get(k) ?? null)
+        for (const k of part) this.#kv.set(k, answered(got, k))
       }),
     )
   }
@@ -178,7 +180,9 @@ export async function compareEpoch(
 
   const events = f.entry('System.Events').key()
   const wrote = [...built.diff.keys()].filter((k) => k !== RUNTIME_CODE)
-  await after.load([...list.map((x) => x.key), ...wrote, events])
+  // the counter grows in every block and goes back to 0 only when the epoch runs
+  const sinceEpoch = f.entry('BlocksSinceLastStep').key(sub)
+  await after.load([...list.map((x) => x.key), ...wrote, events, sinceEpoch])
   await before.loadKeys(list.map((x) => x.key))
 
   const out: Comparison = {
@@ -189,7 +193,8 @@ export async function compareEpoch(
     moved: 0,
     movedEqual: 0,
     differences: [],
-    absent,
+    absent: absent.sort(),
+    epochRan: toNumber(after.get(sinceEpoch)) === 0,
     wholeBlock: { keys: 0, equal: 0, differing: {} },
   }
   const count = (same: boolean, moved: boolean, difference: Difference) => {

@@ -22,6 +22,13 @@ export interface StoreData {
   ranges: Range[]
 }
 
+/** The node names every key it was asked for, empty ones too. A key it leaves out is unknown, not empty. */
+export const answered = (got: Map<Hex, Hex | null>, key: Hex): Hex | null => {
+  const value = got.get(key)
+  if (value === undefined) throw new Error(`the node left a key out of its answer: ${key}`)
+  return value
+}
+
 const firstAbove = (sorted: readonly Hex[], cursor: Hex): number => {
   let lo = 0
   let hi = sorted.length
@@ -87,7 +94,7 @@ export class Store {
       jobs.push(
         this.guard.send('state_queryStorageAt', [part, this.hash]).then((r) => {
           const got = new Map<Hex, Hex | null>(r[0]?.changes ?? [])
-          for (const k of part) this.kv.set(k, got.get(k) ?? null)
+          for (const k of part) this.kv.set(k, answered(got, k))
         }),
       )
     }

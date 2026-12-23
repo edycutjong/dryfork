@@ -31,5 +31,5 @@ runs:
         report="$RUNNER_TEMP/dryfork-$NETUID-$BLOCK.json"
         echo "report=$report" >> "$GITHUB_OUTPUT"
         node "$GITHUB_ACTION_PATH/../cli/src/bin.ts" prove --netuid "$NETUID" --block "$BLOCK" --json > "$report" || code=$?
-        [ -s "$report" ] && jq '{netuid, block, verdict, entries, equal, moved, movedEqual, spec, seconds, requests, throttled}' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
+        [ -s "$report" ] && jq '{netuid, block, verdict, entries, equal, moved, movedEqual, differences: (.differences | length), absent, spec, seconds, requests, throttled}' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
         exit "${code:-0}"

@@ -53,6 +53,21 @@ def test_another_local_port_is_refused(fork, tmp_path):
     assert "dryfork refused a connection" in done.stderr
 
 
+@pytest.mark.parametrize(
+    "call",
+    [
+        "gethostbyname('archive.chain.opentensor.ai')",
+        "gethostbyname_ex('archive.chain.opentensor.ai')",
+        "gethostbyaddr('192.0.2.1')",
+        "socket(socket.AF_INET, socket.SOCK_DGRAM).sendmsg([b'x'], [], 0, ('192.0.2.1', 53))",
+    ],
+)
+def test_older_calls_are_refused(call, fork, tmp_path):
+    done, report = run(f"import socket; socket.{call}", fork, tmp_path)
+    assert "dryfork refused" in done.stderr
+    assert report[1].startswith("refused")
+
+
 def test_udp_and_ipv6_are_refused(fork, tmp_path):
     udp = "import socket; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b'x', ('192.0.2.1', 53))"
     v6 = "import socket; socket.socket(socket.AF_INET6).connect(('::1', 443))"

@@ -24,6 +24,7 @@ const proof: Proof = {
   movedEqual: 174,
   differences: [],
   absent: [],
+  epochRan: true,
   wholeBlock: { keys: 10, equal: 9, differing: { 'System.Events': 1 } },
   mainnetHash: '0xabc',
   forkedAt: 99,

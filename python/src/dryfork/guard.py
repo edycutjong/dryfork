@@ -1,4 +1,8 @@
-"""A guard rail, not a sandbox: it stops a Python program from connecting anywhere but its own fork.
+"""A guard rail, not a sandbox: it stops Python's own sockets from reaching anywhere but the program's fork.
+
+It covers a Python process that loads Python's start-up files, and its Python children. It does not cover
+``python -S``, ``-I`` or ``-E``, a child started with an empty environment, or a library that opens
+connections in C or Rust.
 
 The Bittensor SDK ignores the BT_* network variables outside its command line, so a script that says
 ``Subtensor()`` would talk to mainnet. This hook refuses that connection before it opens.
@@ -43,11 +47,11 @@ def install(allowed: str) -> None:
         raise ValueError(f"{ALLOW} must be {LOOPBACK}:<port>, not {allowed!r}")
 
     def hook(event: str, args: tuple) -> None:
-        if event in ("socket.connect", "socket.sendto"):
+        if event in ("socket.connect", "socket.sendto", "socket.sendmsg"):
             address = args[1]
             if isinstance(address, tuple) and f"{address[0]}:{address[1]}" != allowed:
                 _refuse(f"a connection to {address[0]}:{address[1]}", allowed)
-        elif event == "socket.getaddrinfo":
+        elif event in ("socket.getaddrinfo", "socket.gethostbyname", "socket.gethostbyaddr"):
             name = args[0].decode() if isinstance(args[0], bytes) else args[0]
             if name not in (LOOPBACK, "", None):
                 _refuse(f"a lookup of {name}", allowed)

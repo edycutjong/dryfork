@@ -113,6 +113,25 @@ describe('the door to the real chain', () => {
     expect(most).toBe(3)
   })
 
+  it('brings back requests that were refused together one at a time', async () => {
+    let refusals = 3
+    let active = 0
+    let most = 0
+    const upstream = {
+      async send() {
+        const refuse = refusals-- > 0
+        if (!refuse) most = Math.max(most, ++active)
+        await new Promise((r) => setTimeout(r, 2))
+        if (refuse) throw new Error('RPC work limit exceeded')
+        active--
+      },
+    }
+    const guard = new Guard({ upstream, pause: 1 })
+    await Promise.all([1, 2, 3].map(() => guard.send('chain_getHeader', [])))
+    expect(most).toBe(1)
+    expect(guard.throttled).toBe(3)
+  })
+
   it('gives up with a clear error when the node stays busy', async () => {
     const upstream = {
       async send() {

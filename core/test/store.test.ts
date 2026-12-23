@@ -39,6 +39,13 @@ describe('what is known about the chain', () => {
     expect(node.log.length).toBe(1)
   })
 
+  it('does not take a key the node left out for an empty one', async () => {
+    const upstream = { send: async () => [{ block: '0xhash', changes: [] }] }
+    const store = new Store(new Guard({ upstream }), '0xhash')
+    await expect(store.get(key('01', 'aa'))).rejects.toThrow('left a key out')
+    expect(store.kv.size).toBe(0)
+  })
+
   it('knows that a key is empty when its whole prefix was loaded', async () => {
     const { node, store } = open()
     await store.loadPrefix(key('01', ''))

@@ -90,12 +90,7 @@ export class Guard {
     }
     if (this.offline)
       throw new OfflineRead(`not in the snapshot: ${method} ${JSON.stringify(params).slice(0, 200)}`)
-    await this.#enter()
-    try {
-      return await this.#withPatience(method, params)
-    } finally {
-      this.#leave()
-    }
+    return this.#withPatience(method, params)
   }
 
   async close(): Promise<void> {
@@ -107,6 +102,7 @@ export class Guard {
   async #withPatience(method: string, params: unknown[]): Promise<any> {
     const attempts = this.#o.attempts ?? 12
     for (let i = 1; ; i++) {
+      await this.#enter()
       try {
         const up = await this.#open()
         for (let ms = this.#resumeAt - Date.now(); ms > 0; ms = this.#resumeAt - Date.now()) await sleep(ms)
@@ -125,6 +121,8 @@ export class Guard {
         }
         if (busy) this.#slowDown(Number(/"retry_after_ms":\s*(\d+)/.exec(text)?.[1] ?? 0))
         else await sleep(Math.min(15_000, 1500 * i))
+      } finally {
+        this.#leave()
       }
     }
   }

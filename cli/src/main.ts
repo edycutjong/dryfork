@@ -4,6 +4,7 @@ import {
   ARCHIVE,
   describeProof,
   Guard,
+  NoBlock,
   NodeUnavailable,
   NoEpoch,
   OfflineRead,
@@ -42,7 +43,7 @@ const wholeNumber = (name: string, text: string | undefined): number => {
 }
 
 export const exitCode = (e: unknown): number => {
-  if (e instanceof Usage || e instanceof NoEpoch) return 2
+  if (e instanceof Usage || e instanceof NoEpoch || e instanceof NoBlock) return 2
   if ((e as { code?: string })?.code?.startsWith('ERR_PARSE_ARGS')) return 2
   if (e instanceof NodeUnavailable) return 3
   if (e instanceof RefusedUpstream) return 5

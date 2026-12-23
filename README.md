@@ -24,31 +24,35 @@ Subnet 114, block 9780113: equal
   whole block  5842 of 5854 values the fork wrote
 ```
 
+A block in which the subnet's epoch did not run is refused, not called equal. The chain runs two epochs per block at most and
+puts the others off.
+
 If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says
 so in the verdict, and lists every transaction it could not apply.
 
-`npm run dev -w web` opens the same check in a browser tab.
+`npm run build && npm run preview -w web` serves the same check for a browser tab.
 
 ## What it will not do
 
 - **It never writes to the real chain.** Requests pass one guard with a list of read methods. Everything else is refused
   on your machine, and a test covers every `author_*` call.
-- **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, and a
-  cache, so the state loaded for a block is not loaded again.
-- **It is not a sandbox.** The Python package stops a Python program from connecting anywhere but its fork. A program
-  that is not Python is not covered.
+- **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, then one
+  request at a time until it is calm. The command keeps the state it loaded for a block, so a second run reads far less.
+- **It is not a sandbox.** The Python package stops Python's own sockets from reaching anything but a fork, in a program that
+  loads Python's start-up files. It does not cover `python -S`, `-I` or `-E`, connections opened by C or Rust code, or
+  programs that are not Python.
 
 ## Layout
 
-| Folder   | What is in it                                      |
-| -------- | -------------------------------------------------- |
-| `core`   | guard, storage loader, block builder, comparison   |
-| `cli`    | the `dryfork` command                              |
-| `web`    | the same core in a browser                         |
-| `python` | start-up guard for Python programs that use a fork |
-| `action` | GitHub Action that runs a proof                    |
+| Folder   | What is in it                                           |
+| -------- | ------------------------------------------------------- |
+| `core`   | guard, storage loader, block builder, comparison        |
+| `cli`    | the `dryfork` command                                   |
+| `web`    | the same core in a browser                              |
+| `python` | start-up guard for Python programs that will use a fork |
+| `action` | GitHub Action that runs a proof                         |
 
-Node 22.18 or newer. Checks: `npm run lint`, `npm run typecheck`, `npm test`, and
+Use Node 24, the version the engine asks for. The checks also run on Node 22, where it works too. Checks: `npm run lint`, `npm run typecheck`, `npm test`, and
 `pip install -e '.[dev]' && npm run test:python`.
 
 ## Credits
