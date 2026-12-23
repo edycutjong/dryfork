@@ -1,0 +1,349 @@
+{
+ "netuid": 114,
+ "call": 9779022,
+ "block": 9779393,
+ "old": {
+  "burn": 0,
+  "recycle": 0,
+  "owner": 17.99999,
+  "validator": 29.99999,
+  "miner": 52
+ },
+ "new": {
+  "burn": 0,
+  "recycle": 0,
+  "owner": 17.99999,
+  "validator": 10.49999,
+  "miner": 71.5
+ },
+ "control": {
+  "entries": 440,
+  "equal": 440,
+  "moved": 177,
+  "movedEqual": 177
+ },
+ "whoGainedAndLost": {
+  "gained": 10,
+  "lost": 6,
+  "totals": {
+   "miners": {
+    "before": 257.4,
+    "after": 187.200071999
+   },
+   "withheld": {
+    "before": 0,
+    "after": 0
+   },
+   "validatorsOwn": {
+    "before": 0.342552068,
+    "after": 40.422296561
+   },
+   "root": {
+    "before": 6.495341726,
+    "after": 6.495341726
+   },
+   "take": {
+    "before": 0.059250823,
+    "after": 6.609590754
+   },
+   "outside": {
+    "before": 30.902855375,
+    "after": 54.472734958
+   },
+   "validators": {
+    "before": 37.799999992,
+    "after": 107.999963999
+   },
+   "owner": {
+    "before": 64.799999999,
+    "after": 64.799963998
+   },
+   "neverPaidPercent": 0
+  },
+  "slots": [
+   {
+    "uid": 180,
+    "hotkey": "0xc63919b577125125c6d8f992f1e4a09d51fc974712532c293fa875bd4120de23",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 100.799921298,
+    "asItWas": 138.599838477
+   },
+   {
+    "uid": 182,
+    "hotkey": "0x70831868b8c5a4d6e183654f087a69d5381b7f26635aac605e5442d5bba2de14",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 28.60112199,
+    "asItWas": 39.326527611
+   },
+   {
+    "uid": 125,
+    "hotkey": "0xd23985beb6184760de5bfcb8ef1f60fc272d696a412e47196643f965a4cc7e61",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 25.308032288,
+    "asItWas": 34.798531012
+   },
+   {
+    "uid": 131,
+    "hotkey": "0xe61e40b43139b314609a0aa37ae8d8094596ab9fc96181bd6d71270e9fc28241",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 7.489048653,
+    "asItWas": 10.297437937
+   },
+   {
+    "uid": 81,
+    "hotkey": "0x383cd88e1459a7032cb49638773dfc30a2842c335bf312adea80c8d847672c1b",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 6.480049666,
+    "asItWas": 8.910064864
+   },
+   {
+    "uid": 145,
+    "hotkey": "0xfa24f30c0c0f55358a7fb6fad827cd92aaf5144aeeb2fba41bc1a94c32654e3d",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 6.480049665,
+    "asItWas": 8.910064863
+   },
+   {
+    "uid": 36,
+    "hotkey": "0x589373b030c841c7a2795fe385043303bd74a258db9c6456746306559df4e955",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 4.860421753,
+    "asItWas": 6.68307734
+   },
+   {
+    "uid": 147,
+    "hotkey": "0xae4d2b900c0f65bb0b459ca69160c4510ad32fe80cbcb87a9170f9e8d66f7618",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 4.320545754,
+    "asItWas": 5.940748127
+   },
+   {
+    "uid": 217,
+    "hotkey": "0xb4b882d739f6b25ba1b4ed1ab2e4571356b411ecab1615157da301e53a799740",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 1.762671824,
+    "asItWas": 2.423672826
+   },
+   {
+    "uid": 92,
+    "hotkey": "0xd4e61e8b440e35a634460573319705c5659f6c707f93a95ceba9845bc1dcfe3d",
+    "role": [
+     "miner"
+    ],
+    "withoutTheChange": 1.098209108,
+    "asItWas": 1.510036943
+   },
+   {
+    "uid": 26,
+    "hotkey": "0x1884335bee700ca429a81ceaa053d7d464818458edec3a195b3bac6b2407ce60",
+    "role": [
+     "validator"
+    ],
+    "withoutTheChange": 0.005819913,
+    "asItWas": 0.000048883
+   },
+   {
+    "uid": 4,
+    "hotkey": "0x163d8fbedbffcd26563403ab54e5b2d0d89dd718390fba7ee7ed97981cda9b7f",
+    "role": [
+     "validator"
+    ],
+    "withoutTheChange": 0.721686477,
+    "asItWas": 0.006061681
+   },
+   {
+    "uid": 3,
+    "hotkey": "0xb4c087119097fbe3985298eef52f35ef6271c48322a8c2d430902a9cc38d9473",
+    "role": [
+     "validator"
+    ],
+    "withoutTheChange": 1.327112772,
+    "asItWas": 0.369817806
+   },
+   {
+    "uid": 1,
+    "hotkey": "0xfc60d783375e62bd086191bed2f7cf693875c90fb153166f6aa9df442f03cf21",
+    "role": [
+     "validator"
+    ],
+    "withoutTheChange": 2.729443933,
+    "asItWas": 0.023758403
+   },
+   {
+    "uid": 5,
+    "hotkey": "0x56a9aee6291bd03ab6d36d4d13e2bebae7cd403518066c72fba1b417d6ddd748",
+    "role": [
+     "validator"
+    ],
+    "withoutTheChange": 15.552924722,
+    "asItWas": 6.218682156
+   },
+   {
+    "uid": 0,
+    "hotkey": "0xdaf2cfb892672555a5c8bb550ea2fc3b4668adf4d6b2a47005c82e3516ce1a55",
+    "role": [
+     "owner",
+     "validator"
+    ],
+    "withoutTheChange": 33.189618206,
+    "asItWas": 0.278770455
+   }
+  ]
+ },
+ "payWithOurPots": {
+  "oldPotsAt": 9778672,
+  "pots": {
+   "miner": {
+    "mainnet": 256.685,
+    "ours": 256.684999999
+   },
+   "validator": {
+    "mainnet": 0.592968074,
+    "ours": 0.581734409
+   },
+   "root": {
+    "mainnet": 37.102031926,
+    "ours": 37.113265591
+   },
+   "owner": {
+    "mainnet": 64.62,
+    "ours": 64.619999999
+   },
+   "gamma": {
+    "mainnet": 0,
+    "ours": 0
+   }
+  },
+  "slots": [
+   {
+    "uid": 0,
+    "mainnet": 0.278770455,
+    "ours": 0.273503936,
+    "percent": 1.889195539032273
+   },
+   {
+    "uid": 1,
+    "mainnet": 0.023758403,
+    "ours": 0.023325682,
+    "percent": 1.82133874907333
+   },
+   {
+    "uid": 3,
+    "mainnet": 0.369817806,
+    "ours": 0.369773829,
+    "percent": 0.011891531258510672
+   },
+   {
+    "uid": 4,
+    "mainnet": 0.006061681,
+    "ours": 0.005947164,
+    "percent": 1.8891954228538355
+   },
+   {
+    "uid": 5,
+    "mainnet": 6.218682156,
+    "ours": 6.21904223,
+    "percent": 0.00578986259754804
+   },
+   {
+    "uid": 26,
+    "mainnet": 0.000048883,
+    "ours": 0.00004796,
+    "percent": 1.8881819855573467
+   },
+   {
+    "uid": 36,
+    "mainnet": 6.68307734,
+    "ours": 6.68307734,
+    "percent": 0
+   },
+   {
+    "uid": 74,
+    "mainnet": 0.000004975,
+    "ours": 0.000004881,
+    "percent": 1.8894472361808934
+   },
+   {
+    "uid": 81,
+    "mainnet": 8.910064864,
+    "ours": 8.910064864,
+    "percent": 0
+   },
+   {
+    "uid": 92,
+    "mainnet": 1.510036943,
+    "ours": 1.510036943,
+    "percent": 0
+   },
+   {
+    "uid": 125,
+    "mainnet": 34.798531012,
+    "ours": 34.798531012,
+    "percent": 0
+   },
+   {
+    "uid": 131,
+    "mainnet": 10.297437937,
+    "ours": 10.297437937,
+    "percent": 0
+   },
+   {
+    "uid": 145,
+    "mainnet": 8.910064863,
+    "ours": 8.910064863,
+    "percent": 0
+   },
+   {
+    "uid": 147,
+    "mainnet": 5.940748127,
+    "ours": 5.940748126,
+    "percent": 1.683289816976903e-8
+   },
+   {
+    "uid": 180,
+    "mainnet": 138.599838477,
+    "ours": 138.599838478,
+    "percent": 7.215144384655961e-10
+   },
+   {
+    "uid": 182,
+    "mainnet": 39.326527611,
+    "ours": 39.32652761,
+    "percent": 2.5428221005058664e-9
+   },
+   {
+    "uid": 192,
+    "mainnet": 2.58e-7,
+    "ours": 2.53e-7,
+    "percent": 1.937984496124033
+   },
+   {
+    "uid": 217,
+    "mainnet": 2.423672826,
+    "ours": 2.423672826,
+    "percent": 0
+   }
+  ],
+  "slotsPaid": 15,
+  "worstPercent": 1.889195539032273,
+  "worstAlpha": 0.0052665189999999695
+ }
+}

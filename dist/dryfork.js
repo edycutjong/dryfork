@@ -1097,19 +1097,18 @@ function newSplit(now, gamma, asked) {
 }
 function divideAgain(pots, old, next) {
   const untouched = old.miner + old.owner;
-  let total;
-  if (untouched > 0n) total = (pots.miner + pots.owner) * ONE / untouched;
-  else if (old.validator > 0n) total = (pots.validator + pots.root) * ONE / old.validator;
-  else throw new NothingToMeasure("the split in force fills no pot, so there is nothing to divide again");
+  let total = 0n;
+  if (untouched >= READABLE) total = (pots.miner + pots.owner) * ONE / untouched;
+  else if (old.validator >= READABLE) total = (pots.validator + pots.root) * ONE / old.validator;
+  if (total === 0n)
+    throw new NothingToMeasure("the split in force fills no pot, so there is nothing to divide again");
   if (pots.validator === 0n && old.validator > 0n && pots.root > 0n && next.validator !== old.validator)
     throw new NothingToMeasure(
       "root took the validators' whole share in this epoch, so its full part cannot be read from the pots"
     );
   const validator = pots.validator + total * next.validator / ONE - total * old.validator / ONE;
   if (validator < 0n)
-    throw new NothingToMeasure(
-      "the validators' new share would not cover root's part, and the chain refuses that"
-    );
+    throw new NothingToMeasure("the validators' new share would not cover the part root took in this epoch");
   return {
     total,
     pots: {
@@ -1129,7 +1128,7 @@ function fillDistance(was, is, old, next) {
   });
   return off.reduce((a, b) => a > b ? a : b, 0n);
 }
-var ONE, POT_ENTRIES, partsOf, percentOf, potEdits, hex, FILL_TOLERANCE;
+var ONE, POT_ENTRIES, partsOf, percentOf, READABLE, potEdits, hex, FILL_TOLERANCE;
 var init_pots = __esm({
   "core/src/pots.ts"() {
     "use strict";
@@ -1147,6 +1146,7 @@ var init_pots = __esm({
     };
     partsOf = (percent2) => BigInt(Math.round(percent2 * 1e6)) * ONE / 100000000n;
     percentOf = (parts) => Number(parts * 10000000n / ONE) / 1e5;
+    READABLE = ONE / 1000n;
     potEdits = (f, netuid, before, after) => Object.keys(POT_ENTRIES).filter((p) => before[p] !== after[p]).map((p) => ({ pot: p, key: f.entry(POT_ENTRIES[p]).key(u16le(netuid)), value: hex(u64le(after[p])) }));
     hex = (u) => `0x${[...u].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
     FILL_TOLERANCE = 5n;

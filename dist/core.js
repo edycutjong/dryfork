@@ -1040,21 +1040,21 @@ function newSplit(now, gamma, asked) {
   if (out[rest] < 0n) throw new Usage(`the shares add up to more than 100%: nothing is left for ${rest}`);
   return out;
 }
+var READABLE = ONE / 1000n;
 function divideAgain(pots, old, next) {
   const untouched = old.miner + old.owner;
-  let total;
-  if (untouched > 0n) total = (pots.miner + pots.owner) * ONE / untouched;
-  else if (old.validator > 0n) total = (pots.validator + pots.root) * ONE / old.validator;
-  else throw new NothingToMeasure("the split in force fills no pot, so there is nothing to divide again");
+  let total = 0n;
+  if (untouched >= READABLE) total = (pots.miner + pots.owner) * ONE / untouched;
+  else if (old.validator >= READABLE) total = (pots.validator + pots.root) * ONE / old.validator;
+  if (total === 0n)
+    throw new NothingToMeasure("the split in force fills no pot, so there is nothing to divide again");
   if (pots.validator === 0n && old.validator > 0n && pots.root > 0n && next.validator !== old.validator)
     throw new NothingToMeasure(
       "root took the validators' whole share in this epoch, so its full part cannot be read from the pots"
     );
   const validator = pots.validator + total * next.validator / ONE - total * old.validator / ONE;
   if (validator < 0n)
-    throw new NothingToMeasure(
-      "the validators' new share would not cover root's part, and the chain refuses that"
-    );
+    throw new NothingToMeasure("the validators' new share would not cover the part root took in this epoch");
   return {
     total,
     pots: {

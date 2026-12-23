@@ -1,0 +1,47 @@
+{
+ "snapshot": {
+  "command": "dryfork what-if --netuid 114 --at 9780113 --split miner=33,validator=rest --json --offline",
+  "date": "2026-12-23",
+  "machine": "Apple M1 Max, darwin arm64, node v22.22.0",
+  "runs": [
+   {
+    "seconds": 17,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 16.3,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 16.1,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 17.2,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 17.6,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   }
+  ],
+  "failed": 0,
+  "middle": 17,
+  "slowest": 17.6
+ }
+}

@@ -29,7 +29,8 @@ Lose (10)
 Next: 10 slots would lose more than 10%. Tell them before you send this.
 ```
 
-Without `--offline` it takes the subnet's newest finished epoch from a public archive node.
+A first answer takes 17.6 seconds at most with the snapshot (5 runs, each from an empty cache, on an Apple laptop:
+[`evidence/bench.json`](evidence/bench.json)). Without `--offline` it takes the subnet's newest finished epoch from a public archive node.
 
 | Change                           | Example                           |
 | -------------------------------- | --------------------------------- |
@@ -46,6 +47,20 @@ Without `--offline` it takes the subnet's newest finished epoch from a public ar
   [GitHub Action](action/action.yml) for that. `--json` prints the report in a [published format](schemas).
 - A setting that decides nothing in an epoch is refused with the reason (exit 8), and what the chain would refuse is
   refused with the chain's own error (exit 9).
+
+### One change an owner really made
+
+In block 9,779,022 the owner of subnet 114 raised the miners' share from 52% to 71.5% and lowered the validators' from 30% to
+10.5%. We ran the first epoch paid wholly under the new split, block 9,779,393, with that change and without it. The side with
+it equals mainnet in 440 of 440 values. Slot by slot, in [`evidence/real-split-114.json`](evidence/real-split-114.json):
+
+| Alpha in this epoch       | without the change | as it was |
+| ------------------------- | ------------------ | --------- |
+| miners                    | 187.2              | 257.4     |
+| validators, root included | 108.0              | 37.8      |
+| owner                     | 64.8               | 64.8      |
+
+10 slots gained and 6 lost, counting those that moved by 1% or more.
 
 ## Compare two releases of the runtime
 

@@ -70,6 +70,9 @@ export function newSplit(
   return out
 }
 
+/** the smallest share a whole can be read from: a thousandth, where rounding costs at most 0.000002 alpha */
+const READABLE = ONE / 1000n
+
 export interface Divided {
   /** the whole output behind these pots, in rao */
   total: bigint
@@ -81,20 +84,21 @@ export interface Divided {
  * validators' share by a rule that does not look at the split.
  */
 export function divideAgain(pots: Pots, old: Split, next: Split): Divided {
+  // Miners' and owner's pots are never touched by root, so they say best what the whole was. But a share can be mere
+  // dust: subnet 60 kept 1 part in 2^64 for its miners, and nothing can be worked out from an empty pot.
   const untouched = old.miner + old.owner
-  let total: bigint
-  if (untouched > 0n) total = ((pots.miner + pots.owner) * ONE) / untouched
-  else if (old.validator > 0n) total = ((pots.validator + pots.root) * ONE) / old.validator
-  else throw new NothingToMeasure('the split in force fills no pot, so there is nothing to divide again')
+  let total = 0n
+  if (untouched >= READABLE) total = ((pots.miner + pots.owner) * ONE) / untouched
+  else if (old.validator >= READABLE) total = ((pots.validator + pots.root) * ONE) / old.validator
+  if (total === 0n)
+    throw new NothingToMeasure('the split in force fills no pot, so there is nothing to divide again')
   if (pots.validator === 0n && old.validator > 0n && pots.root > 0n && next.validator !== old.validator)
     throw new NothingToMeasure(
       "root took the validators' whole share in this epoch, so its full part cannot be read from the pots",
     )
   const validator = pots.validator + (total * next.validator) / ONE - (total * old.validator) / ONE
   if (validator < 0n)
-    throw new NothingToMeasure(
-      "the validators' new share would not cover root's part, and the chain refuses that",
-    )
+    throw new NothingToMeasure("the validators' new share would not cover the part root took in this epoch")
   return {
     total,
     pots: {

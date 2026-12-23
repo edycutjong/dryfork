@@ -15,16 +15,20 @@ import {
   openFork,
   parseChange,
   plainText,
+  readSplit,
   runEpoch,
   sendableFrom,
   slotReports,
+  splitCall,
   stored,
   u16le,
+  u64le,
   whatIf,
 } from '@dryfork/core'
-import { hexToU8a } from '@polkadot/util'
+import { hexToU8a, u8aToHex } from '@polkadot/util'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
+import { payOff } from '../../scripts/pay-off.ts'
 import { exitCode, reportCode } from '../src/main.ts'
 import { readSnapshot } from '../src/snapshots.ts'
 
@@ -82,6 +86,39 @@ describe('a change is in place when the epoch runs', () => {
       expect(r.control.misses).toEqual([])
       expect(r.edits.filter((x) => x.branch === 'both').length).toBeGreaterThan(0)
       expect(r.change.wrote.some((w) => /Alpha/.test(w.name))).toBe(true)
+    },
+    LONG,
+  )
+
+  it(
+    '--stake with a minus: only the validator’s own coldkey takes it out, and nobody is funded',
+    async () => {
+      const r = await ask('--stake 0=-1')
+      expect(r.control.misses).toEqual([])
+      expect(r.edits.filter((x) => x.branch === 'both')).toEqual([])
+      expect(r.change.wrote.some((w) => /Alpha/.test(w.name))).toBe(true)
+    },
+    LONG,
+  )
+
+  it(
+    'a pot filled under two splits is refused with exit 8, and the first clean epoch is named',
+    async () => {
+      const e = await openEpoch({ netuid, block, guard: guard() })
+      const b = new Branches(e.f)
+      const last = manifest.block - 360
+      const change = parseChange('--split miner=33,validator=rest')
+      const { split } = await readSplit(e.f, b.control, netuid)
+      const timer = (await splitCall(e.f, b.control, netuid, split)).timer!
+      const write = async (at: number) => b.applyToBoth('the owner’s last change', timer, u8aToHex(u64le(at)))
+      await write(last + 5)
+      const refused = await applyChange(b, netuid, change).catch((x) => x)
+      expect(exitCode(refused)).toBe(8)
+      expect(refused.message).toContain(`due about block ${last + 720}`)
+      // in the epoch's own block the pot was emptied first, so there it is one split
+      const clean = new Branches(e.f)
+      await clean.applyToBoth('the owner’s last change', timer, u8aToHex(u64le(last)))
+      expect(await applyChange(clean, netuid, change)).toBeDefined()
     },
     LONG,
   )
@@ -281,6 +318,39 @@ describe('things that go wrong', () => {
 
 describe('what a report says', () => {
   const [first] = json('evidence/upgrade-pairs.json') as Report[]
+  const real: Report[] = readdirSync(at('evidence'))
+    .filter((f) => f.startsWith('what-if-'))
+    .flatMap((f) => json(`evidence/${f}`).runs.flatMap((x: any) => (x.report ? [x.report as Report] : [])))
+
+  it('its pay adds up to the pots, on every subnet we ran', () => {
+    const { tolerance } = json('evidence/pay-tolerance.json')
+    expect(new Set(real.map((r) => r.netuid)).size).toBeGreaterThanOrEqual(4)
+    for (const r of real) for (const off of payOff(r)) expect(Math.abs(off)).toBeLessThanOrEqual(tolerance)
+  })
+
+  it('subnet 44: the first mechanism has no share, and every paid miner comes from the second', () => {
+    const slots = real.filter((r) => r.netuid === 44).flatMap((r) => r.slots)
+    const paid = slots.filter((s) => s.parts.miner.before > 0)
+    expect(paid.length).toBeGreaterThan(0)
+    for (const s of paid) {
+      expect(s.mech.map((m) => m.id)).toEqual([0, 1])
+      expect(s.mech[0]!.before).toBe(0)
+      expect(s.mech[1]!.before).toBeCloseTo(s.parts.miner.before, 8)
+    }
+  })
+
+  it('ends with what to do', () => {
+    expect(real.length).toBeGreaterThan(8)
+    for (const r of real) {
+      const text = nextStep(r)
+      expect(text).toBe(r.next)
+      const lose = r.slots.filter((s) => s.after < s.before).length
+      if (lose) expect(text).toMatch(/^\d+ slots? would lose.*(Tell|Talk to) them before/)
+      else expect(text).toMatch(/^No slot/)
+    }
+    const wrong = { ...real[0]!, control: { ...real[0]!.control, misses: [{} as any] } }
+    expect(nextStep(wrong)).toMatch(/^Do not act on this report/)
+  })
 
   it('a release that changes only the pots is not "no change"', () => {
     expect(nextStep(first!)).toContain('No change')

@@ -1,0 +1,120 @@
+{
+ "tolerance": 0.000001,
+ "worst": 3.100000611766518e-8,
+ "rows": [
+  {
+   "netuid": 114,
+   "block": 9785873,
+   "change": "--split owner=18,validator=41,miner=rest",
+   "worst": 7.000004131896276e-9
+  },
+  {
+   "netuid": 114,
+   "block": 9785873,
+   "change": "--set epoch_consensus=null",
+   "worst": 3.100000611766518e-8
+  },
+  {
+   "netuid": 114,
+   "block": 9785873,
+   "change": "--set activity_cutoff_factor=1000",
+   "worst": 7.000004131896276e-9
+  },
+  {
+   "netuid": 114,
+   "block": 9785873,
+   "change": "--silence 0",
+   "worst": 7.000004131896276e-9
+  },
+  {
+   "netuid": 114,
+   "block": 9785873,
+   "change": "--set yuma3_enabled=on",
+   "worst": 9.000004297377018e-9
+  },
+  {
+   "netuid": 13,
+   "block": 9785974,
+   "change": "--split miner=33,validator=rest",
+   "worst": 5.000003966415534e-9
+  },
+  {
+   "netuid": 13,
+   "block": 9785974,
+   "change": "--set activity_cutoff_factor=1000",
+   "worst": 5.000003966415534e-9
+  },
+  {
+   "netuid": 13,
+   "block": 9785974,
+   "change": "--silence 89",
+   "worst": 5.000003966415534e-9
+  },
+  {
+   "netuid": 13,
+   "block": 9785974,
+   "change": "--set yuma3_enabled=on",
+   "worst": 5.000003966415534e-9
+  },
+  {
+   "netuid": 44,
+   "block": 9785943,
+   "change": "--split owner=18,validator=41,miner=rest",
+   "worst": 1.1999986782029737e-8
+  },
+  {
+   "netuid": 44,
+   "block": 9785943,
+   "change": "--set epoch_consensus=null",
+   "worst": 1.2000015203739167e-8
+  },
+  {
+   "netuid": 44,
+   "block": 9785943,
+   "change": "--set activity_cutoff_factor=1000",
+   "worst": 7.000011237323633e-9
+  },
+  {
+   "netuid": 44,
+   "block": 9785943,
+   "change": "--set mechanism_split=32768,32767",
+   "worst": 7.000011237323633e-9
+  },
+  {
+   "netuid": 44,
+   "block": 9785943,
+   "change": "--silence 156",
+   "worst": 8.000000661922968e-9
+  },
+  {
+   "netuid": 44,
+   "block": 9785943,
+   "change": "--set yuma3_enabled=on",
+   "worst": 9.000018508231733e-9
+  },
+  {
+   "netuid": 80,
+   "block": 9785907,
+   "change": "--split miner=33,validator=rest",
+   "worst": 5.8328453178546624e-9
+  },
+  {
+   "netuid": 80,
+   "block": 9785907,
+   "change": "--set activity_cutoff_factor=1000",
+   "worst": 5.999993391014868e-9
+  },
+  {
+   "netuid": 80,
+   "block": 9785907,
+   "change": "--silence 44",
+   "worst": 5.000003966415534e-9
+  },
+  {
+   "netuid": 80,
+   "block": 9785907,
+   "change": "--set yuma3_enabled=on",
+   "worst": 5.999993391014868e-9
+  }
+ ]
+}

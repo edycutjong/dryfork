@@ -139,6 +139,25 @@ describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in
     expect(seen).toEqual([])
   })
 
+  // the port of a real local node: a recorder stands in for it, unless one runs on this machine
+  it('never lets it reach 127.0.0.1:9944', async () => {
+    let reached = 0
+    const node = createServer((s) => {
+      reached++
+      s.destroy()
+    })
+    const ours = await new Promise<boolean>((done) => {
+      node.once('error', () => done(false))
+      node.listen(9944, '127.0.0.1', () => done(true))
+    })
+    const r = await run('python3', '-c', connect(9944))
+    expect(r.code).toBe(5)
+    expect(r.err).toContain('refused a connection to 127.0.0.1:9944')
+    expect(r.err).not.toContain('not guarded')
+    expect(reached).toBe(0)
+    if (ours) node.close()
+  })
+
   it('stops it before a public host', async () => {
     const r = await run(
       'python3',

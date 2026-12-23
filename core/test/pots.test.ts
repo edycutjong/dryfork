@@ -64,7 +64,7 @@ describe('dividing a full pot again', () => {
   })
 
   it("refuses a split that would not cover root's part", () => {
-    expect(() => divideAgain(real, split(18, 10.5), split(18, 5))).toThrow(/cover root/)
+    expect(() => divideAgain(real, split(18, 10.5), split(18, 5))).toThrow(/cover the part root took/)
   })
 
   it("refuses when root took the validators' whole share", () => {
@@ -76,6 +76,21 @@ describe('dividing a full pot again', () => {
   it('refuses a split that filled no pot', () => {
     const burned = { burn: ONE, recycle: 0n, owner: 0n, validator: 0n, miner: 0n }
     expect(() => divideAgain(real, burned, split(18, 41))).toThrow(/fills no pot/)
+  })
+
+  it('refuses pots that are empty, though the split would fill them', () => {
+    const empty: Pots = { miner: 0n, validator: 0n, root: 0n, owner: 0n, gamma: 0n }
+    expect(() => divideAgain(empty, split(30, 50), split(30, 41))).toThrow(/fills no pot/)
+  })
+
+  // subnet 60, block 9,752,676: the owner's share went from 0 to 18%, and mainnet then filled 64.62 alpha
+  it('does not read the whole from a share that is only dust', () => {
+    const old = { burn: ONE - share(5.8) - 1n, recycle: 0n, owner: 0n, validator: share(5.8), miner: 1n }
+    const next = { ...old, burn: old.burn - share(18), owner: share(18) }
+    const pots: Pots = { miner: 0n, validator: 342_485_644n, root: 20_479_514_356n, owner: 0n, gamma: 0n }
+    const { pots: again } = divideAgain(pots, old, next)
+    expect(Number(again.owner) / 1e9).toBeCloseTo(64.62, 5)
+    expect(again.validator).toBe(pots.validator)
   })
 
   it('notices a chain that divides its next block another way', () => {
