@@ -46,17 +46,14 @@
         "silent": {
           "type": "object",
           "properties": {
-            "validators": {
-              "type": "integer",
-              "minimum": 0
+            "control": {
+              "$ref": "#/$defs/silent"
             },
-            "stakePercent": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 100
+            "changed": {
+              "$ref": "#/$defs/silent"
             }
           },
-          "required": ["validators", "stakePercent"],
+          "required": ["control", "changed"],
           "additionalProperties": false
         }
       },
@@ -534,6 +531,22 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "silent": {
+      "type": "object",
+      "properties": {
+        "validators": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stakePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": ["validators", "stakePercent"],
+      "additionalProperties": false
+    },
     "pots": {
       "type": "object",
       "properties": {

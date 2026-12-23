@@ -1,6 +1,6 @@
 import type { Proof } from './prove.ts'
-import type { Report, SlotReport, Was } from './report-types.ts'
-import { DUST, MOVED_ALPHA, MOVED_PERCENT } from './report-types.ts'
+import type { Report, Silent, SlotReport, Was } from './report-types.ts'
+import { DUST, MOVED_PERCENT, movedFloor } from './report-types.ts'
 
 /** A proof in words. A verdict never stands without its counts. */
 export function describeProof(p: Proof): string {
@@ -50,7 +50,7 @@ export const slightly = (r: Report, way: 'down' | 'up'): SlotReport[] =>
   r.slots.filter(
     (s) =>
       !s.moved &&
-      Math.max(s.before, s.after) >= MOVED_ALPHA &&
+      Math.max(s.before, s.after) >= movedFloor(r) &&
       (way === 'down' ? s.before - s.after : s.after - s.before) > DUST,
   )
 
@@ -133,8 +133,8 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
   out.push(`Subnet ${r.netuid}${r.subnetName && ` (${r.subnetName})`}: ${r.change.text}`)
   out.push(r.notForecast, '')
   const { totals: t, pot } = r
-  // a pot that is not full pays small amounts nobody will ever see: only their proportions say something
-  const partly = pot.blocks < pot.of
+  // a pot we did not let fill pays amounts nobody will ever see: only their proportions say something
+  const partly = r.tempo !== undefined && pot.blocks < pot.of
   const whole = t.miners.before + t.withheld.before + t.validators.before + t.owner.before
   const share = (n: number) => `${((100 * n) / (whole || 1)).toFixed(2)}%`
   const pay = partly ? share : amount
@@ -158,7 +158,7 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
       `Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, 'slot')} lose and ${more} gain.`,
     )
   out.push(
-    `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
+    `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${partly ? `${Number(movedFloor(r).toPrecision(2))} alpha, as much of 0.001 as this pot is of a full one` : '0.001 alpha'}. Pay is what the chain assigned to the slot.`,
     '',
   )
   line('miners', `${pays(t.miners)} ${unit}`)
@@ -185,18 +185,19 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
       'pot',
       `${pot.blocks} of ${pot.of} blocks${partly ? '. Compare shares, not amounts: 100% is what the unchanged side paid' : ''}`,
     )
-    const { validators, stakePercent } = r.tempo.silent
+    const quiet = (s: Silent) =>
+      s.validators
+        ? `${plural(s.validators, 'validator')}, ${s.stakePercent.toFixed(2)}% of the stake`
+        : 'nobody'
     line(
       'gone quiet',
-      validators
-        ? `${plural(validators, 'validator')} with ${stakePercent.toFixed(2)}% of the stake stopped counting, on a fork only because nobody sends new weights`
-        : 'no validator stopped counting, although nobody sends new weights on a fork',
+      `nobody sends new weights on a fork. Stopped counting since that epoch: without the change ${quiet(r.tempo.silent.control)}; with it ${quiet(r.tempo.silent.changed)}`,
     )
   } else {
     line('mode', `rewind: this epoch, run again (${how})`)
     line(
       'pot',
-      `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ', divided again by the new split' : ''}`,
+      `mainnet's own ${pot.blocks} blocks${pot.blocks < pot.of ? `, fewer than a tempo of ${pot.of}` : ''}${pot.dividedAgain ? ', divided again by the new split' : ''}`,
     )
   }
   if (pot.split)

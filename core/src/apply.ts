@@ -173,7 +173,7 @@ export const timersOf = (f: Fork, netuid: number, timer: Hex | null): Lift[] => 
     value: '0x0000',
   },
   {
-    label: 'epoch already announced, hidden for this call',
+    label: 'pending epoch, hidden for this call',
     key: f.entry('PendingEpochAt').key(u16le(netuid)),
     value: ZERO,
   },
@@ -238,6 +238,8 @@ const hotkeyOf = async (f: Fork, layer: Layer, netuid: number, uid: number): Pro
 export interface Placing {
   /** the block whose epoch this is about */
   epochBlock?: number
+  /** the block the change is placed after */
+  now?: number
   /** false when the chain itself will fill the pots under the new split */
   dividePots?: boolean
 }
@@ -247,7 +249,7 @@ export async function applyChange(
   b: Branches,
   netuid: number,
   change: Change,
-  { epochBlock = b.f.block + 1, dividePots = true }: Placing = {},
+  { epochBlock = b.f.block + 1, now = b.f.block, dividePots = true }: Placing = {},
 ): Promise<SplitApplied | undefined> {
   const { f } = b
   if (change.kind === 'setting') {
@@ -265,7 +267,7 @@ export async function applyChange(
   if (change.kind === 'split') return applySplit(b, netuid, change, dividePots)
   if (change.kind === 'silence') return void (await applySilence(b, netuid, change, epochBlock))
   if (change.kind === 'stake') return void (await applyStake(b, netuid, change))
-  for (const row of change.rows) await applyWeights(b, netuid, row)
+  for (const row of change.rows) await applyWeights(b, netuid, row, now)
 }
 
 async function applySplit(
@@ -373,7 +375,7 @@ async function applyStake(
   )
 }
 
-async function applyWeights(b: Branches, netuid: number, row: WeightRow): Promise<void> {
+async function applyWeights(b: Branches, netuid: number, row: WeightRow, now: number): Promise<void> {
   const { f } = b
   const { validator, mechanism } = row
   const mechanisms = toNumber(await effective(f, b.changed, 'MechanismCountCurrent', u16le(netuid))) || 1
@@ -422,7 +424,7 @@ async function applyWeights(b: Branches, netuid: number, row: WeightRow): Promis
   // sending hidden weights also marks the validator as active; without that the epoch could pass over the row
   const clock = f.entry('LastUpdate').key(u16le(index))
   const updated = u64List(await stored(b.changed, clock))
-  updated[validator] = BigInt(f.block)
+  updated[validator] = BigInt(now)
   await b.applyToChanged(
     `validator ${validator} active now, as after sending weights`,
     clock,

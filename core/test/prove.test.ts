@@ -11,7 +11,7 @@ vi.mock('../src/engine.ts', async (real) => ({
   mainnetBlock: vi.fn(),
   buildBlock: vi.fn(),
 }))
-vi.mock('../src/loader.ts', () => ({ loadNextBlock: vi.fn() }))
+vi.mock('../src/loader.ts', () => ({ loadNextBlock: vi.fn(), loadForTransactions: vi.fn(async () => {}) }))
 vi.mock('../src/results.ts', () => ({ compareEpoch: vi.fn(), READ_NAMES: [] }))
 vi.mock('../src/names.ts', () => ({ checkNames: () => [] }))
 vi.mock('../src/pay.ts', () => ({

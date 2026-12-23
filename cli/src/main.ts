@@ -45,7 +45,7 @@ const HELP = `dryfork: fork Bittensor with a subnet's real state, change one thi
 Usage
   dryfork what-if --netuid <n> <change>    run the subnet's last epoch with and without one change
   dryfork upgrade --netuid <n> --from <v> --to <v>
-                                           run the last epoch under two releases of the runtime
+                                           run the last epoch before the newer release under both
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
@@ -69,10 +69,10 @@ Changes (one at a time)
 Options
   --block <e>           block of a past epoch (what-if: default is the newest finished one)
   --mode tempo          what-if: build new blocks after that epoch and run the next one, instead of that epoch again
-  --blocks <k>          with --mode tempo: how many (default 36, about 20 s each; a whole tempo at most)
+  --blocks <k>          with --mode tempo: how many (default 36, about 20 s each the first time; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
-  --json                print the result as JSON
-  --out <file>          prove --set: add each row to this file, and pass over rows it already holds
+  --json                what-if, upgrade, prove, as, delegate: print the result as JSON
+  --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
   --offline             what-if, prove: use the snapshot that came with dryfork, and no network
   --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
   --local-node          snapshot build: also keep what a local node reads in its first blocks
@@ -89,6 +89,7 @@ dryfork only reads from the real chain. It never signs or sends anything to it.
 Exit codes: 0 done, or equal · 1 unexpected error · 2 wrong arguments · 3 node unavailable · 4 differs from mainnet
             5 refused for safety · 6 wrong checksum, a read the snapshot lacks, or a runtime we cannot read
             7 a loss above --fail-if-loss · 8 nothing to measure · 9 the chain refused the change
+            prove --set: also 4 when a row could not run · run: the program's own code, or 5 when the guard refused it
 `
 /** package.json sits two levels above the source and one above the bundle */
 const PACKAGE = ['../package.json', '../../package.json']
@@ -119,8 +120,8 @@ const OPTIONS: Record<string, readonly string[]> = {
   'what-if': [...READ, ...CHANGES, 'block', 'mode', 'blocks', 'fail-if-loss', 'offline', 'snapshot'],
   upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot'],
   prove: [...READ, 'block', 'row', 'set', 'out', 'offline', 'snapshot'],
-  up: [...READ, 'at', 'port', 'allow-origin', 'offline', 'snapshot'],
-  snapshot: [...READ, 'block', 'from', 'snapshot', 'local-node', 'offline'],
+  up: [...READ.filter((o) => o !== 'json'), 'at', 'port', 'allow-origin', 'offline', 'snapshot'],
+  snapshot: [...READ.filter((o) => o !== 'json'), 'block', 'from', 'snapshot', 'local-node', 'offline'],
   run: ['port'],
   as: ['port', 'json'],
   delegate: ['port', 'json'],

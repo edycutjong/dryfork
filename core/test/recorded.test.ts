@@ -1,15 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Guard } from '../src/guard.ts'
-import type { SnapshotManifest } from '../src/snapshot.ts'
+import { losers, overLimit } from '../src/report.ts'
 import { openSnapshot } from '../src/snapshot.ts'
-import { opening, realChange } from './recorded/cases.ts'
+import { AFTER, opening, realChange, twoBlocks } from './recorded/cases.ts'
+import { add } from './recorded/extra.ts'
 
-// The node's answers for these two were kept by scripts/record-cases.mjs, so they run with the network off.
+// The node's answers for these were kept by scripts/record-cases.mjs, so they run with the network off.
+const open = async (manifest: string, file: string) =>
+  openSnapshot(
+    JSON.parse(readFileSync(new URL(manifest, import.meta.url), 'utf8')),
+    readFileSync(new URL(file, import.meta.url)),
+  )
+const kept = (name: string) => open(`recorded/${name}.json`, `recorded/${name}.bin.gz`)
 const recorded = async (name: string): Promise<Guard> => {
-  const at = (end: string) => new URL(`recorded/${name}.${end}`, import.meta.url)
-  const manifest: SnapshotManifest = JSON.parse(readFileSync(at('json'), 'utf8'))
-  return new Guard({ upstream: await openSnapshot(manifest, readFileSync(at('bin.gz'))) })
+  return new Guard({ upstream: await kept(name) })
 }
 
 // they are in a clone, but not in the archive GitHub makes of the repository; in CI they may never be passed over
@@ -36,5 +41,35 @@ describe.skipIf(lacking)('weights on a subnet that hides them', () => {
     expect(r.unchanged).not.toBe(r.written)
     // without taking them out, the chain writes them over the row
     expect(r.careless).toBe(r.unchanged)
+  }, 180_000)
+})
+
+describe.skipIf(lacking)('two new blocks after the last real epoch (--mode tempo)', () => {
+  it('ask for the epoch on both sides, change one of them, and pay out what two blocks bring', async () => {
+    const base = await open('../../snapshots/114/manifest.json', '../../snapshots/114/state.bin.gz')
+    const { split, silence } = await twoBlocks(new Guard({ upstream: add(base, await kept('two-blocks')) }))
+    for (const r of [split, silence]) {
+      expect(r).toMatchObject({
+        mode: 'tempo',
+        epochBlock: AFTER + 2,
+        tempo: { startedAfter: AFTER, early: true },
+      })
+      expect(r.pot).toMatchObject({ blocks: 2, of: 360, dividedAgain: false })
+      expect(r.control).toMatchObject({ entries: 440, equal: 440 })
+      const asked = r.edits.filter((x) => x.name.endsWith('PendingEpochAt') && x.branch === 'both')
+      expect(asked).toHaveLength(1)
+    }
+    // the owner's call stands in the block of the last real epoch, so the first new block runs under it
+    const clock = split.change.wrote.find((x) => x.name.endsWith('LastRateLimitedBlock'))!
+    expect(clock.after).toBe(`0x${Buffer.from(new BigUint64Array([BigInt(AFTER)]).buffer).toString('hex')}`)
+    // the chain filled both pots: miners get 41 parts where they got 71.5
+    expect(split.totals.miners.after / split.totals.miners.before).toBeCloseTo(41 / 71.5, 6)
+    expect(split.edits.some((x) => x.name.includes('PendingServerEmission'))).toBe(false)
+    // two blocks pay 1/180 of a tempo, and the ten miners who lose are on the list all the same
+    expect(losers(split)).toHaveLength(10)
+    expect(overLimit(split, 10)).toHaveLength(10)
+    expect(split.tempo!.silent.changed).toEqual(split.tempo!.silent.control)
+    expect(silence.tempo!.silent.control.validators).toBe(0)
+    expect(silence.tempo!.silent.changed.validators).toBe(1)
   }, 180_000)
 })

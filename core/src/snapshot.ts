@@ -321,13 +321,14 @@ export async function sealSnapshot(
 ): Promise<{ manifest: SnapshotManifest; file: Uint8Array }> {
   const file = await through(pack(s), new CompressionStream('gzip'))
   const values = [...s.states.values()].flatMap((x) => [...x.kv.values()])
-  const code = [...s.states].find(([, x]) => x.kv.has(RUNTIME_CODE))![1].kv.get(RUNTIME_CODE)!
+  // an addition to another snapshot holds no runtime of its own
+  const code = [...s.states.values()].map((x) => x.kv.get(RUNTIME_CODE)).find((c) => !!c)
   return {
     file,
     manifest: {
       version: 1,
       ...facts,
-      wasmSha256: await sha256Hex(hexToU8a(code)),
+      wasmSha256: code ? await sha256Hex(hexToU8a(code)) : '',
       builtAt: new Date().toISOString(),
       keys: values.length,
       knownEmpty: values.filter((v) => v === null).length,

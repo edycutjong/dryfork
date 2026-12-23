@@ -10,7 +10,7 @@ import { loadNextBlock } from './loader.ts'
 import { epochMode, readPay } from './pay.ts'
 import { checkControl, NoEpoch, openEpoch } from './prove.ts'
 import { nextStep } from './report.ts'
-import type { Report, TempoReport } from './report-types.ts'
+import type { Report, Silent } from './report-types.ts'
 import type { Hex } from './store.ts'
 import type { Side, WhatIfOptions } from './whatif.ts'
 import { baseReport, codeHash, sameSplit, whenToSend } from './whatif.ts'
@@ -29,12 +29,7 @@ export interface TempoOptions extends Omit<WhatIfOptions, 'asOf'> {
 type Tip = { number: number; hash: Hex; layer: Layer }
 
 /** Validators that counted in one epoch and not in the next, by the chain's own lists. */
-export async function fellSilent(
-  f: Fork,
-  netuid: number,
-  was: Layer,
-  is: Layer,
-): Promise<TempoReport['silent']> {
+export async function fellSilent(f: Fork, netuid: number, was: Layer, is: Layer): Promise<Silent> {
   const sub = u16le(netuid)
   const list = async (layer: Layer, name: string) => boolList(await stored(layer, f.entry(name).key(sub)))
   const [active, still] = [await list(was, 'Active'), await list(is, 'Active')]
@@ -87,7 +82,11 @@ export async function whatIfTempo(o: TempoOptions): Promise<Report> {
         f.entry('PendingEpochAt').key(sub),
         `0x${[...u64le(epochBlock)].map((b) => b.toString(16).padStart(2, '0')).join('')}`,
       )
-    const split = await applyChange(branches, netuid, change, { epochBlock, dividePots: false })
+    const split = await applyChange(branches, netuid, change, {
+      epochBlock,
+      now: last.block,
+      dividePots: false,
+    })
     onStep?.(`change is in place after block ${last.block}: ${change.text}`)
 
     const tip = (layer: Layer): Tip => ({ number: last.block, hash: real.hash, layer })
@@ -131,7 +130,7 @@ export async function whatIfTempo(o: TempoOptions): Promise<Report> {
     })
     const [a, b] = [await side(0), await side(1)]
     const send = await sending
-    const base = await baseReport({ e, a, b, branches, control, split })
+    const base = await baseReport({ e, a, b, branches, control, split, partly: true })
     const report: Report = {
       ...base,
       kind: 'change',
@@ -140,7 +139,10 @@ export async function whatIfTempo(o: TempoOptions): Promise<Report> {
       tempo: {
         startedAfter: last.block,
         early,
-        silent: await fellSilent(f, netuid, from.layer, a.built.layer),
+        silent: {
+          control: await fellSilent(f, netuid, from.layer, a.built.layer),
+          changed: await fellSilent(f, netuid, from.layer, b.built.layer),
+        },
       },
       pot: { ...base.pot, dividedAgain: false },
       runtime: { spec: f.spec, sha256: await codeHash(f), source: 'chain', migrations: 'none' },

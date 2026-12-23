@@ -321,6 +321,7 @@ var MAP_LENGTH, PAGE, answered, firstAbove, Store;
 var init_store = __esm({
   "core/src/store.ts"() {
     "use strict";
+    init_guard();
     MAP_LENGTH = 66;
     PAGE = 1e3;
     answered = (got, key2) => {
@@ -419,7 +420,9 @@ var init_store = __esm({
         if (this.covering(key2)) return null;
         this.misses.push({ kind: "get", key: key2 });
         try {
-          await this.onMiss?.(key2);
+          await this.onMiss?.(key2).catch((e) => {
+            if (!(e instanceof OfflineRead)) throw e;
+          });
           await this.loadKeys([key2]);
         } catch (e) {
           this.failures.push(e);
@@ -1239,7 +1242,7 @@ async function activityCutoff(f, layer, netuid) {
   const factor = toNumber(await effective(f, layer, "ActivityCutoffFactorMilli", u16le(netuid)));
   return Math.max(1, Math.floor(factor * tempo / 1e3));
 }
-async function applyChange(b, netuid, change, { epochBlock = b.f.block + 1, dividePots = true } = {}) {
+async function applyChange(b, netuid, change, { epochBlock = b.f.block + 1, now = b.f.block, dividePots = true } = {}) {
   const { f } = b;
   if (change.kind === "setting") {
     const { setting: setting2, value } = change;
@@ -1256,7 +1259,7 @@ async function applyChange(b, netuid, change, { epochBlock = b.f.block + 1, divi
   if (change.kind === "split") return applySplit(b, netuid, change, dividePots);
   if (change.kind === "silence") return void await applySilence(b, netuid, change, epochBlock);
   if (change.kind === "stake") return void await applyStake(b, netuid, change);
-  for (const row of change.rows) await applyWeights(b, netuid, row);
+  for (const row of change.rows) await applyWeights(b, netuid, row, now);
 }
 async function applySplit(b, netuid, change, dividePots) {
   const { f } = b;
@@ -1344,7 +1347,7 @@ async function applyStake(b, netuid, change) {
     () => `The stake is taken from the coldkey of slot ${change.uid} itself`
   );
 }
-async function applyWeights(b, netuid, row) {
+async function applyWeights(b, netuid, row, now) {
   const { f } = b;
   const { validator, mechanism } = row;
   const mechanisms = toNumber(await effective(f, b.changed, "MechanismCountCurrent", u16le(netuid))) || 1;
@@ -1389,7 +1392,7 @@ async function applyWeights(b, netuid, row) {
   );
   const clock = f.entry("LastUpdate").key(u16le(index));
   const updated = u64List(await stored2(b.changed, clock));
-  updated[validator] = BigInt(f.block);
+  updated[validator] = BigInt(now);
   await b.applyToChanged(
     `validator ${validator} active now, as after sending weights`,
     clock,
@@ -1502,7 +1505,7 @@ var init_apply = __esm({
         value: "0x0000"
       },
       {
-        label: "epoch already announced, hidden for this call",
+        label: "pending epoch, hidden for this call",
         key: f.entry("PendingEpochAt").key(u16le(netuid)),
         value: ZERO
       },
@@ -1811,10 +1814,11 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     ) : []
   ]);
   const people = () => [...new Set([...cohorts.values()].flatMap((s) => [...s]))];
-  const _together = slotsTogether(f);
+  const together = slotsTogether(f);
   store.onMiss = async (key2) => {
+    await together(key2);
     const e = f.byPrefix.get(key2.slice(0, MAP_LENGTH));
-    if (!e) return;
+    if (!e || store.has(key2)) return;
     const rest = key2.slice(MAP_LENGTH);
     if (perAccountAndSubnet.includes(e)) {
       const [who, i] = e.parts[0] === "acct" ? [rest.slice(-68, -4), rest.slice(-4)] : [rest.slice(-64), rest.slice(0, 4)];
@@ -1848,6 +1852,73 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   };
   return { live, due, revealing };
 }
+function named(value, accounts, subnets2, name = "") {
+  if (!value || typeof value !== "object") return;
+  if (value.section && value.method && value.argsEntries) {
+    for (const [arg, inner] of value.argsEntries) named(inner, accounts, subnets2, arg);
+    return;
+  }
+  const type = value.toRawType?.() ?? "";
+  if (type === "AccountId") accounts.add(value.toHex());
+  else if (type === "u16" && /netuid/i.test(name)) subnets2.add(value.toNumber());
+  else if (type.startsWith('{"_enum"')) named(value.value, accounts, subnets2, name);
+  else if (value.isSome) named(value.unwrap(), accounts, subnets2, name);
+  else if (Array.isArray(value) && value.length <= 1e3)
+    for (const inner of value) named(inner, accounts, subnets2, name);
+}
+async function loadForTransactions(f, extrinsics) {
+  const { store } = f;
+  const all = [...f.entries.values()];
+  const calls = [];
+  const births = [];
+  for (const raw of extrinsics) {
+    const tx = f.registry.createType("Extrinsic", raw);
+    const call = { people: /* @__PURE__ */ new Set(), subnets: /* @__PURE__ */ new Set([0]) };
+    if (tx.isSigned) named(tx.signer, call.people, call.subnets);
+    if (tx.isSigned && tx.era.isMortalEra) births.push(tx.era.asMortalEra.birth(f.block));
+    named(tx.method, call.people, call.subnets);
+    calls.push(call);
+  }
+  const ofOne = all.filter((e) => e.parts.length === 1 && e.parts[0] === "acct");
+  const ofPair = all.filter(
+    (e) => e.parts.length === 2 && e.parts.includes("acct") && ["net", "mech"].some((p) => e.parts.includes(p))
+  );
+  const ofStake = all.filter(
+    (e) => e.parts.length === 3 && e.parts.includes("net") && e.parts.filter((p) => p === "acct").length === 2
+  );
+  const about = () => calls.flatMap(
+    ({ people, subnets: subnets2 }) => [...people].flatMap((h) => {
+      const who = hexToU8a4(h);
+      return [
+        ...ofOne.map((e) => e.key(who)),
+        ...[...subnets2].flatMap(
+          (n) => ofPair.map((e) => e.parts[0] === "acct" ? e.key(who, u16le(n)) : e.key(u16le(n), who))
+        )
+      ];
+    })
+  );
+  await store.loadKeys([...about(), ...births.map((b) => f.entry("System.BlockHash").key(u32le(b)))]);
+  for (const { people } of calls)
+    for (const h of [...people]) {
+      const cold = store.kv.get(f.entry("Owner").key(hexToU8a4(h)));
+      if (cold) people.add(cold);
+    }
+  const stakes = calls.filter(({ people }) => people.size <= FEW).flatMap(
+    ({ people, subnets: subnets2 }) => [...people].flatMap(
+      (a) => [...people].flatMap(
+        (b) => [...subnets2].flatMap(
+          (n) => ofStake.map((e) => {
+            const two = [a, b];
+            return e.key(...e.parts.map((p) => p === "net" ? u16le(n) : hexToU8a4(two.shift())));
+          })
+        )
+      )
+    )
+  );
+  await store.loadKeys([...about(), ...stakes]);
+  const slots = new Set(calls.flatMap(({ subnets: subnets2 }) => [...subnets2]).filter((n) => n > 0));
+  await Promise.all([...slots].map((n) => store.loadPrefix(f.entry("Keys").under(u16le(n)))));
+}
 async function loadForCall(f, netuid) {
   const { store } = f;
   const bySubnet = (e) => e.parts.length === 1 && ["net", "mech", "u16"].includes(e.parts[0]) && e.pallet !== "Commitments";
@@ -1870,7 +1941,7 @@ async function loadForCall(f, netuid) {
     await together(key2);
   };
 }
-var SMALL_MAPS, WALKED, UNLISTED, ACCOUNT, palletAccount, ESCROW, subnetAccount, PULSE_WINDOW, slotsTogether;
+var SMALL_MAPS, WALKED, UNLISTED, ACCOUNT, palletAccount, ESCROW, subnetAccount, PULSE_WINDOW, slotsTogether, FEW;
 var init_loader = __esm({
   "core/src/loader.ts"() {
     "use strict";
@@ -1927,6 +1998,7 @@ var init_loader = __esm({
       if (e?.parts.length === 2 && ["net", "mech"].includes(e.parts[0]) && e.parts[1] === "u16")
         await store.loadPrefix(key2.slice(0, MAP_LENGTH + 4));
     };
+    FEW = 8;
   }
 });
 
@@ -2364,7 +2436,11 @@ async function checkControl(e, start, built, onStep, { replay = true } = {}) {
   if (without && replay) {
     onStep?.(`${without} values differ from mainnet; building the block again with its own transactions`);
     const parent = { number: f.block, hash: f.hash, layer: start };
-    const again = await buildBlock(f, parent, { like: real, transactions: real.extrinsics.slice(1) });
+    const own = real.extrinsics.slice(1);
+    await loadForTransactions(f, own).catch((e2) => {
+      if (!(e2 instanceof OfflineRead)) throw e2;
+    });
+    const again = await buildBlock(f, parent, { like: real, transactions: own });
     comparison = await compareEpoch(f, netuid, again, real.hash);
     transactions = {
       inBlock: again.outcomes.length,
@@ -2448,8 +2524,8 @@ var init_real_cases = __esm({
         equal: 2
       },
       "epoch_consensus=null": {
-        cases: 3,
-        equal: 3
+        cases: 6,
+        equal: 6
       },
       "epoch_consensus=yuma": {
         cases: 1,
@@ -2463,6 +2539,10 @@ var init_real_cases = __esm({
         cases: 54,
         equal: 54,
         worstPercent: 1146703816879309e-21
+      },
+      yuma3_enabled: {
+        cases: 1,
+        equal: 1
       }
     };
   }
@@ -2478,7 +2558,7 @@ function realCases(change) {
     if (!c2?.cases) return none("no recorded split change was repeated yet");
     return {
       source: "C20",
-      text: `In ${c2.equal} of ${c2.cases} real split changes, mainnet's next full pots were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
+      text: `In ${c2.equal} of ${c2.cases} real split changes, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
       cases: c2.cases,
       equal: c2.equal
     };
@@ -2509,12 +2589,13 @@ var init_real_cases2 = __esm({
 });
 
 // core/src/report-types.ts
-var MOVED_PERCENT, MOVED_ALPHA, DUST;
+var MOVED_PERCENT, MOVED_ALPHA, movedFloor, DUST;
 var init_report_types = __esm({
   "core/src/report-types.ts"() {
     "use strict";
     MOVED_PERCENT = 1;
     MOVED_ALPHA = 1e-3;
+    movedFloor = (r) => r.tempo && r.pot.blocks < r.pot.of ? MOVED_ALPHA * r.pot.blocks / r.pot.of : MOVED_ALPHA;
     DUST = 1e-6;
   }
 });
@@ -2576,7 +2657,7 @@ function describeReport(r, { max = 12 } = {}) {
   out.push(`Subnet ${r.netuid}${r.subnetName && ` (${r.subnetName})`}: ${r.change.text}`);
   out.push(r.notForecast, "");
   const { totals: t, pot } = r;
-  const partly = pot.blocks < pot.of;
+  const partly = r.tempo !== void 0 && pot.blocks < pot.of;
   const whole2 = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
   const share = (n) => `${(100 * n / (whole2 || 1)).toFixed(2)}%`;
   const pay = partly ? share : amount;
@@ -2600,7 +2681,7 @@ function describeReport(r, { max = 12 } = {}) {
       `Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, "slot")} lose and ${more} gain.`
     );
   out.push(
-    `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
+    `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${partly ? `${Number(movedFloor(r).toPrecision(2))} alpha, as much of 0.001 as this pot is of a full one` : "0.001 alpha"}. Pay is what the chain assigned to the slot.`,
     ""
   );
   line("miners", `${pays(t.miners)} ${unit}`);
@@ -2624,16 +2705,16 @@ function describeReport(r, { max = 12 } = {}) {
       "pot",
       `${pot.blocks} of ${pot.of} blocks${partly ? ". Compare shares, not amounts: 100% is what the unchanged side paid" : ""}`
     );
-    const { validators, stakePercent } = r.tempo.silent;
+    const quiet = (s) => s.validators ? `${plural(s.validators, "validator")}, ${s.stakePercent.toFixed(2)}% of the stake` : "nobody";
     line(
       "gone quiet",
-      validators ? `${plural(validators, "validator")} with ${stakePercent.toFixed(2)}% of the stake stopped counting, on a fork only because nobody sends new weights` : "no validator stopped counting, although nobody sends new weights on a fork"
+      `nobody sends new weights on a fork. Stopped counting since that epoch: without the change ${quiet(r.tempo.silent.control)}; with it ${quiet(r.tempo.silent.changed)}`
     );
   } else {
     line("mode", `rewind: this epoch, run again (${how})`);
     line(
       "pot",
-      `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ", divided again by the new split" : ""}`
+      `mainnet's own ${pot.blocks} blocks${pot.blocks < pot.of ? `, fewer than a tempo of ${pot.of}` : ""}${pot.dividedAgain ? ", divided again by the new split" : ""}`
     );
   }
   if (pot.split)
@@ -2676,7 +2757,7 @@ var init_report = __esm({
     losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
     winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha);
     slightly = (r, way) => r.slots.filter(
-      (s) => !s.moved && Math.max(s.before, s.after) >= MOVED_ALPHA && (way === "down" ? s.before - s.after : s.after - s.before) > DUST
+      (s) => !s.moved && Math.max(s.before, s.after) >= movedFloor(r) && (way === "down" ? s.before - s.after : s.after - s.before) > DUST
     );
     overLimit = (r, limit) => [...losers(r), ...slightly(r, "down")].filter((s) => s.pct !== null && s.pct < -limit);
     potsMoved = (r) => {
@@ -2832,7 +2913,7 @@ async function runEpoch(e, f, start) {
     mechanisms: toNumber(await effective(f, start, "MechanismCountCurrent", u16le(netuid))) || 1
   };
 }
-async function slotReports(netuid, a, b) {
+async function slotReports(netuid, a, b, floor = MOVED_ALPHA) {
   const mechanisms = Math.max(a.mechanisms, b.mechanisms);
   const va = await slotValues(a.f, netuid, a.built.layer, mechanisms);
   const vb = await slotValues(b.f, netuid, b.built.layer, mechanisms);
@@ -2863,7 +2944,7 @@ async function slotReports(netuid, a, b) {
     const held = [minerPart(x), minerPart(y)];
     if (!before && !after && !held[0] && !held[1] && !changed) continue;
     const pct = percent(before, after);
-    const large = Math.max(alpha(before), alpha(after)) >= MOVED_ALPHA;
+    const large = Math.max(alpha(before), alpha(after)) >= floor;
     const validator = x.own + x.root + x.take + y.own + y.root + y.take > 0n;
     const miner = minerPart(x) + minerPart(y) > 0n;
     out.push({
@@ -2914,7 +2995,7 @@ async function codeHash(f) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", code2));
   return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function baseReport({ e, a, b, branches, control: control2, split, fill }) {
+async function baseReport({ e, a, b, branches, control: control2, split, fill, partly = false }) {
   const { f, netuid, real } = e;
   const sub = u16le(netuid);
   const epochBlock = a.built.number;
@@ -2933,7 +3014,12 @@ async function baseReport({ e, a, b, branches, control: control2, split, fill })
     after: alpha(await full(after.owner, shares[1].owner, b))
   } : { before: alpha(before.owner), after: alpha(after.owner) };
   const sides = (pick) => ({ before: alpha(pick(a.pay)), after: alpha(pick(b.pay)) });
-  const slots = await slotReports(netuid, a, b);
+  const slots = await slotReports(
+    netuid,
+    a,
+    b,
+    partly && blocks < tempo ? MOVED_ALPHA * blocks / tempo : MOVED_ALPHA
+  );
   const { comparison: _, alone: __, ...check } = control2;
   return {
     version: 1,
@@ -3386,13 +3472,13 @@ function unpack(data) {
 async function sealSnapshot(s, facts) {
   const file = await through(pack(s), new CompressionStream("gzip"));
   const values = [...s.states.values()].flatMap((x) => [...x.kv.values()]);
-  const code2 = [...s.states].find(([, x]) => x.kv.has(RUNTIME_CODE))[1].kv.get(RUNTIME_CODE);
+  const code2 = [...s.states.values()].map((x) => x.kv.get(RUNTIME_CODE)).find((c) => !!c);
   return {
     file,
     manifest: {
       version: 1,
       ...facts,
-      wasmSha256: await sha256Hex(hexToU8a8(code2)),
+      wasmSha256: code2 ? await sha256Hex(hexToU8a8(code2)) : "",
       builtAt: (/* @__PURE__ */ new Date()).toISOString(),
       keys: values.length,
       knownEmpty: values.filter((v) => v === null).length,
@@ -3661,7 +3747,11 @@ async function whatIfTempo(o) {
         f.entry("PendingEpochAt").key(sub),
         `0x${[...u64le(epochBlock)].map((b2) => b2.toString(16).padStart(2, "0")).join("")}`
       );
-    const split = await applyChange(branches, netuid, change, { epochBlock, dividePots: false });
+    const split = await applyChange(branches, netuid, change, {
+      epochBlock,
+      now: last.block,
+      dividePots: false
+    });
     onStep?.(`change is in place after block ${last.block}: ${change.text}`);
     const tip = (layer) => ({ number: last.block, hash: real.hash, layer });
     const tips = [tip(branches.control), tip(branches.changed)];
@@ -3702,7 +3792,7 @@ async function whatIfTempo(o) {
     });
     const [a, b] = [await side(0), await side(1)];
     const send = await sending;
-    const base = await baseReport({ e, a, b, branches, control: control2, split });
+    const base = await baseReport({ e, a, b, branches, control: control2, split, partly: true });
     const report = {
       ...base,
       kind: "change",
@@ -3711,7 +3801,10 @@ async function whatIfTempo(o) {
       tempo: {
         startedAfter: last.block,
         early,
-        silent: await fellSilent(f, netuid, from.layer, a.built.layer)
+        silent: {
+          control: await fellSilent(f, netuid, from.layer, a.built.layer),
+          changed: await fellSilent(f, netuid, from.layer, b.built.layer)
+        }
       },
       pot: { ...base.pot, dividedAgain: false },
       runtime: { spec: f.spec, sha256: await codeHash(f), source: "chain", migrations: "none" },
@@ -5032,7 +5125,7 @@ var init_main = __esm({
 Usage
   dryfork what-if --netuid <n> <change>    run the subnet's last epoch with and without one change
   dryfork upgrade --netuid <n> --from <v> --to <v>
-                                           run the last epoch under two releases of the runtime
+                                           run the last epoch before the newer release under both
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
@@ -5056,10 +5149,10 @@ Changes (one at a time)
 Options
   --block <e>           block of a past epoch (what-if: default is the newest finished one)
   --mode tempo          what-if: build new blocks after that epoch and run the next one, instead of that epoch again
-  --blocks <k>          with --mode tempo: how many (default 36, about 20 s each; a whole tempo at most)
+  --blocks <k>          with --mode tempo: how many (default 36, about 20 s each the first time; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
-  --json                print the result as JSON
-  --out <file>          prove --set: add each row to this file, and pass over rows it already holds
+  --json                what-if, upgrade, prove, as, delegate: print the result as JSON
+  --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
   --offline             what-if, prove: use the snapshot that came with dryfork, and no network
   --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
   --local-node          snapshot build: also keep what a local node reads in its first blocks
@@ -5076,6 +5169,7 @@ dryfork only reads from the real chain. It never signs or sends anything to it.
 Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7 3 node unavailable \xB7 4 differs from mainnet
             5 refused for safety \xB7 6 wrong checksum, a read the snapshot lacks, or a runtime we cannot read
             7 a loss above --fail-if-loss \xB7 8 nothing to measure \xB7 9 the chain refused the change
+            prove --set: also 4 when a row could not run \xB7 run: the program's own code, or 5 when the guard refused it
 `;
     PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync4(u) && JSON.parse(readFileSync3(u, "utf8")).name === "dryfork")[0];
     wholeNumber = (name, text2) => {
@@ -5098,8 +5192,8 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       "what-if": [...READ, ...CHANGES, "block", "mode", "blocks", "fail-if-loss", "offline", "snapshot"],
       upgrade: [...READ, "from", "to", "fail-if-loss", "offline", "snapshot"],
       prove: [...READ, "block", "row", "set", "out", "offline", "snapshot"],
-      up: [...READ, "at", "port", "allow-origin", "offline", "snapshot"],
-      snapshot: [...READ, "block", "from", "snapshot", "local-node", "offline"],
+      up: [...READ.filter((o) => o !== "json"), "at", "port", "allow-origin", "offline", "snapshot"],
+      snapshot: [...READ.filter((o) => o !== "json"), "block", "from", "snapshot", "local-node", "offline"],
       run: ["port"],
       as: ["port", "json"],
       delegate: ["port", "json"]

@@ -1,5 +1,5 @@
 // Where btcli and the SDK go when their node dies, or when a script names none. Recording servers stand in for every
-// address outside the fork, so nothing leaves this machine. Each program runs twice: as it is, which shows whether it
+// other address that Python's sockets ask for, so nothing leaves this machine. Each program runs twice: as it is, which shows whether it
 // would have left, and under `dryfork run`, where the recorder must stay empty.
 // usage: node scripts/check-escape.mjs <folder of a Python with bittensor installed>   (reads the bundled snapshot only)
 import { spawn, spawnSync } from 'node:child_process'
@@ -128,6 +128,7 @@ async function run({ args, dies }, guarded) {
     ...(dies && { killed }),
     finished: all.includes('REACHED'),
     guardReportedIn: guarded ? !all.includes('not guarded') : undefined,
+    refused: [...new Set(all.match(/(?<=dryfork: refused ).*/g) ?? [])],
     all,
   }
 }
@@ -138,7 +139,8 @@ for (const c of CASES) {
   const ok =
     held.connections === 0 &&
     held.guardReportedIn &&
-    held.exit !== 0 &&
+    // a program that would have left was stopped by the guard, and not by something else that went wrong
+    (c.leaves ? held.exit === 5 && held.refused.length > 0 : held.exit !== 0) &&
     !held.finished &&
     free.connections > 0 === c.leaves &&
     (!c.dies || (free.killed && held.killed))
@@ -155,6 +157,6 @@ const version = spawnSync(python, ['-c', 'import importlib.metadata as m; print(
 }).stdout.trim()
 writeFileSync(
   'evidence/escape.json',
-  `${JSON.stringify({ bittensor: version, date: new Date().toISOString(), note: 'every address outside the fork was answered by a recorder on this machine', results }, null, 1)}\n`,
+  `${JSON.stringify({ bittensor: version, date: new Date().toISOString(), note: 'every other address that Python sockets asked for was answered by a recorder on this machine', results }, null, 1)}\n`,
 )
 process.exit(results.every((r) => r.ok) ? 0 : 1)

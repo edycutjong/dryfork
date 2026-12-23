@@ -8,6 +8,7 @@ import { u16le } from '../../src/keys.ts'
 import type { Layer } from '../../src/layer.ts'
 import { openEpoch } from '../../src/prove.ts'
 import { proveChange } from '../../src/real-change.ts'
+import { whatIfTempo } from '../../src/tempo.ts'
 
 const { rows } = JSON.parse(
   readFileSync(new URL('../../../evidence/proof-changes-v1.json', import.meta.url), 'utf8'),
@@ -61,4 +62,13 @@ export async function opening(guard: Guard) {
     careless: await stored(careless.layer, row(validator)),
     hidden: b.edits.filter((x) => x.label.startsWith('hidden weights')).length,
   }
+}
+
+export const AFTER = 9_780_113
+export const SPLIT = '--split owner=18,validator=41,miner=rest'
+/** Two new blocks of subnet 114 after its last real epoch, with a split and with a validator that goes quiet. */
+export async function twoBlocks(guard: Guard) {
+  const run = (text: string) =>
+    whatIfTempo({ netuid: 114, block: AFTER, blocks: 2, change: parseChange(text), guard, send: false })
+  return { split: await run(SPLIT), silence: await run('--silence 0') }
 }

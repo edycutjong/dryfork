@@ -4,8 +4,8 @@
     "equal": 2
   },
   "epoch_consensus=null": {
-    "cases": 3,
-    "equal": 3
+    "cases": 6,
+    "equal": 6
   },
   "epoch_consensus=yuma": {
     "cases": 1,
@@ -19,5 +19,9 @@
     "cases": 54,
     "equal": 54,
     "worstPercent": 0.000001146703816879309
+  },
+  "yuma3_enabled": {
+    "cases": 1,
+    "equal": 1
   }
 }

@@ -70,7 +70,7 @@
    "branch": "one call"
   },
   {
-   "label": "epoch already announced, hidden for this call",
+   "label": "pending epoch, hidden for this call",
    "name": "SubtensorModule.PendingEpochAt",
    "key": "0x658faa385070e074c85bf6b568cf05553328b142e30b57e47a52648ba110e3a77200",
    "before": "0xb53b950000000000",
@@ -488,7 +488,7 @@
    "before": 0.00000502,
    "after": 0.000920933,
    "pct": 18245.278884,
-   "moved": false,
+   "moved": true,
    "withheld": null,
    "parts": {
     "miner": {
@@ -1470,8 +1470,14 @@
   "startedAfter": 9780113,
   "early": true,
   "silent": {
-   "validators": 0,
-   "stakePercent": 0
+   "control": {
+    "validators": 0,
+    "stakePercent": 0
+   },
+   "changed": {
+    "validators": 0,
+    "stakePercent": 0
+   }
   }
  },
  "runtime": {
@@ -1562,8 +1568,8 @@
  "send": null,
  "next": "10 slots would lose more than 10%. Tell them before you send this.",
  "timing": {
-  "seconds": 654.25,
-  "requests": 2280,
-  "throttled": 9
+  "seconds": 262.993,
+  "requests": 36,
+  "throttled": 0
  }
 }

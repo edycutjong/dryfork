@@ -1,8 +1,8 @@
 import type { Built, Cache, Fork, MainnetBlock } from './engine.ts'
 import { applied, buildBlock, mainnetBlock, openFork } from './engine.ts'
-import { Guard } from './guard.ts'
+import { Guard, OfflineRead } from './guard.ts'
 import type { Layer } from './layer.ts'
-import { loadNextBlock } from './loader.ts'
+import { loadForTransactions, loadNextBlock } from './loader.ts'
 import { checkNames } from './names.ts'
 import { epochMode, readPay, sumsOff, totalPaid } from './pay.ts'
 import type { ControlCheck } from './report-types.ts'
@@ -78,7 +78,12 @@ export async function checkControl(
   if (without && replay) {
     onStep?.(`${without} values differ from mainnet; building the block again with its own transactions`)
     const parent = { number: f.block, hash: f.hash, layer: start }
-    const again = await buildBlock(f, parent, { like: real, transactions: real.extrinsics.slice(1) })
+    const own = real.extrinsics.slice(1)
+    // a snapshot holds what was read when it was made, and not everything we would load ahead
+    await loadForTransactions(f, own).catch((e) => {
+      if (!(e instanceof OfflineRead)) throw e
+    })
+    const again = await buildBlock(f, parent, { like: real, transactions: own })
     comparison = await compareEpoch(f, netuid, again, real.hash)
     transactions = {
       inBlock: again.outcomes.length,

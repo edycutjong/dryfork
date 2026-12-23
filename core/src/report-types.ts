@@ -11,6 +11,9 @@ export interface Was<T = Alpha> {
 /** A slot counts as moved when its pay changes by this many percent or more, and is worth reading about at all. */
 export const MOVED_PERCENT = 1
 export const MOVED_ALPHA = 0.001
+/** The same for a pot that is not full: a tenth of the blocks pays a tenth of the alpha, and hides no more slots. */
+export const movedFloor = (r: { tempo?: unknown; pot: { blocks: number; of: number } }): number =>
+  r.tempo && r.pot.blocks < r.pot.of ? (MOVED_ALPHA * r.pot.blocks) / r.pot.of : MOVED_ALPHA
 /** less than this is rounding, and no slot's gain or loss: as much as pay may be off from its pots */
 export const DUST = 0.000001
 
@@ -55,14 +58,19 @@ export interface RealCases {
   equal: number
 }
 
+export interface Silent {
+  validators: number
+  stakePercent: number
+}
+
 /** Blocks mainnet never had: what stands behind such a run, and what it lacks. */
 export interface TempoReport {
   /** the subnet's real epoch the run starts after; `control` is the check of that one */
   startedAfter: number
   /** true: we asked for the epoch before its time, on both sides */
   early: boolean
-  /** validators that counted in that epoch and no longer do, only because nobody sends weights on a fork */
-  silent: { validators: number; stakePercent: number }
+  /** validators that counted in that epoch and no longer do, on each side: nobody sends new weights on a fork */
+  silent: { control: Silent; changed: Silent }
 }
 
 /** A report cannot be made without its pot, its edits and the check of its unchanged side: the type asks for them. */

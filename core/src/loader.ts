@@ -378,10 +378,11 @@ export async function loadNextBlock(
 
   // 8. anything still missing brings its relatives along: a runtime that reads one of a kind reads the others
   const people = () => [...new Set([...cohorts.values()].flatMap((s) => [...s]))]
-  const _together = slotsTogether(f)
+  const together = slotsTogether(f)
   store.onMiss = async (key) => {
+    await together(key)
     const e = f.byPrefix.get(key.slice(0, MAP_LENGTH))
-    if (!e) return
+    if (!e || store.has(key)) return
     const rest = key.slice(MAP_LENGTH)
     if (perAccountAndSubnet.includes(e)) {
       const [who, i] =
@@ -416,6 +417,88 @@ export async function loadNextBlock(
     }
   }
   return { live, due, revealing }
+}
+
+/** a call that names more people than this is a list of transfers, not of stakes */
+const FEW = 8
+/** every account and every subnet a call names, calls inside it too */
+function named(value: any, accounts: Set<Hex>, subnets: Set<number>, name = ''): void {
+  if (!value || typeof value !== 'object') return
+  if (value.section && value.method && value.argsEntries) {
+    for (const [arg, inner] of value.argsEntries) named(inner, accounts, subnets, arg)
+    return
+  }
+  const type = value.toRawType?.() ?? ''
+  if (type === 'AccountId') accounts.add(value.toHex())
+  else if (type === 'u16' && /netuid/i.test(name)) subnets.add(value.toNumber())
+  else if (type.startsWith('{"_enum"')) named(value.value, accounts, subnets, name)
+  else if (value.isSome) named(value.unwrap(), accounts, subnets, name)
+  else if (Array.isArray(value) && value.length <= 1000)
+    for (const inner of value) named(inner, accounts, subnets, name)
+}
+
+/**
+ * Loads what a block's transactions read about the people and subnets they name. One by one, those reads are hundreds of
+ * requests. Like `loadNextBlock` it only saves time and requests: what it misses is fetched when it is asked for.
+ */
+export async function loadForTransactions(f: Fork, extrinsics: Hex[]): Promise<void> {
+  const { store } = f
+  const all = [...f.entries.values()]
+  const calls: { people: Set<Hex>; subnets: Set<number> }[] = []
+  const births: number[] = []
+  for (const raw of extrinsics) {
+    const tx: any = f.registry.createType('Extrinsic', raw)
+    const call = { people: new Set<Hex>(), subnets: new Set<number>([0]) }
+    if (tx.isSigned) named(tx.signer, call.people, call.subnets)
+    if (tx.isSigned && tx.era.isMortalEra) births.push(tx.era.asMortalEra.birth(f.block))
+    named(tx.method, call.people, call.subnets)
+    calls.push(call)
+  }
+  const ofOne = all.filter((e) => e.parts.length === 1 && e.parts[0] === 'acct')
+  const ofPair = all.filter(
+    (e) =>
+      e.parts.length === 2 && e.parts.includes('acct') && ['net', 'mech'].some((p) => e.parts.includes(p)),
+  )
+  const ofStake = all.filter(
+    (e) =>
+      e.parts.length === 3 && e.parts.includes('net') && e.parts.filter((p) => p === 'acct').length === 2,
+  )
+  const about = () =>
+    calls.flatMap(({ people, subnets }) =>
+      [...people].flatMap((h) => {
+        const who = hexToU8a(h)
+        return [
+          ...ofOne.map((e) => e.key(who)),
+          ...[...subnets].flatMap((n) =>
+            ofPair.map((e) => (e.parts[0] === 'acct' ? e.key(who, u16le(n)) : e.key(u16le(n), who))),
+          ),
+        ]
+      }),
+    )
+  await store.loadKeys([...about(), ...births.map((b) => f.entry('System.BlockHash').key(u32le(b)))])
+  // the owners behind the hotkeys, and the stakes between those one call names
+  for (const { people } of calls)
+    for (const h of [...people]) {
+      const cold = store.kv.get(f.entry('Owner').key(hexToU8a(h)))
+      if (cold) people.add(cold)
+    }
+  const stakes = calls
+    .filter(({ people }) => people.size <= FEW)
+    .flatMap(({ people, subnets }) =>
+      [...people].flatMap((a) =>
+        [...people].flatMap((b) =>
+          [...subnets].flatMap((n) =>
+            ofStake.map((e) => {
+              const two = [a, b]
+              return e.key(...e.parts.map((p) => (p === 'net' ? u16le(n) : hexToU8a(two.shift()!))))
+            }),
+          ),
+        ),
+      ),
+    )
+  await store.loadKeys([...about(), ...stakes])
+  const slots = new Set(calls.flatMap(({ subnets }) => [...subnets]).filter((n) => n > 0))
+  await Promise.all([...slots].map((n) => store.loadPrefix(f.entry('Keys').under(u16le(n)))))
 }
 
 /**

@@ -4,6 +4,7 @@ import type { Cache, Report, Store, StoreData, Upstream } from '@dryfork/core'
 import {
   applyChange,
   Branches,
+  boolList,
   codeHash,
   describeReport,
   Guard,
@@ -138,7 +139,7 @@ describe('a change is in place when the epoch runs', () => {
         [`--weights ${JSON.stringify(rows)}`, 2],
         ['--silence 0', 0],
       ] as const) {
-        const { b, f } = await run(text)
+        const { e, b, f } = await run(text)
         const key = f.entry('Weights').key(u16le(netuid), u16le(0))
         const read = async (layer: typeof b.changed) =>
           (
@@ -153,6 +154,12 @@ describe('a change is in place when the epoch runs', () => {
         } else {
           const active = f.entry('LastUpdate').key(u16le(netuid))
           expect(await stored(b.changed, active)).not.toBe(await stored(b.control, active))
+          // and the epoch leaves this validator out, on that side only
+          const counts = async (start: typeof b.changed) =>
+            boolList(
+              await stored((await runEpoch(e, f, start)).built.layer, f.entry('Active').key(u16le(netuid))),
+            )[0]
+          expect([await counts(b.control), await counts(b.changed)]).toEqual([true, false])
         }
       }
     },

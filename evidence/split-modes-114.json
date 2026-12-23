@@ -27,8 +27,14 @@
  "blocks": 36,
  "of": 360,
  "goneQuiet": {
-  "validators": 0,
-  "stakePercent": 0
+  "control": {
+   "validators": 0,
+   "stakePercent": 0
+  },
+  "changed": {
+   "validators": 0,
+   "stakePercent": 0
+  }
  },
  "pots": {
   "miners": {
@@ -40,7 +46,7 @@
    "tempo": 290.4761910644999
   },
   "owner": {
-   "rewind": -1.5431989019987213e-09,
+   "rewind": -1.5431989019987213e-9,
    "tempo": 0
   }
  },
@@ -48,7 +54,7 @@
   "compared": 16,
   "sameDirection": 16,
   "largestDistance": 0.31525699612631186,
-  "middleDistance": 0.0,
+  "middleDistance": 0,
   "each": [
    {
     "uid": 0,
@@ -112,7 +118,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 81,
@@ -121,7 +127,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 92,
@@ -130,7 +136,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 125,
@@ -139,7 +145,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 131,
@@ -148,7 +154,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 145,
@@ -157,7 +163,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 147,
@@ -166,7 +172,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 180,
@@ -175,7 +181,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 182,
@@ -184,7 +190,7 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    },
    {
     "uid": 217,
@@ -193,12 +199,12 @@
     ],
     "rewind": -42.657342,
     "tempo": -42.657342,
-    "apart": 0.0
+    "apart": 0
    }
   ]
  },
  "seconds": {
-  "rewind": 17.926,
-  "tempo": 654.25
+  "rewind": 25.093,
+  "tempo": 262.993
  }
 }

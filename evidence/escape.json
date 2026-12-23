@@ -1,7 +1,7 @@
 {
  "bittensor": "11.3.16",
- "date": "2026-12-23T16:00:11.948Z",
- "note": "every address outside the fork was answered by a recorder on this machine",
+ "date": "2026-12-23T16:38:14.919Z",
+ "note": "every other address that Python sockets asked for was answered by a recorder on this machine",
  "results": [
   {
    "name": "SDK script with a bare Subtensor()",
@@ -14,14 +14,20 @@
      "lite.sub.latent.to"
     ],
     "exit": 1,
-    "finished": false
+    "finished": false,
+    "refused": []
    },
    "underDryforkRun": {
     "connections": 0,
     "hosts": [],
     "exit": 5,
     "finished": false,
-    "guardReportedIn": true
+    "guardReportedIn": true,
+    "refused": [
+     "a lookup of entrypoint-finney.opentensor.ai",
+     "a lookup of lite.chain.opentensor.ai",
+     "a lookup of lite.sub.latent.to"
+    ]
    }
   },
   {
@@ -34,7 +40,8 @@
     ],
     "exit": 1,
     "killed": true,
-    "finished": false
+    "finished": false,
+    "refused": []
    },
    "underDryforkRun": {
     "connections": 0,
@@ -42,7 +49,10 @@
     "exit": 5,
     "killed": true,
     "finished": false,
-    "guardReportedIn": true
+    "guardReportedIn": true,
+    "refused": [
+     "a lookup of lite.chain.opentensor.ai"
+    ]
    }
   },
   {
@@ -53,7 +63,8 @@
     "hosts": [],
     "exit": 1,
     "killed": true,
-    "finished": false
+    "finished": false,
+    "refused": []
    },
    "underDryforkRun": {
     "connections": 0,
@@ -61,7 +72,8 @@
     "exit": 1,
     "killed": true,
     "finished": false,
-    "guardReportedIn": true
+    "guardReportedIn": true,
+    "refused": []
    }
   },
   {
@@ -72,7 +84,8 @@
     "hosts": [],
     "exit": 1,
     "killed": true,
-    "finished": false
+    "finished": false,
+    "refused": []
    },
    "underDryforkRun": {
     "connections": 0,
@@ -80,7 +93,8 @@
     "exit": 1,
     "killed": true,
     "finished": false,
-    "guardReportedIn": true
+    "guardReportedIn": true,
+    "refused": []
    }
   }
  ]

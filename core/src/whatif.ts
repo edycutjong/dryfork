@@ -88,7 +88,12 @@ const both = (a: Record<string, any[]>, b: Record<string, any[]>, uid: number): 
 export const percent = (before: bigint, after: bigint): number | null =>
   before === 0n ? null : Number(((after - before) * 100_000_000n) / before) / 1_000_000
 
-export async function slotReports(netuid: number, a: Side, b: Side): Promise<SlotReport[]> {
+export async function slotReports(
+  netuid: number,
+  a: Side,
+  b: Side,
+  floor = MOVED_ALPHA,
+): Promise<SlotReport[]> {
   const mechanisms = Math.max(a.mechanisms, b.mechanisms)
   const va = await slotValues(a.f, netuid, a.built.layer, mechanisms)
   const vb = await slotValues(b.f, netuid, b.built.layer, mechanisms)
@@ -119,7 +124,7 @@ export async function slotReports(netuid: number, a: Side, b: Side): Promise<Slo
     const held = [minerPart(x), minerPart(y)]
     if (!before && !after && !held[0] && !held[1] && !changed) continue
     const pct = percent(before, after)
-    const large = Math.max(alpha(before), alpha(after)) >= MOVED_ALPHA
+    const large = Math.max(alpha(before), alpha(after)) >= floor
     const validator = x.own + x.root + x.take + y.own + y.root + y.take > 0n
     const miner = minerPart(x) + minerPart(y) > 0n
     out.push({
@@ -195,10 +200,12 @@ export interface Pair {
   control: Checked
   split?: SplitApplied | undefined
   fill?: { control: Pots; changed: Pots } | undefined
+  /** tempo mode: the pot may hold a part of a tempo only, and what counts as moved shrinks with it */
+  partly?: boolean
 }
 
 /** The part of a report that is the same for a change and for an upgrade. */
-export async function baseReport({ e, a, b, branches, control, split, fill }: Pair) {
+export async function baseReport({ e, a, b, branches, control, split, fill, partly = false }: Pair) {
   const { f, netuid, real } = e
   const sub = u16le(netuid)
   const epochBlock = a.built.number
@@ -224,7 +231,12 @@ export async function baseReport({ e, a, b, branches, control, split, fill }: Pa
       }
     : { before: alpha(before.owner), after: alpha(after.owner) }
   const sides = (pick: (p: Pay) => bigint) => ({ before: alpha(pick(a.pay)), after: alpha(pick(b.pay)) })
-  const slots = await slotReports(netuid, a, b)
+  const slots = await slotReports(
+    netuid,
+    a,
+    b,
+    partly && blocks < tempo ? (MOVED_ALPHA * blocks) / tempo : MOVED_ALPHA,
+  )
   const { comparison: _, alone: __, ...check } = control
   return {
     version: 1 as const,

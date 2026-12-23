@@ -1,4 +1,5 @@
 import type { Guard } from './guard.ts'
+import { OfflineRead } from './guard.ts'
 
 export type Hex = string
 /** A map is identified by its first 32 bytes: 2 characters of "0x" plus 64 of pallet and name. */
@@ -132,7 +133,10 @@ export class Store {
     if (this.covering(key)) return null
     this.misses.push({ kind: 'get', key })
     try {
-      await this.onMiss?.(key)
+      // relatives save requests; a snapshot need not hold them, and only the key itself has to be there
+      await this.onMiss?.(key).catch((e) => {
+        if (!(e instanceof OfflineRead)) throw e
+      })
       await this.loadKeys([key])
     } catch (e) {
       this.failures.push(e as Error)
