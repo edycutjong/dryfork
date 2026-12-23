@@ -107,8 +107,8 @@ changes by subnet owners that are made again on the fork. Results are in
   equal only with their block's own transactions.
 - **The 117 epochs are still running.**
 
-Row C5 could not run at first: the
-list gives no value for it, and our check expected one. We fixed the check and ran it again; the first line is in the history.
+Row C5 could not run at first: the list gives no value for it, and our check expected one. We fixed the check and ran it again;
+the first line is in the history.
 
 If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says so in
 the verdict, and lists every transaction it could not apply.
