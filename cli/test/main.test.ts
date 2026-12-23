@@ -47,6 +47,9 @@ describe('command line', () => {
     [['prove', '--netuid', '1', '--block', '-3'], 'block'],
     [['fly'], 'unknown command'],
     [['prove', '--colour'], 'colour'],
+    [['what-if', '--netuid', '1', '--silence', '0', '--mode', 'fast'], '--mode is rewind or tempo'],
+    [['what-if', '--netuid', '1', '--silence', '0', '--blocks', '3'], '--blocks needs --mode tempo'],
+    [['what-if', '--netuid', '114', '--silence', '0', '--mode', 'tempo', '--offline'], 'no snapshot holds'],
   ])('%j is a usage error', async (args, message) => {
     const e = await main(args).catch((x) => x)
     expect(e.message).toContain(message)

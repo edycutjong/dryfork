@@ -1,0 +1,204 @@
+{
+ "about": "How much the same split moves each pot and each slot, in percent, in both modes. rewind: a real epoch again, its pots divided by our rule. tempo: new blocks after that epoch, filled by the chain. apart: how far the new pay of a slot is from the other mode, in percent of it.",
+ "netuid": 114,
+ "startedAfter": 9780113,
+ "split": {
+  "burn": {
+   "before": 0,
+   "after": 0
+  },
+  "recycle": {
+   "before": 0,
+   "after": 0
+  },
+  "owner": {
+   "before": 17.99999,
+   "after": 17.99999
+  },
+  "validator": {
+   "before": 10.49999,
+   "after": 40.99999
+  },
+  "miner": {
+   "before": 71.5,
+   "after": 41
+  }
+ },
+ "blocks": 36,
+ "of": 360,
+ "goneQuiet": {
+  "validators": 0,
+  "stakePercent": 0
+ },
+ "pots": {
+  "miners": {
+   "rewind": -42.65734265773114,
+   "tempo": -42.65734265734265
+  },
+  "validators": {
+   "rewind": 290.476190553288,
+   "tempo": 290.4761910644999
+  },
+  "owner": {
+   "rewind": -1.5431989019987213e-09,
+   "tempo": 0
+  }
+ },
+ "slots": {
+  "compared": 16,
+  "sameDirection": 16,
+  "largestDistance": 0.31525699612631186,
+  "middleDistance": 0.0,
+  "each": [
+   {
+    "uid": 0,
+    "role": [
+     "owner",
+     "validator"
+    ],
+    "rewind": 18302.615386,
+    "tempo": 18244.793952,
+    "apart": 0.3151926053314824
+   },
+   {
+    "uid": 1,
+    "role": [
+     "validator"
+    ],
+    "rewind": 17666.347546,
+    "tempo": 17614.037667,
+    "apart": 0.29530183904626917
+   },
+   {
+    "uid": 3,
+    "role": [
+     "validator"
+    ],
+    "rewind": 408.348365,
+    "tempo": 409.348679,
+    "apart": 0.19639081070434994
+   },
+   {
+    "uid": 4,
+    "role": [
+     "validator"
+    ],
+    "rewind": 18302.618811,
+    "tempo": 18244.785591,
+    "apart": 0.31525699612631186
+   },
+   {
+    "uid": 5,
+    "role": [
+     "validator"
+    ],
+    "rewind": 235.989677,
+    "tempo": 236.580512,
+    "apart": 0.17554046622876296
+   },
+   {
+    "uid": 26,
+    "role": [
+     "validator"
+    ],
+    "rewind": 18302.672552,
+    "tempo": 18245.278884,
+    "apart": 0.3128525238722757
+   },
+   {
+    "uid": 36,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 81,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 92,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 125,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 131,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 145,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 147,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 180,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 182,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   },
+   {
+    "uid": 217,
+    "role": [
+     "miner"
+    ],
+    "rewind": -42.657342,
+    "tempo": -42.657342,
+    "apart": 0.0
+   }
+  ]
+ },
+ "seconds": {
+  "rewind": 17.926,
+  "tempo": 654.25
+ }
+}

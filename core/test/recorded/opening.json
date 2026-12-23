@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "netuid": 28,
+  "subnetName": "",
+  "block": 9772279,
+  "blockHash": "0x3421c1a6bc87b0e3b5bbd03c5011a1e8b8df71ffffabfc76e199bea45dd03c98",
+  "spec": 600,
+  "head": 9772279,
+  "runs": [
+    {
+      "text": "opening",
+      "result": "core/test/recorded.test.ts"
+    }
+  ],
+  "wasmSha256": "628afc39f74e0974718b16c4c6b21cca50e5d9f7b80ba6fa786f74bbb55ed6a0",
+  "builtAt": "2026-12-23T16:09:17.523Z",
+  "keys": 117707,
+  "knownEmpty": 87147,
+  "prefixes": 32,
+  "expected": 0,
+  "bytes": 6401832,
+  "sha256": "776aff3de2c1e15c098d1bf5f76fb747046e993b916ccad65a665cde7ccbb1cf"
+}

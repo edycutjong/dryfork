@@ -56,6 +56,12 @@ record: 54 could be scored, and in each of them mainnet's next full pots were wi
 other four are listed with the reason ([`evidence/split-check.json`](evidence/split-check.json)). This is arithmetic on
 mainnet's own numbers, not a fork run.
 
+`--mode tempo` leaves our rule out. It starts after the last real epoch, builds new blocks on both sides, lets the chain fill
+the pots by itself, and then runs the epoch. Mainnet never had those blocks, so there is nothing to check them against, and
+nobody sends new weights in them; the report says both. We ran the split above in both modes, with 36 of the 360 blocks: all 10
+miners change by the same -42.66%, and the validators' new pay is at most 0.32% apart. That took 11 minutes
+([`evidence/split-modes-114.json`](evidence/split-modes-114.json)).
+
 ### One change an owner really made
 
 In block 9,779,022 the owner of subnet 114 raised the miners' share from 52% to 71.5% and lowered the validators' from 30% to

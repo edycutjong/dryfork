@@ -29,7 +29,6 @@ export function describeProof(p: Proof): string {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const amount = (n: number) =>
   n > 0 && n < 0.0001 ? '<0.0001' : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4)
-const change = (w: Was) => `${amount(w.before)} -> ${amount(w.after)}`
 export const percentText = (s: Pick<SlotReport, 'pct' | 'after'>): string =>
   s.pct === null
     ? s.after > 0
@@ -83,7 +82,7 @@ const whatToDo = (r: Report): string => {
 export function nextStep(r: Omit<Report, 'next'>): string {
   const report = r as Report
   if (r.control.misses.length)
-    return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.'
+    return `Do not act on this report: ${r.tempo ? 'the epoch it starts after' : 'its unchanged side'} does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.`
   if (r.change.inForce) return 'This is already in force: sending it changes nothing.'
   const lost = losers(report)
   const heavy = overLimit(report, 10)
@@ -133,11 +132,19 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
   const up = winners(r)
   out.push(`Subnet ${r.netuid}${r.subnetName && ` (${r.subnetName})`}: ${r.change.text}`)
   out.push(r.notForecast, '')
+  const { totals: t, pot } = r
+  // a pot that is not full pays small amounts nobody will ever see: only their proportions say something
+  const partly = pot.blocks < pot.of
+  const whole = t.miners.before + t.withheld.before + t.validators.before + t.owner.before
+  const share = (n: number) => `${((100 * n) / (whole || 1)).toFixed(2)}%`
+  const pay = partly ? share : amount
+  const unit = partly ? 'of the pay' : 'alpha'
+  const pays = (w: Was) => `${pay(w.before)} -> ${pay(w.after)}`
   const slots = (title: string, list: SlotReport[]) => {
     out.push(`${title} (${list.length})`)
     for (const s of list.slice(0, max))
       out.push(
-        `  slot ${String(s.uid).padStart(4)}  ${s.role.join('+').padEnd(15)} ${amount(s.before).padStart(9)} -> ${amount(s.after).padStart(9)} alpha  ${percentText(s).padStart(8)}`,
+        `  slot ${String(s.uid).padStart(4)}  ${s.role.join('+').padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s).padStart(8)}`,
       )
     if (list.length > max) out.push(`  and ${list.length - max} more: use --json for all of them`)
     if (!list.length) out.push('  nobody')
@@ -154,26 +161,44 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
     `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
     '',
   )
-  const { totals: t, pot } = r
-  line('miners', `${change(t.miners)} alpha`)
+  line('miners', `${pays(t.miners)} ${unit}`)
   if (t.withheld.before || t.withheld.after)
-    line('held back', `${change(t.withheld)} alpha aimed at the owner's own slots`)
+    line('held back', `${pays(t.withheld)} ${unit}, aimed at the owner's own slots`)
   line(
     'validators',
-    `${change(t.validators)} alpha, of which ${change(t.outside)} to hotkeys without a slot here`,
+    `${pays(t.validators)} ${unit}, of which ${pays(t.outside)} to hotkeys without a slot here`,
   )
-  line("owner's cut", `${change(t.owner)} alpha`)
+  line("owner's cut", `${pays(t.owner)} ${unit}`)
   if (t.neverPaidPercent && t.neverPaidPercent >= 0.01)
     line('never paid', `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`)
   out.push('')
-  line(
-    'mode',
-    `rewind: this epoch, run again${r.epochMode.control === r.epochMode.changed ? ` (${r.epochMode.control})` : ` (${r.epochMode.control} -> ${r.epochMode.changed})`}`,
-  )
-  line(
-    'pot',
-    `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ', divided again by the new split' : ''}`,
-  )
+  const how =
+    r.epochMode.control === r.epochMode.changed
+      ? r.epochMode.control
+      : `${r.epochMode.control} -> ${r.epochMode.changed}`
+  if (r.tempo) {
+    line(
+      'mode',
+      `tempo: ${plural(pot.blocks, 'block')} built after the epoch in block ${r.tempo.startedAfter}, with nobody's transactions, then the next epoch${r.tempo.early ? ' before its time' : ''} (${how})`,
+    )
+    line(
+      'pot',
+      `${pot.blocks} of ${pot.of} blocks${partly ? '. Compare shares, not amounts: 100% is what the unchanged side paid' : ''}`,
+    )
+    const { validators, stakePercent } = r.tempo.silent
+    line(
+      'gone quiet',
+      validators
+        ? `${plural(validators, 'validator')} with ${stakePercent.toFixed(2)}% of the stake stopped counting, on a fork only because nobody sends new weights`
+        : 'no validator stopped counting, although nobody sends new weights on a fork',
+    )
+  } else {
+    line('mode', `rewind: this epoch, run again (${how})`)
+    line(
+      'pot',
+      `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ', divided again by the new split' : ''}`,
+    )
+  }
   if (pot.split)
     line(
       'split',
@@ -195,7 +220,10 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
     'runtime',
     `${r.runtime.spec}${r.upgradedTo ? ` -> ${r.upgradedTo.spec}` : ''}, sha256 ${(r.upgradedTo ?? r.runtime).sha256}`,
   )
-  line('unchanged', controlText(r.control))
+  if (r.tempo) {
+    line('unchanged', 'no mainnet check in this mode')
+    line('last epoch', `block ${r.tempo.startedAfter}, run again: ${controlText(r.control)}`)
+  } else line('unchanged', controlText(r.control))
   line('changed', r.change.realCase.text)
   line('edits we made', r.edits.length ? '' : 'none')
   for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`)

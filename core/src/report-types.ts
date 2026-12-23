@@ -34,7 +34,7 @@ export interface SlotReport {
 }
 
 export interface ControlCheck {
-  /** compared with what mainnet stored for this very epoch */
+  /** compared with what mainnet stored for this very epoch; in tempo mode for the epoch the run starts after */
   checked: true
   entries: number
   equal: number
@@ -55,6 +55,16 @@ export interface RealCases {
   equal: number
 }
 
+/** Blocks mainnet never had: what stands behind such a run, and what it lacks. */
+export interface TempoReport {
+  /** the subnet's real epoch the run starts after; `control` is the check of that one */
+  startedAfter: number
+  /** true: we asked for the epoch before its time, on both sides */
+  early: boolean
+  /** validators that counted in that epoch and no longer do, only because nobody sends weights on a fork */
+  silent: { validators: number; stakePercent: number }
+}
+
 /** A report cannot be made without its pot, its edits and the check of its unchanged side: the type asks for them. */
 export interface Report {
   version: 1
@@ -64,8 +74,10 @@ export interface Report {
   /** written by the subnet's owner; cleaned of control characters, still not to be trusted as markup */
   subnetName: string
   epochBlock: number
+  /** mainnet's block: the epoch's own, or in tempo mode the one the run starts after */
   blockHash: string
-  mode: 'rewind'
+  mode: 'rewind' | 'tempo'
+  tempo?: TempoReport
   epochMode: { control: 'yuma' | 'null'; changed: 'yuma' | 'null' }
   runtime: RuntimeReport
   upgradedTo?: RuntimeReport

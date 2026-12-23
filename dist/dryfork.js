@@ -1239,36 +1239,41 @@ async function activityCutoff(f, layer, netuid) {
   const factor = toNumber(await effective(f, layer, "ActivityCutoffFactorMilli", u16le(netuid)));
   return Math.max(1, Math.floor(factor * tempo / 1e3));
 }
-async function applyChange(b, netuid, change2) {
+async function applyChange(b, netuid, change, { epochBlock = b.f.block + 1, dividePots = true } = {}) {
   const { f } = b;
-  if (change2.kind === "setting") {
-    const { setting: setting2, value } = change2;
+  if (change.kind === "setting") {
+    const { setting: setting2, value } = change;
     const { from, call, timer } = await settingCall(f, b.changed, netuid, setting2, value);
     const waiting = setting2.name === "epoch_consensus" ? await hiddenWeights(f, b.changed, netuid) : [];
     const lift = [...timersOf(f, netuid, timer), ...b.putAside];
     await b.callOnChanged(
-      change2.text,
+      change.text,
       { from, call, lift },
       () => waiting.length ? "The mode cannot change while hidden weights wait to be revealed, and some always wait on a subnet with commit-reveal on; mainnet would refuse this call too" : `Accepted values: ${setting2.accepts}`
     );
     return;
   }
-  if (change2.kind === "split") return applySplit(b, netuid, change2);
-  if (change2.kind === "silence") return void await applySilence(b, netuid, change2.uid, change2.text);
-  if (change2.kind === "stake") return void await applyStake(b, netuid, change2);
-  for (const row of change2.rows) await applyWeights(b, netuid, row);
+  if (change.kind === "split") return applySplit(b, netuid, change, dividePots);
+  if (change.kind === "silence") return void await applySilence(b, netuid, change, epochBlock);
+  if (change.kind === "stake") return void await applyStake(b, netuid, change);
+  for (const row of change.rows) await applyWeights(b, netuid, row);
 }
-async function applySplit(b, netuid, change2) {
+async function applySplit(b, netuid, change, dividePots) {
   const { f } = b;
   const { split: old, gamma } = await readSplit(f, b.changed, netuid);
-  const next = newSplit(old, gamma, change2.parts);
+  const next = newSplit(old, gamma, change.parts);
   const { from, call, timer } = await splitCall(f, b.changed, netuid, next);
+  const send = () => b.callOnChanged(change.text, { from, call, lift: timersOf(f, netuid, timer) });
+  if (!dividePots) {
+    const pots = await readPots(f, b.changed, netuid);
+    return { old, next, before: pots, after: pots, wrote: await send() };
+  }
   const lastEpoch2 = toNumber(await stored2(b.changed, f.entry("LastEpochBlock").key(u16le(netuid))));
   const lastChange = toNumber(await stored2(b.changed, timer));
   if (lastChange > lastEpoch2) {
     const tempo = toNumber(await effective(f, b.changed, "Tempo", u16le(netuid)));
     throw new NothingToMeasure(
-      `this pot was filled under two splits: the owner changed it in block ${lastChange}, after the epoch in block ${lastEpoch2}. The first epoch with one split is due about block ${lastEpoch2 + 2 * tempo}`
+      `this pot was filled under two splits: the owner changed it in block ${lastChange}, after the epoch in block ${lastEpoch2}. The first epoch with one split is due about block ${lastEpoch2 + 2 * tempo}. Until then: --mode tempo`
     );
   }
   const before = await readPots(f, b.changed, netuid);
@@ -1280,18 +1285,17 @@ async function applySplit(b, netuid, change2) {
     throw new NothingToMeasure(
       `the pots hold ${total} rao of output, but the chain made ${perBlock * blocks} in ${blocks} blocks, so they cannot be divided again`
     );
-  const wrote = await b.callOnChanged(change2.text, { from, call, lift: timersOf(f, netuid, timer) });
+  const wrote = await send();
   for (const { pot, key: key2, value } of potEdits(f, netuid, before, after))
     await b.applyToChanged(`${pot} pot, divided again by the new split`, key2, value);
   return { old, next, before, after, wrote };
 }
-async function applySilence(b, netuid, uid, text2) {
+async function applySilence(b, netuid, { uid, text: text2 }, epochBlock) {
   const { f } = b;
   await hotkeyOf(f, b.changed, netuid, uid);
   const permits = boolList(await stored2(b.changed, f.entry("ValidatorPermit").key(u16le(netuid))));
   if (!permits[uid])
     throw new Usage(`slot ${uid} of subnet ${netuid} is not a validator, so it cannot go quiet`);
-  const epochBlock = f.block + 1;
   const quietSince = epochBlock - await activityCutoff(f, b.changed, netuid) - 1;
   const mechanisms = toNumber(await effective(f, b.changed, "MechanismCountCurrent", u16le(netuid))) || 1;
   for (const i of mechanismIndexes(netuid, mechanisms)) {
@@ -1305,15 +1309,15 @@ async function applySilence(b, netuid, uid, text2) {
     await b.applyToChanged(`${text2}: last weights of slot ${uid} moved past the cutoff`, key2, u8aToHex3(data));
   }
 }
-async function applyStake(b, netuid, change2) {
+async function applyStake(b, netuid, change) {
   const { f } = b;
-  const hotkey = await hotkeyOf(f, b.changed, netuid, change2.uid);
+  const hotkey = await hotkeyOf(f, b.changed, netuid, change.uid);
   const tx = (await f.base.meta).tx.subtensorModule;
-  if (change2.rao > 0n) {
+  if (change.rao > 0n) {
     const key2 = f.entry("System.Account").key(hexToU8a3(ALICE));
     const raw = await stored2(b.changed, key2);
     const account = f.registry.createType("AccountInfo", raw ? hexToU8a3(raw) : void 0);
-    const data = { ...account.data.toJSON(), free: (change2.rao + 10n * RAO).toString() };
+    const data = { ...account.data.toJSON(), free: (change.rao + 10n * RAO).toString() };
     const funded = f.registry.createType("AccountInfo", {
       nonce: account.nonce,
       consumers: account.consumers,
@@ -1322,22 +1326,22 @@ async function applyStake(b, netuid, change2) {
       data
     });
     await b.applyToBoth("test account funded, so that it can stake", key2, funded.toHex());
-    await b.callOnChanged(change2.text, {
+    await b.callOnChanged(change.text, {
       from: ALICE,
-      call: tx.addStake(hotkey, netuid, change2.rao.toString())
+      call: tx.addStake(hotkey, netuid, change.rao.toString())
     });
     return;
   }
   const cold = await stored2(b.changed, f.entry("Owner").key(hexToU8a3(hotkey)));
-  if (!cold) throw new Usage(`slot ${change2.uid} has no coldkey`);
+  if (!cold) throw new Usage(`slot ${change.uid} has no coldkey`);
   const price = toBig(
     (await ask(f, blockOn(f, b.changed), "SwapRuntimeApi_current_alpha_price", [u8aToHex3(u16le(netuid))])).result
   );
   if (price === 0n) throw new NothingToMeasure(`subnet ${netuid} has no price for its alpha`);
   await b.callOnChanged(
-    change2.text,
-    { from: cold, call: tx.removeStake(hotkey, netuid, (-change2.rao * RAO / price).toString()) },
-    () => `The stake is taken from the coldkey of slot ${change2.uid} itself`
+    change.text,
+    { from: cold, call: tx.removeStake(hotkey, netuid, (-change.rao * RAO / price).toString()) },
+    () => `The stake is taken from the coldkey of slot ${change.uid} itself`
   );
 }
 async function applyWeights(b, netuid, row) {
@@ -2465,11 +2469,11 @@ var init_real_cases = __esm({
 });
 
 // core/src/real-cases.ts
-function realCases(change2) {
-  if (change2.kind === "silence") return none("a validator that goes quiet leaves no record of a decision");
-  if (change2.kind === "stake") return none("stake moves all the time, so no single move was repeated");
-  if (change2.kind === "weights") return none("these are your weights, not a validator's real ones");
-  if (change2.kind === "split") {
+function realCases(change) {
+  if (change.kind === "silence") return none("a validator that goes quiet leaves no record of a decision");
+  if (change.kind === "stake") return none("stake moves all the time, so no single move was repeated");
+  if (change.kind === "weights") return none("these are your weights, not a validator's real ones");
+  if (change.kind === "split") {
     const c2 = COUNTS.split;
     if (!c2?.cases) return none("no recorded split change was repeated yet");
     return {
@@ -2479,8 +2483,8 @@ function realCases(change2) {
       equal: c2.equal
     };
   }
-  const { name } = change2.setting;
-  const id = name === "epoch_consensus" ? `${name}=${change2.value === "Null" ? "null" : "yuma"}` : name;
+  const { name } = change.setting;
+  const id = name === "epoch_consensus" ? `${name}=${change.value === "Null" ? "null" : "yuma"}` : name;
   const c = COUNTS[id];
   if (!c?.cases) return none(`no owner's change of ${id} that made a difference was repeated`);
   return {
@@ -2541,7 +2545,7 @@ function describeProof(p) {
 function nextStep(r) {
   const report = r;
   if (r.control.misses.length)
-    return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.';
+    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.`;
   if (r.change.inForce) return "This is already in force: sending it changes nothing.";
   const lost = losers(report);
   const heavy = overLimit(report, 10);
@@ -2571,11 +2575,18 @@ function describeReport(r, { max = 12 } = {}) {
   const up2 = winners(r);
   out.push(`Subnet ${r.netuid}${r.subnetName && ` (${r.subnetName})`}: ${r.change.text}`);
   out.push(r.notForecast, "");
+  const { totals: t, pot } = r;
+  const partly = pot.blocks < pot.of;
+  const whole2 = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
+  const share = (n) => `${(100 * n / (whole2 || 1)).toFixed(2)}%`;
+  const pay = partly ? share : amount;
+  const unit = partly ? "of the pay" : "alpha";
+  const pays = (w) => `${pay(w.before)} -> ${pay(w.after)}`;
   const slots = (title, list2) => {
     out.push(`${title} (${list2.length})`);
     for (const s of list2.slice(0, max))
       out.push(
-        `  slot ${String(s.uid).padStart(4)}  ${s.role.join("+").padEnd(15)} ${amount(s.before).padStart(9)} -> ${amount(s.after).padStart(9)} alpha  ${percentText(s).padStart(8)}`
+        `  slot ${String(s.uid).padStart(4)}  ${s.role.join("+").padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s).padStart(8)}`
       );
     if (list2.length > max) out.push(`  and ${list2.length - max} more: use --json for all of them`);
     if (!list2.length) out.push("  nobody");
@@ -2592,26 +2603,39 @@ function describeReport(r, { max = 12 } = {}) {
     `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
     ""
   );
-  const { totals: t, pot } = r;
-  line("miners", `${change(t.miners)} alpha`);
+  line("miners", `${pays(t.miners)} ${unit}`);
   if (t.withheld.before || t.withheld.after)
-    line("held back", `${change(t.withheld)} alpha aimed at the owner's own slots`);
+    line("held back", `${pays(t.withheld)} ${unit}, aimed at the owner's own slots`);
   line(
     "validators",
-    `${change(t.validators)} alpha, of which ${change(t.outside)} to hotkeys without a slot here`
+    `${pays(t.validators)} ${unit}, of which ${pays(t.outside)} to hotkeys without a slot here`
   );
-  line("owner's cut", `${change(t.owner)} alpha`);
+  line("owner's cut", `${pays(t.owner)} ${unit}`);
   if (t.neverPaidPercent && t.neverPaidPercent >= 0.01)
     line("never paid", `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`);
   out.push("");
-  line(
-    "mode",
-    `rewind: this epoch, run again${r.epochMode.control === r.epochMode.changed ? ` (${r.epochMode.control})` : ` (${r.epochMode.control} -> ${r.epochMode.changed})`}`
-  );
-  line(
-    "pot",
-    `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ", divided again by the new split" : ""}`
-  );
+  const how = r.epochMode.control === r.epochMode.changed ? r.epochMode.control : `${r.epochMode.control} -> ${r.epochMode.changed}`;
+  if (r.tempo) {
+    line(
+      "mode",
+      `tempo: ${plural(pot.blocks, "block")} built after the epoch in block ${r.tempo.startedAfter}, with nobody's transactions, then the next epoch${r.tempo.early ? " before its time" : ""} (${how})`
+    );
+    line(
+      "pot",
+      `${pot.blocks} of ${pot.of} blocks${partly ? ". Compare shares, not amounts: 100% is what the unchanged side paid" : ""}`
+    );
+    const { validators, stakePercent } = r.tempo.silent;
+    line(
+      "gone quiet",
+      validators ? `${plural(validators, "validator")} with ${stakePercent.toFixed(2)}% of the stake stopped counting, on a fork only because nobody sends new weights` : "no validator stopped counting, although nobody sends new weights on a fork"
+    );
+  } else {
+    line("mode", `rewind: this epoch, run again (${how})`);
+    line(
+      "pot",
+      `mainnet's own ${pot.blocks} blocks${pot.dividedAgain ? ", divided again by the new split" : ""}`
+    );
+  }
   if (pot.split)
     line(
       "split",
@@ -2627,7 +2651,10 @@ function describeReport(r, { max = 12 } = {}) {
     "runtime",
     `${r.runtime.spec}${r.upgradedTo ? ` -> ${r.upgradedTo.spec}` : ""}, sha256 ${(r.upgradedTo ?? r.runtime).sha256}`
   );
-  line("unchanged", controlText(r.control));
+  if (r.tempo) {
+    line("unchanged", "no mainnet check in this mode");
+    line("last epoch", `block ${r.tempo.startedAfter}, run again: ${controlText(r.control)}`);
+  } else line("unchanged", controlText(r.control));
   line("changed", r.change.realCase.text);
   line("edits we made", r.edits.length ? "" : "none");
   for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`);
@@ -2637,14 +2664,13 @@ function describeReport(r, { max = 12 } = {}) {
   out.push("", `Next: ${r.next}`);
   return out.join("\n");
 }
-var plural, amount, change, percentText, byAlpha, losers, winners, slightly, overLimit, potsMoved, refusedNow, whatToDo, shown;
+var plural, amount, percentText, byAlpha, losers, winners, slightly, overLimit, potsMoved, refusedNow, whatToDo, shown;
 var init_report = __esm({
   "core/src/report.ts"() {
     "use strict";
     init_report_types();
     plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     amount = (n) => n > 0 && n < 1e-4 ? "<0.0001" : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4);
-    change = (w) => `${amount(w.before)} -> ${amount(w.after)}`;
     percentText = (s) => s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
     byAlpha = (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before);
     losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
@@ -2682,20 +2708,20 @@ var init_report = __esm({
 
 // core/src/send.ts
 import { u8aToHex as u8aToHex6 } from "@polkadot/util";
-async function sendableFrom(guard, sibling, netuid, change2, at) {
-  if (change2.kind !== "split" && change2.kind !== "setting") return null;
-  if (change2.kind === "setting" && change2.setting.sender === "root") return null;
+async function sendableFrom(guard, sibling, netuid, change, at) {
+  if (change.kind !== "split" && change.kind !== "setting") return null;
+  if (change.kind === "setting" && change.setting.sender === "root") return null;
   const head = at ?? (await finalizedHead(guard)).number;
   const f = await openFork({ block: head, guard, sibling });
-  if (change2.kind === "setting" && change2.setting.name === "epoch_consensus")
+  if (change.kind === "setting" && change.setting.name === "epoch_consensus")
     await loadNextBlock(f, { netuids: [netuid] });
   else await loadForCall(f, netuid);
   const from = await ownerOf(f, f.layer, netuid);
   let owner;
-  if (change2.kind === "setting") owner = await settingCall(f, f.layer, netuid, change2.setting, change2.value);
+  if (change.kind === "setting") owner = await settingCall(f, f.layer, netuid, change.setting, change.value);
   else {
     const { split, gamma } = await readSplit(f, f.layer, netuid);
-    owner = await splitCall(f, f.layer, netuid, newSplit(split, gamma, change2.parts));
+    owner = await splitCall(f, f.layer, netuid, newSplit(split, gamma, change.parts));
   }
   return tryBlocks(f, netuid, head, { ...owner, from });
 }
@@ -2891,11 +2917,12 @@ async function codeHash(f) {
 async function baseReport({ e, a, b, branches, control: control2, split, fill }) {
   const { f, netuid, real } = e;
   const sub = u16le(netuid);
+  const epochBlock = a.built.number;
   const before = await readPots(f, a.start, netuid);
   const after = await readPots(f, b.start, netuid);
   const lastEpochBlock = toNumber(await stored2(a.start, f.entry("LastEpochBlock").key(sub)));
   const tempo = toNumber(await effective(f, a.start, "Tempo", sub));
-  const blocks = real.number - lastEpochBlock;
+  const blocks = epochBlock - lastEpochBlock;
   const perBlock = async (s) => toBig(await stored2(s.built.layer, s.f.entry("SubnetAlphaOutEmission").key(sub)));
   const full = async (pot, share, s) => pot + await perBlock(s) * share / ONE;
   const total = await perBlock(a) * BigInt(blocks - 1);
@@ -2913,7 +2940,7 @@ async function baseReport({ e, a, b, branches, control: control2, split, fill })
     notForecast: `Epoch ${real.number}, which already happened. Not a forecast of the next one.`,
     netuid,
     subnetName: await subnetName(f, netuid),
-    epochBlock: real.number,
+    epochBlock,
     blockHash: real.hash,
     mode: "rewind",
     epochMode: { control: a.mode, changed: b.mode },
@@ -2949,7 +2976,7 @@ async function baseReport({ e, a, b, branches, control: control2, split, fill })
 }
 async function whatIf(o) {
   const started = Date.now();
-  const { netuid, change: change2, guard = new Guard(), cache, onStep } = o;
+  const { netuid, change, guard = new Guard(), cache, onStep } = o;
   const last = await lastEpoch(guard, netuid, o.block);
   if (o.block !== void 0 && last.block !== o.block)
     throw new NoEpoch(
@@ -2957,20 +2984,11 @@ async function whatIf(o) {
     );
   const e = await openEpoch({ netuid, block: last.block, guard, cache }, onStep);
   const { f } = e;
-  const sending = o.send === false ? Promise.resolve(null) : sendableFrom(guard, f, netuid, change2).catch(
-    (err) => ({
-      status: "unconfirmed",
-      source: "node",
-      head: last.head,
-      fromBlock: null,
-      wait: null,
-      text: `We could not confirm when you may send this: ${plainText(String(err.message), 160)}`
-    })
-  );
+  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change, last.head);
   try {
     const branches = new Branches(f);
-    const split = await applyChange(branches, netuid, change2);
-    onStep?.(`change is in place before the epoch: ${change2.text}`);
+    const split = await applyChange(branches, netuid, change);
+    onStep?.(`change is in place before the epoch: ${change.text}`);
     const a = await runEpoch(e, f, branches.control);
     const b = await runEpoch(e, f, branches.changed);
     onStep?.(`ran the epoch of block ${last.block} twice, unchanged and changed`);
@@ -2992,19 +3010,19 @@ async function whatIf(o) {
     }
     const asked = await sending;
     const send = asked && o.asOf ? { ...asked, source: "snapshot", text: `${o.asOf} ${asked.text}` } : asked;
-    const moves = change2.kind === "setting" ? change2.setting.moves : "miners and validators";
+    const moves = change.kind === "setting" ? change.setting.moves : "miners and validators";
     const report = {
       ...await baseReport({ e, a, b, branches, control: control2, split, fill }),
       kind: "change",
       runtime: { spec: f.spec, sha256: await codeHash(f), source: "chain", migrations: "none" },
       change: {
-        kind: change2.kind,
-        text: change2.text,
+        kind: change.kind,
+        text: change.text,
         moves,
-        sender: change2.kind === "setting" ? change2.setting.sender : change2.kind === "split" ? "owner" : null,
-        inForce: change2.kind === "split" ? sameSplit(split) : change2.kind === "setting" && changesNothing(f, branches.wrote),
+        sender: change.kind === "setting" ? change.setting.sender : change.kind === "split" ? "owner" : null,
+        inForce: change.kind === "split" ? sameSplit(split) : change.kind === "setting" && changesNothing(f, branches.wrote),
         wrote: branches.wrote,
-        realCase: realCases(change2)
+        realCase: realCases(change)
       },
       send,
       next: "",
@@ -3019,7 +3037,7 @@ async function whatIf(o) {
     await cache?.save(f.store).catch((err) => onStep?.(`could not keep the state for next time: ${err.message}`));
   }
 }
-var SLOT_LISTS, SLOT_FLAGS, lower, both, percent, potsAlpha, sameSplit;
+var SLOT_LISTS, SLOT_FLAGS, lower, both, percent, potsAlpha, sameSplit, whenToSend;
 var init_whatif = __esm({
   "core/src/whatif.ts"() {
     "use strict";
@@ -3063,6 +3081,16 @@ var init_whatif = __esm({
       gamma: alpha(p.gamma)
     });
     sameSplit = ({ old, next }) => SPLIT_PARTS.every((p) => (old[p] > next[p] ? old[p] - next[p] : next[p] - old[p]) < ONE / 1000000n);
+    whenToSend = (guard, f, netuid, change, head) => sendableFrom(guard, f, netuid, change).catch(
+      (err) => ({
+        status: "unconfirmed",
+        source: "node",
+        head,
+        fromBlock: null,
+        wait: null,
+        text: `We could not confirm when you may send this: ${plainText(String(err.message), 160)}`
+      })
+    );
   }
 });
 
@@ -3103,8 +3131,8 @@ async function proveChange(row, o = {}) {
   if (consensus) await loadNextBlock(early, { netuids: [netuid] });
   else await loadForCall(early, netuid);
   const text2 = await sentText(early, row, setting2, (await mainnetBlock(guard, row.call)).extrinsics);
-  const change2 = parseChange(text2);
-  const owner = await settingCall(early, early.layer, netuid, setting2, change2.value);
+  const change = parseChange(text2);
+  const owner = await settingCall(early, early.layer, netuid, setting2, change.value);
   const learned = await applyCall(early, early.layer, {
     from: owner.from,
     call: owner.call,
@@ -3138,7 +3166,7 @@ async function proveChange(row, o = {}) {
   const b = new Branches(f, start);
   const hidden = consensus ? await hiddenWeights(f, start, netuid) : [];
   b.putAside = hidden.map((key2) => ({ label: "hidden weights sent after the real call", key: key2, value: null }));
-  await (o.change ?? applyChange)(b, netuid, change2);
+  await (o.change ?? applyChange)(b, netuid, change);
   if (!o.change && await stored2(b.changed, at) !== became)
     throw new Integrity(`the change wrote another value to ${setting2.entry} than the owner's call did`);
   const withIt = await runEpoch(e, f, b.changed);
@@ -3588,6 +3616,153 @@ var init_snapshot = __esm({
   }
 });
 
+// core/src/tempo.ts
+async function fellSilent(f, netuid, was, is) {
+  const sub = u16le(netuid);
+  const list2 = async (layer, name) => boolList(await stored2(layer, f.entry(name).key(sub)));
+  const [active, still] = [await list2(was, "Active"), await list2(is, "Active")];
+  const permits = await list2(was, "ValidatorPermit");
+  const stake = u16List(await stored2(was, f.entry("StakeWeight").key(sub)));
+  const counted = active.flatMap((on, uid) => on && permits[uid] ? [uid] : []);
+  const silent = counted.filter((uid) => !still[uid]);
+  const sum2 = (uids) => uids.reduce((s, uid) => s + (stake[uid] ?? 0), 0);
+  return {
+    validators: silent.length,
+    stakePercent: sum2(counted) ? 100 * sum2(silent) / sum2(counted) : 0
+  };
+}
+async function whatIfTempo(o) {
+  const started = Date.now();
+  const { netuid, change, guard = new Guard(), cache, onStep } = o;
+  const last = await lastEpoch(guard, netuid, o.block);
+  if (o.block !== void 0 && last.block !== o.block)
+    throw new NoEpoch(
+      `subnet ${netuid} had no epoch in block ${o.block}; the one before it ran in ${last.block}`
+    );
+  const e = await openEpoch({ netuid, block: last.block, guard, cache }, onStep);
+  const { f, real } = e;
+  const sub = u16le(netuid);
+  const keep = () => cache?.save(f.store).catch((err) => onStep?.(`could not keep the state for next time: ${err.message}`));
+  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change, last.head);
+  try {
+    const tempo = toNumber(await effective(f, f.layer, "Tempo", sub));
+    const blocks = o.blocks ?? Math.min(DEFAULT_BLOCKS, tempo);
+    if (!Number.isInteger(blocks) || blocks < 1 || blocks > tempo)
+      throw new Usage(`--blocks takes 1 to ${tempo}: subnet ${netuid} runs its epoch every ${tempo} blocks`);
+    const from = await buildBlock(f, { number: f.block, hash: f.hash, layer: f.layer }, { like: real });
+    const control2 = await checkControl(e, f.layer, from, onStep);
+    onStep?.(`the epoch this starts after: ${control2.equal} of ${control2.entries} values equal mainnet's`);
+    const branches = new Branches(f, from.layer);
+    const epochBlock = last.block + blocks;
+    const early = blocks < tempo;
+    if (early)
+      await branches.applyToBoth(
+        `epoch asked for in block ${epochBlock}, before its time`,
+        f.entry("PendingEpochAt").key(sub),
+        `0x${[...u64le(epochBlock)].map((b2) => b2.toString(16).padStart(2, "0")).join("")}`
+      );
+    const split = await applyChange(branches, netuid, change, { epochBlock, dividePots: false });
+    onStep?.(`change is in place after block ${last.block}: ${change.text}`);
+    const tip = (layer) => ({ number: last.block, hash: real.hash, layer });
+    const tips = [tip(branches.control), tip(branches.changed)];
+    const starts = [branches.control, branches.changed];
+    const built = [];
+    const ran = f.entry("LastMechansimStepBlock").key(sub);
+    const did = async (b2) => toNumber(await stored2(b2.layer, ran)) === b2.number;
+    for (let i = 1; ; i++) {
+      await loadNextBlock(f, { layer: tips[0].layer, block: tips[0].number });
+      for (const [side2, at] of tips.entries()) {
+        starts[side2] = at.layer;
+        const b2 = await buildBlock(f, at);
+        built[side2] = b2;
+        tips[side2] = {
+          number: b2.number,
+          hash: `0x${b2.number.toString(16).padStart(64, "0")}`,
+          layer: b2.layer
+        };
+      }
+      if (i % 5 === 0 || i === blocks) onStep?.(`built ${i} of ${blocks} blocks on both sides`);
+      if (i % KEEP_EVERY === 0) await keep();
+      const done = await Promise.all(built.map(did));
+      if (done[0] !== done[1])
+        throw new NothingToMeasure(
+          `the epoch ran in block ${last.block + i} on one side only, so the two pots do not hold the same blocks`
+        );
+      if (done[0]) break;
+      if (i >= blocks + PUT_OFF) throw new NoEpoch(`the epoch did not run by block ${last.block + i}`);
+    }
+    const mechanisms = async (layer) => toNumber(await effective(f, layer, "MechanismCountCurrent", sub)) || 1;
+    const side = async (i) => ({
+      f,
+      start: starts[i],
+      built: built[i],
+      pay: await readPay(f, netuid, starts[i], built[i].layer),
+      mode: await epochMode(f, starts[i], netuid),
+      mechanisms: await mechanisms(starts[i])
+    });
+    const [a, b] = [await side(0), await side(1)];
+    const send = await sending;
+    const base = await baseReport({ e, a, b, branches, control: control2, split });
+    const report = {
+      ...base,
+      kind: "change",
+      mode: "tempo",
+      notForecast: `Block ${a.built.number} of a fork, ${base.pot.blocks} blocks after the last real epoch we start from. Mainnet never had these blocks. Not a forecast.`,
+      tempo: {
+        startedAfter: last.block,
+        early,
+        silent: await fellSilent(f, netuid, from.layer, a.built.layer)
+      },
+      pot: { ...base.pot, dividedAgain: false },
+      runtime: { spec: f.spec, sha256: await codeHash(f), source: "chain", migrations: "none" },
+      change: {
+        kind: change.kind,
+        text: change.text,
+        moves: change.kind === "setting" ? change.setting.moves : "miners and validators",
+        sender: change.kind === "setting" ? change.setting.sender : change.kind === "split" ? "owner" : null,
+        inForce: split ? sameSplit(split) : change.kind === "setting" && changesNothing(f, branches.wrote),
+        wrote: branches.wrote,
+        realCase: {
+          source: "none",
+          text: `No real case stands behind this mode${split ? "; the chain itself filled the pots under the new split" : ""}.`,
+          cases: 0,
+          equal: 0
+        }
+      },
+      send,
+      next: "",
+      timing: {
+        seconds: (Date.now() - started) / 1e3,
+        requests: guard.requests,
+        throttled: guard.throttled
+      }
+    };
+    return { ...report, next: nextStep(report) };
+  } finally {
+    await keep();
+  }
+}
+var DEFAULT_BLOCKS, PUT_OFF, KEEP_EVERY;
+var init_tempo = __esm({
+  "core/src/tempo.ts"() {
+    "use strict";
+    init_apply();
+    init_engine();
+    init_epochs();
+    init_errors();
+    init_guard();
+    init_keys();
+    init_loader();
+    init_pay();
+    init_prove();
+    init_report();
+    init_whatif();
+    DEFAULT_BLOCKS = 36;
+    PUT_OFF = 5;
+    KEEP_EVERY = 10;
+  }
+});
+
 // core/src/upgrade.ts
 import { hexToU8a as hexToU8a9 } from "@polkadot/util";
 async function recordedVersion(f, layer) {
@@ -3736,6 +3911,7 @@ var init_src = __esm({
     init_send();
     init_snapshot();
     init_store();
+    init_tempo();
     init_upgrade();
     init_whatif();
   }
@@ -4682,6 +4858,8 @@ async function main(argv) {
     options: {
       netuid: { type: "string" },
       block: { type: "string" },
+      mode: { type: "string" },
+      blocks: { type: "string" },
       ...Object.fromEntries(CHANGES.map((c) => [c, { type: "string", multiple: true }])),
       "fail-if-loss": { type: "string" },
       from: { type: "string" },
@@ -4741,9 +4919,16 @@ async function main(argv) {
   }) : [];
   const netuid = listed ? 0 : wholeNumber("netuid", values.netuid);
   const limit = lossLimit(values["fail-if-loss"]);
-  const change2 = command === "what-if" ? parseChange(changeText(values)) : void 0;
+  const change = command === "what-if" ? parseChange(changeText(values)) : void 0;
   const versions = command === "upgrade" ? [values.from, values.to].map(release) : [];
   const block = command === "prove" && !listed || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
+  if (values.mode !== void 0 && values.mode !== "tempo" && values.mode !== "rewind")
+    throw new Usage(`--mode is rewind or tempo, not "${values.mode}"`);
+  const tempo = values.mode === "tempo";
+  if (values.blocks !== void 0 && !tempo) throw new Usage("--blocks needs --mode tempo");
+  if (tempo && (values.offline || values.snapshot))
+    throw new Usage("--mode tempo reads what other subnets need too: no snapshot holds that");
+  const blocks = values.blocks === void 0 ? void 0 : wholeNumber("blocks", values.blocks);
   const canUseSnapshot = command === "what-if" || command === "prove" && !listed;
   if (!canUseSnapshot && (values.offline || values.snapshot && command !== "snapshot"))
     throw new Usage(
@@ -4777,12 +4962,16 @@ async function main(argv) {
         ...shared2
       });
     if (command === "up") return await up({ ...shared2, at: values.at, port, origins: values["allow-origin"] });
-    if (change2) {
+    if (change) {
       const at = kept?.manifest.block ?? block;
+      const question = { ...shared2, change, ...at !== void 0 && { block: at } };
+      if (tempo) {
+        const report2 = await whatIfTempo({ ...question, ...blocks !== void 0 && { blocks } });
+        console.log(values.json ? JSON.stringify(report2, null, 2) : describeReport(report2));
+        return reportCode(report2, limit);
+      }
       const report = await whatIf({
-        ...shared2,
-        change: change2,
-        ...at !== void 0 && { block: at },
+        ...question,
         ...kept && values.offline && {
           asOf: `As of ${kept.manifest.builtAt.slice(0, 10)}, when the snapshot was made (run it without --offline to ask again):`
         }
@@ -4866,6 +5055,8 @@ Changes (one at a time)
 
 Options
   --block <e>           block of a past epoch (what-if: default is the newest finished one)
+  --mode tempo          what-if: build new blocks after that epoch and run the next one, instead of that epoch again
+  --blocks <k>          with --mode tempo: how many (default 36, about 20 s each; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
   --json                print the result as JSON
   --out <file>          prove --set: add each row to this file, and pass over rows it already holds
@@ -4904,7 +5095,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
     CHANGES = ["set", "split", "silence", "stake", "weights"];
     READ = ["netuid", "endpoint", "no-cache", "json"];
     OPTIONS = {
-      "what-if": [...READ, ...CHANGES, "block", "fail-if-loss", "offline", "snapshot"],
+      "what-if": [...READ, ...CHANGES, "block", "mode", "blocks", "fail-if-loss", "offline", "snapshot"],
       upgrade: [...READ, "from", "to", "fail-if-loss", "offline", "snapshot"],
       prove: [...READ, "block", "row", "set", "out", "offline", "snapshot"],
       up: [...READ, "at", "port", "allow-origin", "offline", "snapshot"],

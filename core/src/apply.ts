@@ -235,11 +235,19 @@ const hotkeyOf = async (f: Fork, layer: Layer, netuid: number, uid: number): Pro
   throw new Usage(`subnet ${netuid} has no slot ${uid}: its slots are 0 to ${slots - 1}`)
 }
 
+export interface Placing {
+  /** the block whose epoch this is about */
+  epochBlock?: number
+  /** false when the chain itself will fill the pots under the new split */
+  dividePots?: boolean
+}
+
 /** Put the change in place on the changed side, before the epoch block. */
 export async function applyChange(
   b: Branches,
   netuid: number,
   change: Change,
+  { epochBlock = b.f.block + 1, dividePots = true }: Placing = {},
 ): Promise<SplitApplied | undefined> {
   const { f } = b
   if (change.kind === 'setting') {
@@ -254,8 +262,8 @@ export async function applyChange(
     )
     return
   }
-  if (change.kind === 'split') return applySplit(b, netuid, change)
-  if (change.kind === 'silence') return void (await applySilence(b, netuid, change.uid, change.text))
+  if (change.kind === 'split') return applySplit(b, netuid, change, dividePots)
+  if (change.kind === 'silence') return void (await applySilence(b, netuid, change, epochBlock))
   if (change.kind === 'stake') return void (await applyStake(b, netuid, change))
   for (const row of change.rows) await applyWeights(b, netuid, row)
 }
@@ -264,18 +272,24 @@ async function applySplit(
   b: Branches,
   netuid: number,
   change: Extract<Change, { kind: 'split' }>,
+  dividePots: boolean,
 ): Promise<SplitApplied> {
   const { f } = b
   const { split: old, gamma } = await readSplit(f, b.changed, netuid)
   const next = newSplit(old, gamma, change.parts)
   const { from, call, timer } = await splitCall(f, b.changed, netuid, next)
+  const send = () => b.callOnChanged(change.text, { from, call, lift: timersOf(f, netuid, timer) })
+  if (!dividePots) {
+    const pots = await readPots(f, b.changed, netuid)
+    return { old, next, before: pots, after: pots, wrote: await send() }
+  }
   const lastEpoch = toNumber(await stored(b.changed, f.entry('LastEpochBlock').key(u16le(netuid))))
   const lastChange = toNumber(await stored(b.changed, timer!))
   // a call in the epoch's own block lands after the pot was emptied, so that pot has one split
   if (lastChange > lastEpoch) {
     const tempo = toNumber(await effective(f, b.changed, 'Tempo', u16le(netuid)))
     throw new NothingToMeasure(
-      `this pot was filled under two splits: the owner changed it in block ${lastChange}, after the epoch in block ${lastEpoch}. The first epoch with one split is due about block ${lastEpoch + 2 * tempo}`,
+      `this pot was filled under two splits: the owner changed it in block ${lastChange}, after the epoch in block ${lastEpoch}. The first epoch with one split is due about block ${lastEpoch + 2 * tempo}. Until then: --mode tempo`,
     )
   }
   const before = await readPots(f, b.changed, netuid)
@@ -287,19 +301,23 @@ async function applySplit(
     throw new NothingToMeasure(
       `the pots hold ${total} rao of output, but the chain made ${perBlock * blocks} in ${blocks} blocks, so they cannot be divided again`,
     )
-  const wrote = await b.callOnChanged(change.text, { from, call, lift: timersOf(f, netuid, timer) })
+  const wrote = await send()
   for (const { pot, key, value } of potEdits(f, netuid, before, after))
     await b.applyToChanged(`${pot} pot, divided again by the new split`, key, value)
   return { old, next, before, after, wrote }
 }
 
-async function applySilence(b: Branches, netuid: number, uid: number, text: string): Promise<void> {
+async function applySilence(
+  b: Branches,
+  netuid: number,
+  { uid, text }: Extract<Change, { kind: 'silence' }>,
+  epochBlock: number,
+): Promise<void> {
   const { f } = b
   await hotkeyOf(f, b.changed, netuid, uid)
   const permits = boolList(await stored(b.changed, f.entry('ValidatorPermit').key(u16le(netuid))))
   if (!permits[uid])
     throw new Usage(`slot ${uid} of subnet ${netuid} is not a validator, so it cannot go quiet`)
-  const epochBlock = f.block + 1
   const quietSince = epochBlock - (await activityCutoff(f, b.changed, netuid)) - 1
   const mechanisms = toNumber(await effective(f, b.changed, 'MechanismCountCurrent', u16le(netuid))) || 1
   for (const i of mechanismIndexes(netuid, mechanisms)) {

@@ -28,6 +28,7 @@ import {
   upgrade,
   verifySnapshot,
   whatIf,
+  whatIfTempo,
 } from '@dryfork/core'
 import { DiskCache } from '@dryfork/core/cache'
 import { DEV_WALLET } from './dev-wallet.ts'
@@ -67,6 +68,8 @@ Changes (one at a time)
 
 Options
   --block <e>           block of a past epoch (what-if: default is the newest finished one)
+  --mode tempo          what-if: build new blocks after that epoch and run the next one, instead of that epoch again
+  --blocks <k>          with --mode tempo: how many (default 36, about 20 s each; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
   --json                print the result as JSON
   --out <file>          prove --set: add each row to this file, and pass over rows it already holds
@@ -113,7 +116,7 @@ const CHANGES = ['set', 'split', 'silence', 'stake', 'weights'] as const
 const READ = ['netuid', 'endpoint', 'no-cache', 'json']
 /** which options each command takes: one that would be passed over in silence is a mistake to be told about */
 const OPTIONS: Record<string, readonly string[]> = {
-  'what-if': [...READ, ...CHANGES, 'block', 'fail-if-loss', 'offline', 'snapshot'],
+  'what-if': [...READ, ...CHANGES, 'block', 'mode', 'blocks', 'fail-if-loss', 'offline', 'snapshot'],
   upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot'],
   prove: [...READ, 'block', 'row', 'set', 'out', 'offline', 'snapshot'],
   up: [...READ, 'at', 'port', 'allow-origin', 'offline', 'snapshot'],
@@ -271,6 +274,8 @@ export async function main(argv: string[]): Promise<number> {
     options: {
       netuid: { type: 'string' },
       block: { type: 'string' },
+      mode: { type: 'string' },
+      blocks: { type: 'string' },
       ...(Object.fromEntries(CHANGES.map((c) => [c, { type: 'string', multiple: true }])) as Record<
         (typeof CHANGES)[number],
         { type: 'string'; multiple: true }
@@ -347,6 +352,13 @@ export async function main(argv: string[]): Promise<number> {
     (command === 'prove' && !listed) || values.block !== undefined
       ? wholeNumber('block', values.block)
       : undefined
+  if (values.mode !== undefined && values.mode !== 'tempo' && values.mode !== 'rewind')
+    throw new Usage(`--mode is rewind or tempo, not "${values.mode}"`)
+  const tempo = values.mode === 'tempo'
+  if (values.blocks !== undefined && !tempo) throw new Usage('--blocks needs --mode tempo')
+  if (tempo && (values.offline || values.snapshot))
+    throw new Usage('--mode tempo reads what other subnets need too: no snapshot holds that')
+  const blocks = values.blocks === undefined ? undefined : wholeNumber('blocks', values.blocks)
   const canUseSnapshot = command === 'what-if' || (command === 'prove' && !listed)
   if (!canUseSnapshot && (values.offline || (values.snapshot && command !== 'snapshot')))
     throw new Usage(
@@ -382,10 +394,14 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'up') return await up({ ...shared, at: values.at, port, origins: values['allow-origin'] })
     if (change) {
       const at = kept?.manifest.block ?? block
+      const question = { ...shared, change, ...(at !== undefined && { block: at }) }
+      if (tempo) {
+        const report = await whatIfTempo({ ...question, ...(blocks !== undefined && { blocks }) })
+        console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report))
+        return reportCode(report, limit)
+      }
       const report = await whatIf({
-        ...shared,
-        change,
-        ...(at !== undefined && { block: at }),
+        ...question,
         ...(kept &&
           values.offline && {
             asOf: `As of ${kept.manifest.builtAt.slice(0, 10)}, when the snapshot was made (run it without --offline to ask again):`,

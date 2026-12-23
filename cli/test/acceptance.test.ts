@@ -66,6 +66,8 @@ describe('published formats', () => {
   it('every report, proof row and snapshot in this repository', () => {
     for (const r of json('evidence/upgrade-pairs.json'))
       expect(report(r), ajv.errorsText(report.errors)).toBe(true)
+    for (const f of readdirSync(at('evidence')).filter((f) => /^tempo-/.test(f)))
+      expect(report(json(`evidence/${f}`)), `${f}: ${ajv.errorsText(report.errors)}`).toBe(true)
     for (const f of readdirSync(at('evidence')).filter((f) => f.startsWith('what-if-')))
       for (const { report: r } of json(`evidence/${f}`).runs.filter((x: any) => x.report))
         expect(report(r), `${f}: ${ajv.errorsText(report.errors)}`).toBe(true)

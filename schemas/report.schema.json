@@ -30,7 +30,38 @@
       "pattern": "^0x[0-9a-f]*$"
     },
     "mode": {
-      "const": "rewind"
+      "enum": ["rewind", "tempo"],
+      "description": "rewind: a real epoch again. tempo: blocks mainnet never had; then control is the check of the epoch the run starts after"
+    },
+    "tempo": {
+      "type": "object",
+      "properties": {
+        "startedAfter": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "early": {
+          "type": "boolean"
+        },
+        "silent": {
+          "type": "object",
+          "properties": {
+            "validators": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stakePercent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": ["validators", "stakePercent"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["startedAfter", "early", "silent"],
+      "additionalProperties": false
     },
     "epochMode": {
       "type": "object",

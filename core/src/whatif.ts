@@ -201,11 +201,12 @@ export interface Pair {
 export async function baseReport({ e, a, b, branches, control, split, fill }: Pair) {
   const { f, netuid, real } = e
   const sub = u16le(netuid)
+  const epochBlock = a.built.number
   const before = await readPots(f, a.start, netuid)
   const after = await readPots(f, b.start, netuid)
   const lastEpochBlock = toNumber(await stored(a.start, f.entry('LastEpochBlock').key(sub)))
   const tempo = toNumber(await effective(f, a.start, 'Tempo', sub))
-  const blocks = real.number - lastEpochBlock
+  const blocks = epochBlock - lastEpochBlock
   const perBlock = async (s: Side) =>
     toBig(await stored(s.built.layer, s.f.entry('SubnetAlphaOutEmission').key(sub)))
   /** the pot plus what the epoch's own block added to it before paying it out */
@@ -230,9 +231,9 @@ export async function baseReport({ e, a, b, branches, control, split, fill }: Pa
     notForecast: `Epoch ${real.number}, which already happened. Not a forecast of the next one.`,
     netuid,
     subnetName: await subnetName(f, netuid),
-    epochBlock: real.number,
+    epochBlock,
     blockHash: real.hash,
-    mode: 'rewind' as const,
+    mode: 'rewind' as 'rewind' | 'tempo',
     epochMode: { control: a.mode, changed: b.mode },
     pot: {
       blocks,
@@ -266,7 +267,7 @@ export async function baseReport({ e, a, b, branches, control, split, fill }: Pa
 }
 
 /** 18% is stored as 17.99999%: shares closer than a millionth are the same share */
-const sameSplit = ({ old, next }: SplitApplied): boolean =>
+export const sameSplit = ({ old, next }: SplitApplied): boolean =>
   SPLIT_PARTS.every((p) => (old[p] > next[p] ? old[p] - next[p] : next[p] - old[p]) < ONE / 1_000_000n)
 
 export interface WhatIfOptions {
@@ -283,6 +284,25 @@ export interface WhatIfOptions {
   send?: boolean
 }
 
+/** When mainnet would take the call. An answer that does not come is not a reason to fail. */
+export const whenToSend = (
+  guard: Guard,
+  f: Fork,
+  netuid: number,
+  change: Change,
+  head: number,
+): Promise<Send | null> =>
+  sendableFrom(guard, f, netuid, change).catch(
+    (err): Send => ({
+      status: 'unconfirmed',
+      source: 'node',
+      head,
+      fromBlock: null,
+      wait: null,
+      text: `We could not confirm when you may send this: ${plainText(String(err.message), 160)}`,
+    }),
+  )
+
 /** Fork, change one thing, run the epoch twice, read who gains and who loses, and check the unchanged side. */
 export async function whatIf(o: WhatIfOptions): Promise<Report> {
   const started = Date.now()
@@ -294,20 +314,8 @@ export async function whatIf(o: WhatIfOptions): Promise<Report> {
     )
   const e = await openEpoch({ netuid, block: last.block, guard, cache }, onStep)
   const { f } = e
-  // asked at the newest block while the epoch runs; an answer that does not come is not a reason to fail
-  const sending =
-    o.send === false
-      ? Promise.resolve(null)
-      : sendableFrom(guard, f, netuid, change).catch(
-          (err): Send => ({
-            status: 'unconfirmed',
-            source: 'node',
-            head: last.head,
-            fromBlock: null,
-            wait: null,
-            text: `We could not confirm when you may send this: ${plainText(String(err.message), 160)}`,
-          }),
-        )
+  // asked at the newest block while the epoch runs
+  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change, last.head)
   try {
     const branches = new Branches(f)
     const split = await applyChange(branches, netuid, change)
