@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+import { Guard, NodeUnavailable, OfflineRead, READ_METHODS, RefusedUpstream } from '../src/guard.ts'
+import { FakeNode } from './fake.ts'
+
+/** Every method of a Substrate node that writes, signs, or changes the node. */
+const WRITES = [
+  'author_submitExtrinsic',
+  'author_submitAndWatchExtrinsic',
+  'author_insertKey',
+  'author_rotateKeys',
+  'author_removeExtrinsic',
+  'author_unwatchExtrinsic',
+  'author_unwatchExtrinsicUpdate',
+  'author_pendingExtrinsics',
+  'author_hasKey',
+  'author_hasSessionKeys',
+  'transactionWatch_v1_submitAndWatch',
+  'transaction_v1_broadcast',
+  'eth_sendRawTransaction',
+  'eth_sendTransaction',
+  'system_addReservedPeer',
+  'offchain_localStorageSet',
+  'state_call',
+  'system_dryRun',
+]
+
+describe('the door to the real chain', () => {
+  it.each(WRITES)('refuses %s before it reaches the node', async (method) => {
+    const node = new FakeNode()
+    const guard = new Guard({ upstream: node })
+    await expect(guard.send(method, ['0x00'])).rejects.toThrow(RefusedUpstream)
+    expect(node.log).toEqual([])
+    expect(guard.requests).toBe(0)
+  })
+
+  it('has nothing on its list that could write', () => {
+    for (const m of READ_METHODS) expect(m).toMatch(/^(state|chain)_(get|query)|^system_(chain|properties)$/)
+  })
+
+  it('refuses a listed method written with other capitals or spaces', async () => {
+    const guard = new Guard({ upstream: new FakeNode() })
+    for (const m of ['STATE_GETSTORAGE', ' state_getStorage', 'state_getStorage\n', '']) {
+      await expect(guard.send(m, [])).rejects.toThrow(RefusedUpstream)
+    }
+  })
+
+  it('reads nothing when offline', async () => {
+    const node = new FakeNode()
+    await expect(new Guard({ upstream: node, offline: true }).send('chain_getHeader', [])).rejects.toThrow(
+      OfflineRead,
+    )
+    expect(node.log).toEqual([])
+  })
+
+  it('never has more than three requests in flight', async () => {
+    let now = 0
+    let most = 0
+    const upstream = {
+      async send() {
+        most = Math.max(most, ++now)
+        await new Promise((r) => setTimeout(r, 5))
+        now--
+      },
+    }
+    const guard = new Guard({ upstream })
+    await Promise.all(Array.from({ length: 20 }, () => guard.send('chain_getHeader', [])))
+    expect(most).toBe(3)
+    expect(guard.requests).toBe(20)
+  })
+
+  it('waits when the node is busy, then asks the same node again', async () => {
+    let calls = 0
+    const waits: number[] = []
+    const guard = new Guard({
+      pause: 1,
+      onWait: (s) => waits.push(s),
+      upstream: {
+        async send() {
+          if (++calls < 3) throw new Error('-32004: RPC work limit exceeded')
+          return 'ok'
+        },
+      },
+    })
+    expect(await guard.send('chain_getHeader', [])).toBe('ok')
+    expect(guard.throttled).toBe(2)
+    expect(waits[1]).toBeGreaterThan(waits[0]!)
+  })
+
+  it('waits at least as long as the node asks, and sends one request at a time after that', async () => {
+    let active = 0
+    let most = 0
+    let refused = false
+    let resumed = 0
+    const start = Date.now()
+    const upstream = {
+      async send() {
+        if (!refused) {
+          refused = true
+          throw new Error('RPC work limit exceeded: {"retry_after_ms":60}')
+        }
+        resumed ||= Date.now() - start
+        most = Math.max(most, ++active)
+        await new Promise((r) => setTimeout(r, 1))
+        active--
+      },
+    }
+    const guard = new Guard({ upstream, pause: 1 })
+    await guard.send('chain_getHeader', [])
+    expect(resumed).toBeGreaterThanOrEqual(59)
+    await Promise.all(Array.from({ length: 6 }, () => guard.send('chain_getHeader', [])))
+    expect(most).toBe(1)
+    await Promise.all(Array.from({ length: 40 }, () => guard.send('chain_getHeader', [])))
+    expect(most).toBe(3)
+  })
+
+  it('gives up with a clear error when the node stays busy', async () => {
+    const upstream = {
+      async send() {
+        throw new Error('429 Too Many Requests')
+      },
+    }
+    const guard = new Guard({ upstream, pause: 1, attempts: 3 })
+    await expect(guard.send('chain_getHeader', [])).rejects.toThrow(NodeUnavailable)
+    expect(guard.requests).toBe(3)
+  })
+
+  it('passes on an error that waiting cannot fix, and frees its place', async () => {
+    let calls = 0
+    const upstream = {
+      async send() {
+        calls++
+        throw new Error('unknown block')
+      },
+    }
+    const guard = new Guard({ upstream })
+    for (let i = 0; i < 5; i++)
+      await expect(guard.send('chain_getHeader', [])).rejects.toThrow('unknown block')
+    expect(calls).toBe(5)
+  })
+})
