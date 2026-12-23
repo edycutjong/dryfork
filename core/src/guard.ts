@@ -40,8 +40,9 @@ const THROTTLED = /work limit|rate limit|too many requests|\b429\b/i
 const LOST = /disconnected|timeout|no response|not connected|websocket/i
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const MAX_IN_FLIGHT = 3
-/** answered requests in a row before one more may run beside the others again */
+/** answers in a row before one more request may run beside the others; doubles each time the node objects */
 const CALM = 8
+const MAX_CALM = 256
 
 export interface GuardOptions {
   endpoint?: string
@@ -70,7 +71,8 @@ export class Guard {
   #active = 0
   #limit = MAX_IN_FLIGHT
   #answered = 0
-  #busySince = 0
+  #calmAfter = CALM / 2
+  #pauses = 0
   #resumeAt = 0
   #queue: (() => void)[] = []
   #o: GuardOptions
@@ -133,15 +135,16 @@ export class Guard {
     this.#limit = 1
     this.#answered = 0
     if (this.#resumeAt > Date.now()) return // a request sent before this pause began
-    this.#busySince++
-    const ms = Math.max(hint, Math.min(60_000, (this.#o.pause ?? 1000) * 2 ** (this.#busySince - 1)))
+    this.#pauses++
+    this.#calmAfter = Math.min(MAX_CALM, this.#calmAfter * 2)
+    const ms = Math.max(hint, Math.min(60_000, (this.#o.pause ?? 1000) * 2 ** (this.#pauses - 1)))
     this.#resumeAt = Date.now() + ms
     this.#o.onWait?.(ms / 1000, 'the public node asked us to slow down')
   }
 
   #calm(): void {
-    this.#busySince = 0
-    if (this.#limit === MAX_IN_FLIGHT || ++this.#answered < CALM) return
+    this.#pauses = 0
+    if (this.#limit === MAX_IN_FLIGHT || ++this.#answered < this.#calmAfter) return
     this.#answered = 0
     this.#limit++
     this.#leave(0)
