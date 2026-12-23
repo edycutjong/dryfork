@@ -83,7 +83,9 @@ export interface RunOptions {
 }
 
 export async function runRow(r: ProofRow, o: RunOptions): Promise<ProofLine> {
-  const { guard, version, ...rest } = o
+  const { guard, version } = o
+  // named one by one: whatever else the caller's object holds must not replace the row's own subnet and block
+  const rest = { ...(o.cache && { cache: o.cache }), ...(o.onStep && { onStep: o.onStep }) }
   const started = Date.now()
   const [requests, throttled] = [guard.requests, guard.throttled]
   const base = {

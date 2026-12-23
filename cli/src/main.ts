@@ -377,12 +377,8 @@ export async function main(argv: string[]): Promise<number> {
   })
   const guard = kept ? new Guard({ upstream: kept.snapshot.over(values.offline ? undefined : node) }) : node
   const cache = values['no-cache'] || kept ? undefined : new DiskCache()
-  const shared = {
-    netuid,
-    guard,
-    ...(cache && { cache }),
-    onStep: say,
-  }
+  const reading = { guard, ...(cache && { cache }), onStep: say }
+  const shared = { netuid, ...reading }
   try {
     if (command === 'snapshot')
       return await snapshotCommand(second!, {
@@ -427,7 +423,7 @@ export async function main(argv: string[]): Promise<number> {
       const done: Map<string, ProofLine> = values.out ? finished(values.out) : new Map()
       const { version } = JSON.parse(readFileSync(PACKAGE, 'utf8'))
       for (const row of rows.filter((r) => !done.has(r.id))) {
-        const line = await runRow(row, { ...shared, version: process.env.DRYFORK_COMMIT ?? version })
+        const line = await runRow(row, { ...reading, version: process.env.DRYFORK_COMMIT ?? version })
         if (values.out) append(values.out, line)
         console.log(values.json ? JSON.stringify(line) : describeLine(line))
         done.set(line.row, line)

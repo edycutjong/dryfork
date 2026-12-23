@@ -4442,7 +4442,8 @@ function pickRows(list2, { row, set }) {
   return list2.filter((r) => r.set === wanted);
 }
 async function runRow(r, o) {
-  const { guard, version, ...rest } = o;
+  const { guard, version } = o;
+  const rest = { ...o.cache && { cache: o.cache }, ...o.onStep && { onStep: o.onStep } };
   const started = Date.now();
   const [requests, throttled] = [guard.requests, guard.throttled];
   const base = {
@@ -5046,12 +5047,8 @@ async function main(argv) {
   });
   const guard = kept ? new Guard({ upstream: kept.snapshot.over(values.offline ? void 0 : node) }) : node;
   const cache = values["no-cache"] || kept ? void 0 : new DiskCache();
-  const shared2 = {
-    netuid,
-    guard,
-    ...cache && { cache },
-    onStep: say
-  };
+  const reading = { guard, ...cache && { cache }, onStep: say };
+  const shared2 = { netuid, ...reading };
   try {
     if (command === "snapshot")
       return await snapshotCommand(second, {
@@ -5095,7 +5092,7 @@ async function main(argv) {
       const done = values.out ? finished(values.out) : /* @__PURE__ */ new Map();
       const { version } = JSON.parse(readFileSync3(PACKAGE, "utf8"));
       for (const row of rows.filter((r) => !done.has(r.id))) {
-        const line = await runRow(row, { ...shared2, version: process.env.DRYFORK_COMMIT ?? version });
+        const line = await runRow(row, { ...reading, version: process.env.DRYFORK_COMMIT ?? version });
         if (values.out) append(values.out, line);
         console.log(values.json ? JSON.stringify(line) : describeLine(line));
         done.set(line.row, line);
