@@ -111,3 +111,6 @@ writeFileSync(file, `${JSON.stringify([...done, entry].slice(-40), null, 1)}\n`)
 console.log(
   `v${from} -> v${release.spec}: recorded${entry.delayMinutes === null ? '' : `, ${entry.delayMinutes} minutes after publication`}`,
 )
+// the runtime's workers would keep the process alive after the work is done (seen on 23 Dec: 11 idle minutes, then
+// the job's time limit, and nothing published)
+process.exit(0)
