@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { homedir, tmpdir } from 'node:os'
 import { basename, delimiter, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Unsafe, Usage } from '@dryfork/core'
+import { OfflineRead, Unsafe, Usage } from '@dryfork/core'
 import { WebSocket } from 'ws'
 import { DEV_WALLET, writeDevWallet } from './dev-wallet.ts'
 import type { LocalNode } from './local-node.ts'
+import { UNCOVERED } from './local-node.ts'
 
 /** What a running local node leaves behind, so that other commands find it. Only this user can read it. */
 export interface Running {
@@ -72,7 +73,14 @@ export function control<T>(
     ws.on('close', () => fail(new Error('the local node closed the connection')))
     ws.on('message', (raw) => {
       const { result, error } = JSON.parse(String(raw))
-      if (error) fail(error.code === -32602 ? new Usage(error.message) : new Error(error.message))
+      if (error)
+        fail(
+          error.code === -32602
+            ? new Usage(error.message)
+            : error.code === UNCOVERED
+              ? new OfflineRead(error.message)
+              : new Error(error.message),
+        )
       else done(result)
       ws.terminate()
     })

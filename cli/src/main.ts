@@ -31,7 +31,7 @@ import {
   whatIfTempo,
 } from '@dryfork/core'
 import { DiskCache } from '@dryfork/core/cache'
-import { DEV_WALLET } from './dev-wallet.ts'
+import { DEV_WALLET, writeDevWallet } from './dev-wallet.ts'
 import { writeHtml } from './html.ts'
 import type { AsResult } from './local-node.ts'
 import { startNode } from './local-node.ts'
@@ -75,12 +75,14 @@ Options
   --json                what-if, upgrade, prove, as, delegate: print the result as JSON
   --html <file>         what-if, upgrade: also write the report as one HTML file that needs no network
   --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
-  --offline             what-if, prove: use the snapshot that came with dryfork, and no network
+  --offline             what-if, prove, up: use the snapshot that came with dryfork, and no network
+                        (up then forks just before its epoch and holds what the first 4 blocks read)
   --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
   --local-node          snapshot build: also keep what a local node reads in its first blocks
   --at <block>          up: fork after this block, latest, or last-epoch (the epoch is then the first new block)
   --port <n>            up, run, as, delegate: port of the local node (up: any free one)
   --allow-origin <url>  up: let web pages of this address connect
+  --wallet-home <dir>   up: also write the public test wallet "alice" under this folder, for a script of yours
   --endpoint <url>      archive node to read from (default ${ARCHIVE})
   --no-cache            read everything from the chain again
   -h, --help            show this text
@@ -129,7 +131,15 @@ const OPTIONS: Record<string, readonly string[]> = {
   'what-if': [...READ, ...CHANGES, 'block', 'mode', 'blocks', 'fail-if-loss', 'offline', 'snapshot', 'html'],
   upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot', 'html'],
   prove: [...READ, 'block', 'row', 'set', 'out', 'offline', 'snapshot'],
-  up: [...READ.filter((o) => o !== 'json'), 'at', 'port', 'allow-origin', 'offline', 'snapshot'],
+  up: [
+    ...READ.filter((o) => o !== 'json'),
+    'at',
+    'port',
+    'allow-origin',
+    'offline',
+    'snapshot',
+    'wallet-home',
+  ],
   snapshot: [...READ.filter((o) => o !== 'json'), 'block', 'from', 'snapshot', 'local-node', 'offline'],
   run: ['port'],
   as: ['port', 'json'],
@@ -212,11 +222,26 @@ async function delegate(node: Running, role: string, json?: boolean): Promise<nu
 type Shared = { netuid: number; guard: Guard; cache?: DiskCache; onStep: (text: string) => void }
 
 async function up(
-  o: Shared & { at?: string | undefined; port?: number | undefined; origins?: string[] | undefined },
+  o: Shared & {
+    at?: string | undefined
+    port?: number | undefined
+    origins?: string[] | undefined
+    /** offline: the epoch the snapshot holds; the fork can only start just before it */
+    keptEpoch?: number | undefined
+  },
 ) {
-  const { at = 'latest', ...rest } = o
-  const last = await lastEpoch(o.guard, o.netuid)
-  const block = at === 'latest' ? last.head : at === 'last-epoch' ? last.block - 1 : wholeNumber('at', at)
+  const { at = o.keptEpoch === undefined ? 'latest' : 'last-epoch', keptEpoch, ...rest } = o
+  let block: number
+  if (keptEpoch !== undefined) {
+    if (at !== 'last-epoch' && at !== String(keptEpoch - 1))
+      throw new Usage(
+        `offline, the snapshot forks only just before its epoch: leave out --at, or use --at ${keptEpoch - 1}`,
+      )
+    block = keptEpoch - 1
+  } else {
+    const last = await lastEpoch(o.guard, o.netuid)
+    block = at === 'latest' ? last.head : at === 'last-epoch' ? last.block - 1 : wholeNumber('at', at)
+  }
   const node = await startNode({ ...rest, block })
   const forget = announce(node)
   console.log(`Local node ready: ${node.url}
@@ -301,6 +326,7 @@ export async function main(argv: string[]): Promise<number> {
       offline: { type: 'boolean' },
       'local-node': { type: 'boolean' },
       'allow-origin': { type: 'string', multiple: true },
+      'wallet-home': { type: 'string' },
       endpoint: { type: 'string' },
       json: { type: 'boolean' },
       html: { type: 'string' },
@@ -370,7 +396,7 @@ export async function main(argv: string[]): Promise<number> {
   if (tempo && (values.offline || values.snapshot))
     throw new Usage('--mode tempo reads what other subnets need too: no snapshot holds that')
   const blocks = values.blocks === undefined ? undefined : wholeNumber('blocks', values.blocks)
-  const canUseSnapshot = command === 'what-if' || (command === 'prove' && !listed)
+  const canUseSnapshot = command === 'what-if' || command === 'up' || (command === 'prove' && !listed)
   if (!canUseSnapshot && (values.offline || (values.snapshot && command !== 'snapshot')))
     throw new Usage(
       `${command}${listed ? ' with --row or --set' : ''} reads from the node: it has no --offline or --snapshot`,
@@ -398,7 +424,15 @@ export async function main(argv: string[]): Promise<number> {
         localNode: values['local-node'],
         ...shared,
       })
-    if (command === 'up') return await up({ ...shared, at: values.at, port, origins: values['allow-origin'] })
+    if (command === 'up' && values['wallet-home'] !== undefined) await writeDevWallet(values['wallet-home'])
+    if (command === 'up')
+      return await up({
+        ...shared,
+        at: values.at,
+        port,
+        origins: values['allow-origin'],
+        ...(kept && values.offline && { keptEpoch: kept.manifest.block }),
+      })
     if (change) {
       const at = kept?.manifest.block ?? block
       const question = { ...shared, change, ...(at !== undefined && { block: at }) }

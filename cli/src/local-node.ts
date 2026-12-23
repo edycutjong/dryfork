@@ -11,6 +11,7 @@ import {
   impersonate,
   largestValidator,
   loadNextBlock,
+  OfflineRead,
   openFork,
   ownerOf,
   refusalIn,
@@ -31,6 +32,8 @@ export const LOOPBACK = '127.0.0.1'
 export const REAL_NODE_PORT = 9944
 const FUNDS = 1_000_000_000_000n
 const NOT_FOUND = -32601
+/** the node's own code for a read its snapshot does not hold */
+export const UNCOVERED = -32001
 
 export interface NodeOptions {
   guard: Guard
@@ -267,6 +270,12 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
     if (name === 'state_call' && typeof p[1] === 'string' && !p[1].startsWith('0x'))
       p = [p[0], `0x${p[1]}`, ...p.slice(2)]
     const out = await handlers[name]!({ chain }, p, subs)
+    // the engine answers null for a block it cannot load; a client then fails later with a message that says nothing
+    if (name === 'state_getRuntimeVersion' && p[0] && !out)
+      throw rpcError(
+        UNCOVERED,
+        `nothing is known here about block ${p[0]}. Offline, the snapshot holds nothing from before the fork: make one call on the fork first, or start it without --offline`,
+      )
     if (name.startsWith('author_submit')) void produce()
     return out ?? null
   }
@@ -307,7 +316,14 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
         if (typeof q?.method !== 'string') throw rpcError(-32600, 'Invalid request')
         return { jsonrpc: '2.0', id, result: await answer(q.method, q.params, subs) }
       } catch (e: any) {
-        const code = typeof e.code === 'number' ? e.code : e instanceof Usage ? -32602 : 1
+        const code =
+          typeof e.code === 'number'
+            ? e.code
+            : e instanceof Usage
+              ? -32602
+              : e instanceof OfflineRead
+                ? UNCOVERED
+                : 1
         return { jsonrpc: '2.0', id, error: { code, message: String(e.message), data: e.data } }
       }
     }

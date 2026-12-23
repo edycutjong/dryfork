@@ -68,6 +68,17 @@ describe('command line', () => {
     expect(codes).toEqual([2, 2, 3, 5, 6, 1])
   })
 
+  it('offline, forks only just before the epoch its snapshot holds', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await expect(main(['up', '--netuid', '114', '--offline', '--at', 'latest'])).rejects.toThrow(
+        'use --at 9780112',
+      )
+    } finally {
+      err.mockRestore()
+    }
+  }, 60_000)
+
   it('prints its version', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     expect(await main(['--version'])).toBe(0)

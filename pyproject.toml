@@ -5,11 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "dryfork"
 version = "0.1.0"
-description = "Keeps the Python sockets of a Bittensor program on its dryfork fork and refuses other connections."
+description = "A pytest fixture that forks a Bittensor subnet, and the guard that keeps a Python program on that fork."
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 dependencies = []
+
+[project.entry-points.pytest11]
+dryfork = "dryfork.pytest_plugin"
 
 [project.optional-dependencies]
 dev = ["pytest==9.1.1", "ruff==0.15.22"]

@@ -39,7 +39,8 @@ jobs:
       - run: node scripts/real-cases.mjs && git diff --exit-code --stat core/src/real-cases.json
       - run: pip install -q -e '.[dev]'
       - run: ruff check python && ruff format --check python
-      - run: npm run test:python
+      # the fixture's own tests run in the clients job, which has the time for them
+      - run: python -m pytest python/tests/test_guard.py -q
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -90,7 +91,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci --no-fund --no-audit
-      - run: python -m venv .venv && .venv/bin/pip install -q bittensor==11.3.16
+      - run: python -m venv .venv && .venv/bin/pip install -q bittensor==11.3.16 pytest==9.1.1 -e .
+      - name: the pytest fixture, on the bundled state of subnet 114
+        run: .venv/bin/python -m pytest python/tests -v
+      - name: the pytest fixture with the SDK as published
+        run: .venv/bin/python -m pytest python/tests_sdk -v
       - run: node scripts/check-escape.mjs .venv/bin
       - run: node scripts/check-clients.mjs .venv/bin
   live-proof:

@@ -13,3 +13,4 @@ web/dist/
 coverage/
 .DS_Store
 web/proof/
+.vercel

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 STARTUP = Path(__file__).parent / "startup"
@@ -40,13 +42,22 @@ def _refuse(what: str, allowed: str) -> None:
     raise Refused(f"dryfork refused {what}: this program may only reach its fork at {allowed}")
 
 
-def install(allowed: str) -> None:
-    """Refuse every connection and name lookup except to ``allowed`` ("127.0.0.1:<port>"). Cannot be undone."""
+def _check(allowed: str) -> str:
     host, _, port = allowed.rpartition(":")
     if host != LOOPBACK or not port.isdigit():
         raise ValueError(f"{ALLOW} must be {LOOPBACK}:<port>, not {allowed!r}")
+    return allowed
+
+
+def _hook(current: Callable[[], str | None]) -> Callable[[str, tuple], None]:
+    """An audit hook that refuses whatever is not ``current()``; with ``None`` it lets everything through."""
 
     def hook(event: str, args: tuple) -> None:
+        if not event.startswith("socket."):
+            return
+        allowed = current()
+        if allowed is None:
+            return
         if event in ("socket.connect", "socket.sendto", "socket.sendmsg"):
             address = args[1]
             if isinstance(address, tuple) and f"{address[0]}:{address[1]}" != allowed:
@@ -56,8 +67,35 @@ def install(allowed: str) -> None:
             if name not in (LOOPBACK, "", None):
                 _refuse(f"a lookup of {name}", allowed)
 
-    sys.addaudithook(hook)
+    return hook
+
+
+def install(allowed: str) -> None:
+    """Refuse every connection and name lookup except to ``allowed`` ("127.0.0.1:<port>"). Cannot be undone."""
+    _check(allowed)
+    sys.addaudithook(_hook(lambda: allowed))
     _report("loaded")
+
+
+# Python never removes an audit hook, so the scoped form installs one for the life of the process and switches
+# it on and off. The switch is one value for the whole process: threads of a library are covered too.
+_scope: list[str] = []
+_scope_hooked = False
+
+
+@contextmanager
+def scoped(allowed: str) -> Iterator[None]:
+    """The same refusal, for as long as the ``with`` block runs."""
+    global _scope_hooked
+    _check(allowed)
+    if not _scope_hooked:
+        sys.addaudithook(_hook(lambda: _scope[-1] if _scope else None))
+        _scope_hooked = True
+    _scope.append(allowed)
+    try:
+        yield
+    finally:
+        _scope.pop()
 
 
 def guarded_env(port: int, report: str | None = None, base: dict[str, str] | None = None) -> dict[str, str]:
