@@ -11,6 +11,6 @@ try {
   code = exitCode(e)
   console.error(`dryfork: ${(e as Error).message}`)
   if (code === 2) console.error('Run "dryfork --help" for usage.')
-  if (code === 4 && process.env.DEBUG) console.error((e as Error).stack)
+  if (process.env.DEBUG) console.error((e as Error).stack)
 }
 leave(code)

@@ -31,6 +31,10 @@ const proof: Proof = {
   forkedAt: 99,
   spec: 601,
   verdict: 'equal',
+  epochMode: 'yuma',
+  alphaPaid: 295,
+  paySumOff: { miners: 0, validators: 0 },
+  loadSeconds: 5,
   requests: 40,
   throttled: 0,
   seconds: 12.34,
@@ -58,7 +62,7 @@ describe('command line', () => {
       new OfflineRead(),
       new Error(),
     ].map(exitCode)
-    expect(codes).toEqual([2, 2, 3, 5, 6, 4])
+    expect(codes).toEqual([2, 2, 3, 5, 6, 1])
   })
 
   it('prints its version', async () => {
