@@ -5,7 +5,7 @@
   "block": 9780113,
   "blockHash": "0x4f4df71240a066906d6b50f13a68214a42c538db502ff4b0b9a494ace980ce3a",
   "spec": 601,
-  "head": 9785609,
+  "head": 9785822,
   "runs": [
     {
       "text": "unchanged",
@@ -72,16 +72,20 @@
       "result": "control 440 of 440; 1 slots lose, 4 gain; paid 264.697612 alpha after the change; not a call"
     },
     {
+      "text": "sending five blocks before the epoch",
+      "result": "later 9780113, then 360; later 9780113, then 720"
+    },
+    {
       "text": "local node",
       "result": "owner 5FHrQMjzzAhmL5zS9ys87ZrGCwG3vsVT9hXAUWZQ8SNdRqig; 9780113 accepted, 9780114 BadOrigin, 9780115 subtensorModule.TxRateLimitExceeded, 9780116 subtensorModule.TxRateLimitExceeded"
     }
   ],
   "wasmSha256": "8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
-  "builtAt": "2026-12-23T13:21:04.749Z",
-  "keys": 361975,
-  "knownEmpty": 280250,
-  "prefixes": 70,
+  "builtAt": "2026-12-23T14:03:14.312Z",
+  "keys": 358608,
+  "knownEmpty": 277471,
+  "prefixes": 71,
   "expected": 6103,
-  "bytes": 17128077,
-  "sha256": "fdba06b132df6160ddd1108609497be7e663702261e73bce3fb5a043c31d4cb3"
+  "bytes": 17120297,
+  "sha256": "35e92319274a73d70bb9989b3101dfdb0f774f990e8156513bb2cd3bb15e8b3f"
 }

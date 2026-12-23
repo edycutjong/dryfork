@@ -44,6 +44,7 @@
     "@polkadot/keyring": "14.0.3",
     "@types/node": "^22.19.0",
     "@types/ws": "8.18.1",
+    "ajv": "8.17.1",
     "esbuild": "0.28.2",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
@@ -53,6 +54,7 @@
     "core/src",
     "evidence/*.json",
     "python/src",
+    "schemas",
     "snapshots",
     "LICENSE",
     "NOTICE",

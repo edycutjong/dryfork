@@ -10,6 +10,7 @@ import {
   NothingToMeasure,
   offeredChanges,
   openEpoch,
+  openFork,
   openSnapshot,
   otherChanges,
   parseChange,
@@ -17,6 +18,7 @@ import {
   Snapshot,
   type SnapshotManifest,
   sealSnapshot,
+  sendableFrom,
   subnetName,
   Usage,
   whatIf,
@@ -36,12 +38,23 @@ export async function readSnapshot(
 
 const CONTROL = 'unchanged'
 const NODE = 'local node'
+const SENDING = 'sending five blocks before the epoch'
 /** Run the unchanged epoch or one change, and say in one line what came out. */
 export async function runOne(text: string, netuid: number, block: number, guard: Guard) {
   const shared = { netuid, block, guard }
   if (text === CONTROL) {
     const p = await proveEpoch(shared)
     return `${p.verdict}: ${p.equal} of ${p.entries} values, ${p.movedEqual} of ${p.moved} moved`
+  }
+  if (text === SENDING) {
+    // the owner may not act in the last blocks before an epoch, so here the answer is the epoch's own block
+    const f = await openFork({ block: block - 5, guard })
+    const said = await Promise.all(
+      ['--split miner=33,validator=rest', '--set activity_cutoff_factor=1000'].map((c) =>
+        sendableFrom(guard, f, netuid, parseChange(c), block - 5),
+      ),
+    )
+    return said.map((s) => `${s?.status} ${s?.fromBlock}, then ${s?.wait}`).join('; ')
   }
   if (text === NODE) {
     const node = await startNode({ guard, netuid, block: block - 1 })
@@ -98,7 +111,7 @@ export async function buildSnapshot({ netuid, folder, guard: node, onStep, ...o 
     CONTROL,
     ...(await offeredChanges(e)),
     ...(await otherChanges(e)),
-    ...(o.localNode ? [NODE] : []),
+    ...(o.localNode ? [SENDING, NODE] : []),
   ]) {
     const result = await runOne(text, netuid, block, guard)
     onStep(`${text}: ${result}`)

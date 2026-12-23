@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/edycutjong/dryfork/main/schemas/snapshot.schema.json",
+  "title": "manifest.json of a snapshot",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "netuid": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "subnetName": {
+      "type": "string"
+    },
+    "block": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "blockHash": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]*$"
+    },
+    "spec": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "head": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": ["text", "result"],
+        "additionalProperties": false
+      }
+    },
+    "wasmSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "builtAt": {
+      "type": "string"
+    },
+    "keys": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "knownEmpty": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prefixes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expected": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "netuid",
+    "subnetName",
+    "block",
+    "blockHash",
+    "spec",
+    "head",
+    "runs",
+    "wasmSha256",
+    "builtAt",
+    "keys",
+    "knownEmpty",
+    "prefixes",
+    "expected",
+    "bytes",
+    "sha256"
+  ],
+  "additionalProperties": false
+}

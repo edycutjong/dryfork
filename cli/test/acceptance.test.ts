@@ -1,0 +1,262 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import type { Cache, Report, Store, StoreData, Upstream } from '@dryfork/core'
+import {
+  applyChange,
+  Branches,
+  describeReport,
+  Guard,
+  lastEpoch,
+  loadNextBlock,
+  mechanismIndexes,
+  NodeUnavailable,
+  nextStep,
+  openEpoch,
+  openFork,
+  parseChange,
+  plainText,
+  runEpoch,
+  sendableFrom,
+  slotReports,
+  stored,
+  u16le,
+  whatIf,
+} from '@dryfork/core'
+import { hexToU8a } from '@polkadot/util'
+import { Ajv2020 } from 'ajv/dist/2020.js'
+import { describe, expect, it } from 'vitest'
+import { exitCode } from '../src/main.ts'
+import { readSnapshot } from '../src/snapshots.ts'
+
+const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
+const json = (path: string) => JSON.parse(readFileSync(at(path), 'utf8'))
+const { manifest, snapshot } = await readSnapshot(at('snapshots/114/'))
+const { netuid, block } = manifest
+const guard = () => new Guard({ upstream: snapshot })
+const ask = (text: string) =>
+  whatIf({ netuid, block, guard: guard(), change: parseChange(text), send: false })
+const ajv = new Ajv2020({ allErrors: true })
+const LONG = 120_000
+
+describe('published formats', () => {
+  const report = ajv.compile(json('schemas/report.schema.json'))
+  const proof = ajv.compile(json('schemas/proof.schema.json'))
+  const facts = ajv.compile(json('schemas/snapshot.schema.json'))
+
+  it(
+    'a report',
+    async () => {
+      const r = await ask('--set epoch_consensus=null')
+      expect(report(JSON.parse(JSON.stringify(r))), ajv.errorsText(report.errors)).toBe(true)
+      // it cannot be made without these three
+      for (const part of ['pot', 'edits', 'control']) expect(report({ ...r, [part]: undefined })).toBe(false)
+    },
+    LONG,
+  )
+
+  it('every report, proof row and snapshot in this repository', () => {
+    for (const r of json('evidence/upgrade-pairs.json'))
+      expect(report(r), ajv.errorsText(report.errors)).toBe(true)
+    for (const f of readdirSync(at('evidence')).filter((f) => f.startsWith('what-if-')))
+      for (const { report: r } of json(`evidence/${f}`).runs.filter((x: any) => x.report))
+        expect(report(r), `${f}: ${ajv.errorsText(report.errors)}`).toBe(true)
+    for (const line of readFileSync(at('evidence/proof.jsonl'), 'utf8').split('\n').filter(Boolean))
+      expect(proof(JSON.parse(line)), ajv.errorsText(proof.errors)).toBe(true)
+    for (const n of readdirSync(at('snapshots')))
+      expect(facts(json(`snapshots/${n}/manifest.json`)), ajv.errorsText(facts.errors)).toBe(true)
+  })
+})
+
+describe('a change is in place when the epoch runs', () => {
+  const run = async (text: string) => {
+    const e = await openEpoch({ netuid, block, guard: guard() })
+    const b = new Branches(e.f)
+    await applyChange(b, netuid, parseChange(text))
+    return { e, b, f: e.f }
+  }
+
+  it(
+    '--stake: the funding is on both sides and leaves the control equal to mainnet',
+    async () => {
+      const r = await ask('--stake 0=+100')
+      expect(r.control.misses).toEqual([])
+      expect(r.edits.filter((x) => x.branch === 'both').length).toBeGreaterThan(0)
+      expect(r.change.wrote.some((w) => /Alpha/.test(w.name))).toBe(true)
+    },
+    LONG,
+  )
+
+  it(
+    '--weights and --silence: the stored row is the new one on the changed side only',
+    async () => {
+      const rows = [{ validator: 0, mechanism: 0, weights: { 5: 1, 180: 3 } }]
+      for (const [text, len] of [
+        [`--weights ${JSON.stringify(rows)}`, 2],
+        ['--silence 0', 0],
+      ] as const) {
+        const { b, f } = await run(text)
+        const key = f.entry('Weights').key(u16le(netuid), u16le(0))
+        const read = async (layer: typeof b.changed) =>
+          (
+            f.registry.createType('Vec<(u16, u16)>', hexToU8a((await stored(layer, key)) ?? '0x00')) as any
+          ).toJSON()
+        const [was, is] = [await read(b.control), await read(b.changed)]
+        expect(was.length).toBeGreaterThan(0)
+        if (text.startsWith('--weights')) {
+          expect(is).toHaveLength(len)
+          expect(is.map(([uid]: number[]) => uid)).toEqual([5, 180])
+          expect(is[1][1]).toBe(65535)
+        } else {
+          const active = f.entry('LastUpdate').key(u16le(netuid))
+          expect(await stored(b.changed, active)).not.toBe(await stored(b.control, active))
+        }
+      }
+    },
+    LONG,
+  )
+
+  it(
+    'a slot’s stored values in the report are those of the two blocks',
+    async () => {
+      const { e, b, f } = await run('--set epoch_consensus=null')
+      const [one, two] = [await runEpoch(e, f, b.control), await runEpoch(e, f, b.changed)]
+      const slots = await slotReports(netuid, one, two)
+      const list = async (name: string, side: typeof one, type: string) =>
+        (
+          f.registry.createType(
+            `Vec<${type}>`,
+            hexToU8a((await stored(side.built.layer, f.entry(name).key(u16le(netuid))))!),
+          ) as any
+        ).toJSON()
+      for (const [name, field, type] of [
+        ['Dividends', 'dividends', 'u16'],
+        ['ValidatorTrust', 'validatorTrust', 'u16'],
+        ['ValidatorPermit', 'validatorPermit', 'bool'],
+      ] as const) {
+        const [before, after] = [await list(name, one, type), await list(name, two, type)]
+        for (const s of slots) expect(s.values[field]).toEqual({ before: before[s.uid], after: after[s.uid] })
+      }
+      const incentive = f.entry('Incentive').key(u16le(mechanismIndexes(netuid, 1)[0]!))
+      const paid: any = f.registry.createType(
+        'Vec<u16>',
+        hexToU8a((await stored(one.built.layer, incentive))!),
+      )
+      for (const s of slots) expect(s.mech[0]!.values.incentive!.before).toBe(paid[s.uid].toNumber())
+    },
+    LONG,
+  )
+})
+
+describe('when the owner may send it', () => {
+  it(
+    'inside the freeze window the answer is the epoch’s own block, tried out on the runtime',
+    async () => {
+      const head = block - 5
+      const f = await openFork({ block: head, guard: guard() })
+      const send = (text: string) => sendableFrom(guard(), f, netuid, parseChange(text), head)
+      const split = await send('--split miner=33,validator=rest')
+      expect(split).toMatchObject({ status: 'later', head, fromBlock: block })
+      const setting = await send('--set activity_cutoff_factor=1000')
+      expect(setting).toMatchObject({ status: 'later', head, fromBlock: block })
+      // the two settings have waits of their own
+      expect(setting!.wait).not.toBe(split!.wait)
+    },
+    LONG,
+  )
+})
+
+describe('things that go wrong', () => {
+  it(
+    'a setting that acts elsewhere is exit 8, and what the chain refuses is exit 9 with its reason',
+    async () => {
+      const e = await ask('--set alpha_values=45875,58982').catch((x) => x)
+      expect(exitCode(e)).toBe(9)
+      expect(e.message).toContain('LiquidAlphaDisabled')
+      let elsewhere: unknown
+      try {
+        parseChange('--set tempo=100')
+      } catch (x) {
+        elsewhere = x
+      }
+      expect(exitCode(elsewhere)).toBe(8)
+    },
+    LONG,
+  )
+
+  it(
+    'a node lost while loading: what was read is kept, and the next try asks only for the rest',
+    async () => {
+      const kept = new Map<string, StoreData>()
+      const cache: Cache = {
+        load: async (s: Store) => {
+          const d = kept.get(s.hash)
+          if (d) s.fromData(structuredClone(d))
+          return d !== undefined
+        },
+        save: async (s: Store) => void kept.set(s.hash, structuredClone(s.toData())),
+      }
+      const node = (answers: number) => {
+        const up: Upstream & { asked: number } = {
+          asked: 0,
+          send: (m, p) => {
+            if (++up.asked > answers) throw new NodeUnavailable('gone')
+            return snapshot.send(m, p)
+          },
+        }
+        return up
+      }
+      const whole = node(Number.POSITIVE_INFINITY)
+      await openEpoch({ netuid, block, guard: new Guard({ upstream: whole }) })
+      const first = openEpoch({ netuid, block, guard: new Guard({ upstream: node(90) }), cache })
+      await expect(first).rejects.toMatchObject({ name: 'NodeUnavailable' })
+      const again = node(Number.POSITIVE_INFINITY)
+      const e = await openEpoch({ netuid, block, guard: new Guard({ upstream: again }), cache })
+      expect(again.asked).toBeLessThan(whole.asked - 60)
+      expect((await loadNextBlock(e.f)).due).toContain(netuid)
+    },
+    LONG,
+  )
+
+  it('a subnet that does not exist, and a state the node threw away, are exit 2 and say what there is', async () => {
+    const node = (send: Upstream['send']) => new Guard({ upstream: { send } })
+    const g = node(async (m, p) => {
+      if (m === 'chain_getFinalizedHead') return '0xfe'
+      if (m === 'chain_getHeader') return { number: '0x64' }
+      if (m === 'state_getKeysPaged') return ['0100', '0700'].map((x) => (p as string[])[0] + x)
+      expect((p as unknown[])[1]).toBe('0xfe') // read at the finalized block, not at the newest one
+      return [{ changes: (p as string[][])[0]!.map((k) => [k, null]) }]
+    })
+    const e = await lastEpoch(g, 999).catch((x) => x)
+    expect(e.message).toContain('no subnet 999')
+    expect(e.message).toContain('from 1 to 7')
+    expect(exitCode(e)).toBe(2)
+    const old = await node(async () => {
+      throw new Error('4003: Client error: Api called for an unknown Block: State already discarded for 0x12')
+    })
+      .send('state_getStorage', [])
+      .catch((x) => x)
+    expect(exitCode(old)).toBe(2)
+    expect(old.message).toContain('archive node')
+  })
+})
+
+describe('what a report says', () => {
+  const [first] = json('evidence/upgrade-pairs.json') as Report[]
+
+  it('a release that changes only the pots is not "no change"', () => {
+    expect(nextStep(first!)).toContain('No change')
+    const { fill } = first!
+    const moved = { ...fill!.changed, miner: fill!.changed.miner * 1.1 }
+    const text = nextStep({ ...first!, fill: { control: fill!.control, changed: moved } })
+    expect(text).not.toContain('No change')
+    expect(text.toLowerCase()).toContain('pot')
+  })
+
+  it('a name written by the subnet’s owner stays inert text in a terminal and in a CI log', () => {
+    const name = plainText('\u001b[2J\u001b]0;x\u0007<img src=x>\n::set-output name=a::b\u202e\r')
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: none may be left
+    expect(name).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u202e]|::/)
+    const lines = describeReport({ ...first!, subnetName: name }).split('\n')
+    expect(lines.some((l) => l.trimStart().startsWith('::'))).toBe(false)
+  })
+})

@@ -16,7 +16,7 @@ var __export = (target, all) => {
 
 // core/src/guard.ts
 import { WsProvider } from "@polkadot/rpc-provider";
-var ARCHIVE, READ_METHODS, RefusedUpstream, OfflineRead, NodeUnavailable, THROTTLED, LOST, sleep, MAX_IN_FLIGHT, CALM, MAX_CALM, Guard;
+var ARCHIVE, READ_METHODS, NoBlock, RefusedUpstream, OfflineRead, NodeUnavailable, THROTTLED, GONE, LOST, sleep, MAX_IN_FLIGHT, CALM, MAX_CALM, Guard;
 var init_guard = __esm({
   "core/src/guard.ts"() {
     "use strict";
@@ -34,6 +34,9 @@ var init_guard = __esm({
       "system_properties",
       "system_chain"
     ]);
+    NoBlock = class extends Error {
+      name = "NoBlock";
+    };
     RefusedUpstream = class extends Error {
       name = "RefusedUpstream";
     };
@@ -50,6 +53,7 @@ var init_guard = __esm({
       name = "NodeUnavailable";
     };
     THROTTLED = /work limit|rate limit|too many requests|\b429\b/i;
+    GONE = /state already discarded|unknown ?block|header was not found/i;
     LOST = /disconnected|timeout|no response|not connected|websocket/i;
     sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     MAX_IN_FLIGHT = 3;
@@ -115,6 +119,10 @@ var init_guard = __esm({
               throw name ? new OfflineRead(e.message.replace(e.key, `${name} (${e.key})`), e.key) : e;
             }
             const text2 = String(e?.message ?? e);
+            if (GONE.test(text2))
+              throw new NoBlock(
+                `${this.endpoint} does not hold the state of that block (${text2.slice(0, 120)}). Past blocks need an archive node; the default, ${ARCHIVE}, is one`
+              );
             const busy = THROTTLED.test(text2);
             if (e instanceof NodeUnavailable || !busy && !LOST.test(text2)) throw e;
             if (busy) this.#slowDown(Number(/"retry_after_ms":\s*(\d+)/.exec(text2)?.[1] ?? 0));
@@ -674,7 +682,7 @@ async function buildBlock(f, parent, { like, transactions = [] } = {}) {
   const diff = new Map(Object.entries(await work.storageDiff()));
   return { number, layer: parent.layer.fork(diff), diff, outcomes };
 }
-var NoBlock, StoreProvider, blockOn, stored2, effective, placeholderHash, AURA_LOG, applied;
+var StoreProvider, blockOn, stored2, effective, placeholderHash, AURA_LOG, applied;
 var init_engine = __esm({
   "core/src/engine.ts"() {
     "use strict";
@@ -682,9 +690,6 @@ var init_engine = __esm({
     init_keys();
     init_layer();
     init_store();
-    NoBlock = class extends Error {
-      name = "NoBlock";
-    };
     StoreProvider = class {
       hasSubscriptions = false;
       isReady = Promise.resolve();
@@ -1506,8 +1511,8 @@ var key, plainText;
 var init_epochs = __esm({
   "core/src/epochs.ts"() {
     "use strict";
-    init_engine();
     init_errors();
+    init_guard();
     init_keys();
     key = (name, netuid) => u8aToHex4(mapPrefix("SubtensorModule", name)) + (netuid === void 0 ? "" : u8aToHex4(u16le(netuid)).slice(2));
     plainText = (text2, max = 60) => {
@@ -2281,11 +2286,23 @@ async function openEpoch({ netuid, block, guard, cache }, onStep) {
   const f = await openFork({ block: block - 1, guard, ...cache && { cache } });
   const absent = checkNames(f, READ_NAMES);
   onStep?.(`forked mainnet at block ${block - 1}, runtime ${f.spec}`);
-  const real = await mainnetBlock(guard, block);
-  const { due } = await loadNextBlock(f);
+  const { real, due } = await keeping(f, cache, onStep, async () => ({
+    real: await mainnetBlock(guard, block),
+    due: (await loadNextBlock(f)).due
+  }));
   if (!due.includes(netuid)) throw new NoEpoch(`subnet ${netuid} had no epoch in block ${block}`);
   onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`);
   return { f, real, netuid, absent };
+}
+async function keeping(f, cache, onStep, work) {
+  try {
+    return await work();
+  } catch (e) {
+    await cache?.save(f.store).catch(() => {
+    });
+    if (cache) onStep?.(`stopped; ${f.store.kv.size} values are kept for the next try`);
+    throw e;
+  }
 }
 async function checkControl(e, start, built, onStep, { replay = true } = {}) {
   const { f, real, netuid } = e;
@@ -2329,9 +2346,11 @@ async function proveEpoch(o) {
   const e = await openEpoch({ netuid, block, guard, cache }, onStep);
   const { f } = e;
   const loadSeconds = (Date.now() - started) / 1e3;
-  const built = await buildBlock(f, { number: f.block, hash: f.hash, layer: f.layer }, { like: e.real });
-  onStep?.(`built block ${block}: ${built.diff.size} values written`);
-  const control2 = await checkControl(e, f.layer, built, onStep);
+  const { built, control: control2 } = await keeping(f, cache, onStep, async () => {
+    const built2 = await buildBlock(f, { number: f.block, hash: f.hash, layer: f.layer }, { like: e.real });
+    onStep?.(`built block ${block}: ${built2.diff.size} values written`);
+    return { built: built2, control: await checkControl(e, f.layer, built2, onStep) };
+  });
   const pay = await readPay(f, netuid, f.layer, built.layer);
   const paySumOff = await sumsOff(f, netuid, f.layer, built.layer, pay);
   await cache?.save(f.store).catch((err) => onStep?.(`could not keep the state for next time: ${err.message}`));
@@ -4323,6 +4342,15 @@ async function runOne(text2, netuid, block, guard) {
     const p = await proveEpoch(shared2);
     return `${p.verdict}: ${p.equal} of ${p.entries} values, ${p.movedEqual} of ${p.moved} moved`;
   }
+  if (text2 === SENDING) {
+    const f = await openFork({ block: block - 5, guard });
+    const said = await Promise.all(
+      ["--split miner=33,validator=rest", "--set activity_cutoff_factor=1000"].map(
+        (c) => sendableFrom(guard, f, netuid, parseChange(c), block - 5)
+      )
+    );
+    return said.map((s) => `${s?.status} ${s?.fromBlock}, then ${s?.wait}`).join("; ");
+  }
   if (text2 === NODE) {
     const node = await startNode({ guard, netuid, block: block - 1 });
     try {
@@ -4362,7 +4390,7 @@ async function buildSnapshot({ netuid, folder: folder2, guard: node, onStep, ...
     CONTROL,
     ...await offeredChanges(e),
     ...await otherChanges(e),
-    ...o.localNode ? [NODE] : []
+    ...o.localNode ? [SENDING, NODE] : []
   ]) {
     const result = await runOne(text2, netuid, block, guard);
     onStep(`${text2}: ${result}`);
@@ -4410,7 +4438,7 @@ async function pullSnapshot(from, folder2) {
 `);
   return manifest;
 }
-var CONTROL, NODE, describeSnapshot;
+var CONTROL, NODE, SENDING, describeSnapshot;
 var init_snapshots = __esm({
   "cli/src/snapshots.ts"() {
     "use strict";
@@ -4420,6 +4448,7 @@ var init_snapshots = __esm({
     init_run();
     CONTROL = "unchanged";
     NODE = "local node";
+    SENDING = "sending five blocks before the epoch";
     describeSnapshot = (m) => `subnet ${m.netuid}, epoch of block ${m.block}, runtime ${m.spec}: ${m.keys} values (${m.knownEmpty} known to be empty), ${(m.bytes / 1e6).toFixed(1)} MB, made ${m.builtAt.slice(0, 10)}`;
   }
 });

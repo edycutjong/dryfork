@@ -1,7 +1,7 @@
 import { u8aToHex } from '@polkadot/util'
-import { NoBlock } from './engine.ts'
 import { Usage } from './errors.ts'
 import type { Guard } from './guard.ts'
+import { NoBlock } from './guard.ts'
 import { mapPrefix, toNumber, u16le } from './keys.ts'
 import type { Hex } from './store.ts'
 

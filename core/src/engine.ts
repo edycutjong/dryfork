@@ -1,6 +1,6 @@
 import { Api, Block, Blockchain } from '@acala-network/chopsticks-core'
 import { stringToU8a, u8aConcat, u8aToHex } from '@polkadot/util'
-import { Guard } from './guard.ts'
+import { Guard, NoBlock } from './guard.ts'
 import type { Entries, Entry } from './keys.ts'
 import { RUNTIME_CODE, readEntries, toNumber, u64le } from './keys.ts'
 import { Layer } from './layer.ts'
@@ -11,11 +11,6 @@ import { MAP_LENGTH, Store } from './store.ts'
 export interface Cache {
   load(store: Store): Promise<boolean>
   save(store: Store): Promise<void>
-}
-
-/** The chain has not produced this block yet. */
-export class NoBlock extends Error {
-  override name = 'NoBlock'
 }
 
 export interface MainnetBlock {

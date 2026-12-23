@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/edycutjong/dryfork/main/schemas/proof.schema.json",
+  "title": "One line of evidence/proof.jsonl: a past epoch, or a real owner's change, run on a fork and compared with mainnet",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "row": {
+      "type": "string"
+    },
+    "set": {
+      "enum": ["C", "R", "H", "J"]
+    },
+    "netuid": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "block": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "blockHash": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]*$"
+    },
+    "spec": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "epochMode": {
+      "enum": ["yuma", "null"]
+    },
+    "verdict": {
+      "enum": [
+        "equal",
+        "equal with the block's transactions",
+        "different",
+        "made no difference",
+        "could not run"
+      ]
+    },
+    "why": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "equal": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "moved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "movedEqual": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "misses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "transactions": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "inBlock": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applied": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notApplied": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "differWithout": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["inBlock", "applied", "notApplied", "differWithout"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outsideResultSet": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "namesNotInRuntime": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "alphaPaid": {
+      "type": "number"
+    },
+    "paySumOff": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "miners": {
+              "type": "number"
+            },
+            "validators": {
+              "type": "number"
+            }
+          },
+          "required": ["miners", "validators"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "realChange": {
+      "type": "object",
+      "properties": {
+        "setting": {
+          "type": "string"
+        },
+        "call": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "putBack": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "leftAlone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hiddenAside": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changedEntries": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["setting", "call", "text", "putBack", "leftAlone", "hiddenAside", "changedEntries"],
+      "additionalProperties": false
+    },
+    "slotsMoved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "loadSeconds": {
+      "type": "number"
+    },
+    "seconds": {
+      "type": "number"
+    },
+    "requests": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "throttled": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "startedAt": {
+      "type": "string"
+    },
+    "dryfork": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "row",
+    "set",
+    "netuid",
+    "block",
+    "verdict",
+    "seconds",
+    "requests",
+    "throttled",
+    "startedAt",
+    "dryfork"
+  ],
+  "additionalProperties": false
+}

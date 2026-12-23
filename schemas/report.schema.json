@@ -1,0 +1,614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/edycutjong/dryfork/main/schemas/report.schema.json",
+  "title": "What one change, or one release, does to a subnet's last epoch. Amounts are in alpha.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "enum": ["change", "upgrade"]
+    },
+    "notForecast": {
+      "type": "string"
+    },
+    "netuid": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "subnetName": {
+      "type": "string",
+      "description": "written by the subnet's owner: untrusted text"
+    },
+    "epochBlock": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "blockHash": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]*$"
+    },
+    "mode": {
+      "const": "rewind"
+    },
+    "epochMode": {
+      "type": "object",
+      "properties": {
+        "control": {
+          "enum": ["yuma", "null"]
+        },
+        "changed": {
+          "enum": ["yuma", "null"]
+        }
+      },
+      "required": ["control", "changed"],
+      "additionalProperties": false
+    },
+    "runtime": {
+      "$ref": "#/$defs/runtime"
+    },
+    "upgradedTo": {
+      "$ref": "#/$defs/runtime"
+    },
+    "pot": {
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "of": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dividedAgain": {
+          "type": "boolean"
+        },
+        "control": {
+          "$ref": "#/$defs/pots"
+        },
+        "changed": {
+          "$ref": "#/$defs/pots"
+        },
+        "split": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/was"
+          }
+        }
+      },
+      "required": ["blocks", "of", "dividedAgain", "control", "changed"],
+      "additionalProperties": false
+    },
+    "fill": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "control": {
+              "$ref": "#/$defs/pots"
+            },
+            "changed": {
+              "$ref": "#/$defs/pots"
+            }
+          },
+          "required": ["control", "changed"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": ["setting", "split", "silence", "stake", "weights", "runtime"]
+        },
+        "text": {
+          "type": "string"
+        },
+        "moves": {
+          "enum": ["miners and validators", "validators only"]
+        },
+        "sender": {
+          "enum": ["owner", "root", null]
+        },
+        "wrote": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edit"
+          }
+        },
+        "realCase": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "enum": ["C", "C20", "none"]
+            },
+            "text": {
+              "type": "string"
+            },
+            "cases": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "equal": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["source", "text", "cases", "equal"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "text", "moves", "sender", "wrote", "realCase"],
+      "additionalProperties": false
+    },
+    "send": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": ["now", "later", "refused", "unconfirmed"]
+            },
+            "head": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fromBlock": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "wait": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": ["status", "head", "fromBlock", "wait", "text"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "edits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edit"
+      }
+    },
+    "control": {
+      "type": "object",
+      "properties": {
+        "checked": {
+          "const": true
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "equal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "movedEqual": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transactions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "inBlock": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "applied": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notApplied": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "differWithout": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": ["inBlock", "applied", "notApplied", "differWithout"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "misses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^0x[0-9a-f]*$"
+              }
+            },
+            "required": ["name", "key"],
+            "additionalProperties": false
+          }
+        },
+        "outsideResultSet": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "checked",
+        "entries",
+        "equal",
+        "moved",
+        "movedEqual",
+        "transactions",
+        "misses",
+        "outsideResultSet"
+      ],
+      "additionalProperties": false
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hotkey": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]*$"
+          },
+          "role": {
+            "type": "array",
+            "items": {
+              "enum": ["owner", "validator", "miner"]
+            }
+          },
+          "before": {
+            "type": "number"
+          },
+          "after": {
+            "type": "number"
+          },
+          "pct": {
+            "type": ["number", "null"],
+            "description": "null: paid nothing before"
+          },
+          "moved": {
+            "type": "boolean"
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/was"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parts": {
+            "type": "object",
+            "properties": {
+              "miner": {
+                "$ref": "#/$defs/was"
+              },
+              "own": {
+                "$ref": "#/$defs/was"
+              },
+              "root": {
+                "$ref": "#/$defs/was"
+              },
+              "take": {
+                "$ref": "#/$defs/was"
+              }
+            },
+            "required": ["miner", "own", "root", "take"],
+            "additionalProperties": false
+          },
+          "values": {
+            "$ref": "#/$defs/values"
+          },
+          "mech": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "before": {
+                  "type": "number"
+                },
+                "after": {
+                  "type": "number"
+                },
+                "values": {
+                  "$ref": "#/$defs/values"
+                }
+              },
+              "required": ["id", "before", "after", "values"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "uid",
+          "hotkey",
+          "role",
+          "before",
+          "after",
+          "pct",
+          "moved",
+          "withheld",
+          "parts",
+          "values",
+          "mech"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "slotCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totals": {
+      "type": "object",
+      "properties": {
+        "miners": {
+          "$ref": "#/$defs/was"
+        },
+        "withheld": {
+          "$ref": "#/$defs/was"
+        },
+        "validatorsOwn": {
+          "$ref": "#/$defs/was"
+        },
+        "root": {
+          "$ref": "#/$defs/was"
+        },
+        "take": {
+          "$ref": "#/$defs/was"
+        },
+        "outside": {
+          "$ref": "#/$defs/was"
+        },
+        "validators": {
+          "$ref": "#/$defs/was"
+        },
+        "owner": {
+          "$ref": "#/$defs/was"
+        },
+        "neverPaidPercent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "miners",
+        "withheld",
+        "validatorsOwn",
+        "root",
+        "take",
+        "outside",
+        "validators",
+        "owner",
+        "neverPaidPercent"
+      ],
+      "additionalProperties": false
+    },
+    "next": {
+      "type": "string"
+    },
+    "timing": {
+      "type": "object",
+      "properties": {
+        "seconds": {
+          "type": "number"
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "throttled": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["seconds", "requests", "throttled"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "notForecast",
+    "netuid",
+    "subnetName",
+    "epochBlock",
+    "blockHash",
+    "mode",
+    "epochMode",
+    "runtime",
+    "pot",
+    "fill",
+    "change",
+    "send",
+    "edits",
+    "control",
+    "slots",
+    "slotCount",
+    "totals",
+    "next",
+    "timing"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "pots": {
+      "type": "object",
+      "properties": {
+        "miner": {
+          "type": "number"
+        },
+        "validator": {
+          "type": "number"
+        },
+        "root": {
+          "type": "number"
+        },
+        "owner": {
+          "type": "number"
+        },
+        "gamma": {
+          "type": "number"
+        }
+      },
+      "required": ["miner", "validator", "root", "owner", "gamma"],
+      "additionalProperties": false
+    },
+    "was": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        }
+      },
+      "required": ["before", "after"],
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": ["number", "boolean", "null"]
+          },
+          "after": {
+            "type": ["number", "boolean", "null"]
+          }
+        },
+        "required": ["before", "after"],
+        "additionalProperties": false
+      }
+    },
+    "edit": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]*$"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "branch": {
+          "enum": ["both", "changed", "one call"]
+        }
+      },
+      "required": ["label", "name", "key", "before", "after", "branch"],
+      "additionalProperties": false
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "spec": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": {
+          "enum": ["chain", "release", "file"]
+        },
+        "migrations": {
+          "enum": ["run", "none", "skipped", "still running"]
+        }
+      },
+      "required": ["spec", "sha256", "source", "migrations"],
+      "additionalProperties": false
+    }
+  }
+}

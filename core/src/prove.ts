@@ -27,11 +27,29 @@ export async function openEpoch(
   const f = await openFork({ block: block - 1, guard, ...(cache && { cache }) })
   const absent = checkNames(f, READ_NAMES)
   onStep?.(`forked mainnet at block ${block - 1}, runtime ${f.spec}`)
-  const real = await mainnetBlock(guard, block)
-  const { due } = await loadNextBlock(f)
+  const { real, due } = await keeping(f, cache, onStep, async () => ({
+    real: await mainnetBlock(guard, block),
+    due: (await loadNextBlock(f)).due,
+  }))
   if (!due.includes(netuid)) throw new NoEpoch(`subnet ${netuid} had no epoch in block ${block}`)
   onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`)
   return { f, real, netuid, absent }
+}
+
+/** If the work breaks off, for example because the node went away, what was read so far is kept: the next try goes on from there. */
+export async function keeping<T>(
+  f: Fork,
+  cache: Cache | undefined,
+  onStep: Steps | undefined,
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work()
+  } catch (e) {
+    await cache?.save(f.store).catch(() => {})
+    if (cache) onStep?.(`stopped; ${f.store.kv.size} values are kept for the next try`)
+    throw e
+  }
 }
 
 export interface Checked extends ControlCheck {
@@ -128,9 +146,11 @@ export async function proveEpoch(o: ProveOptions): Promise<Proof> {
   const e = await openEpoch({ netuid, block, guard, cache }, onStep)
   const { f } = e
   const loadSeconds = (Date.now() - started) / 1000
-  const built = await buildBlock(f, { number: f.block, hash: f.hash, layer: f.layer }, { like: e.real })
-  onStep?.(`built block ${block}: ${built.diff.size} values written`)
-  const control = await checkControl(e, f.layer, built, onStep)
+  const { built, control } = await keeping(f, cache, onStep, async () => {
+    const built = await buildBlock(f, { number: f.block, hash: f.hash, layer: f.layer }, { like: e.real })
+    onStep?.(`built block ${block}: ${built.diff.size} values written`)
+    return { built, control: await checkControl(e, f.layer, built, onStep) }
+  })
   const pay = await readPay(f, netuid, f.layer, built.layer)
   const paySumOff = await sumsOff(f, netuid, f.layer, built.layer, pay)
   await cache

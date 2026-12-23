@@ -23,6 +23,10 @@ export interface Upstream {
   disconnect?(): Promise<void>
 }
 
+/** The chain has not produced this block, or the node no longer holds its state. Exit code 2. */
+export class NoBlock extends Error {
+  override name = 'NoBlock'
+}
 /** A request that would write to the real chain, or that nobody allowed. Exit code 5. */
 export class RefusedUpstream extends Error {
   override name = 'RefusedUpstream'
@@ -43,6 +47,7 @@ export class NodeUnavailable extends Error {
 }
 
 const THROTTLED = /work limit|rate limit|too many requests|\b429\b/i
+const GONE = /state already discarded|unknown ?block|header was not found/i
 const LOST = /disconnected|timeout|no response|not connected|websocket/i
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const MAX_IN_FLIGHT = 3
@@ -132,6 +137,10 @@ export class Guard {
           throw name ? new OfflineRead(e.message.replace(e.key!, `${name} (${e.key})`), e.key) : e
         }
         const text = String((e as Error)?.message ?? e)
+        if (GONE.test(text))
+          throw new NoBlock(
+            `${this.endpoint} does not hold the state of that block (${text.slice(0, 120)}). Past blocks need an archive node; the default, ${ARCHIVE}, is one`,
+          )
         const busy = THROTTLED.test(text)
         if (e instanceof NodeUnavailable || (!busy && !LOST.test(text))) throw e
         if (busy) this.#slowDown(Number(/"retry_after_ms":\s*(\d+)/.exec(text)?.[1] ?? 0))
