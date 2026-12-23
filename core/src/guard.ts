@@ -21,6 +21,8 @@ export const READ_METHODS: ReadonlySet<string> = new Set([
 export interface Upstream {
   send(method: string, params: unknown[]): Promise<any>
   disconnect?(): Promise<void>
+  /** true: it may leave keys it does not hold out of an answer; they stay unknown */
+  partial?: boolean | undefined
 }
 
 /** The chain has not produced this block, or the node no longer holds its state. Exit code 2. */
@@ -99,6 +101,11 @@ export class Guard {
     this.endpoint = o.endpoint ?? ARCHIVE
     this.offline = o.offline ?? false
     this.#upstream = o.upstream
+  }
+
+  /** the upstream holds a part of the state and says so by leaving keys out */
+  get partial(): boolean {
+    return this.#upstream?.partial === true
   }
 
   async send(method: string, params: unknown[]): Promise<any> {

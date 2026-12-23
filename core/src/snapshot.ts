@@ -82,6 +82,8 @@ export class Snapshot implements Upstream {
   #node: Upstream | undefined
   /** ask the node first where the chain's newest block is */
   #live: boolean
+  /** a trimmed file, used with no node: keys it lacks are left out of an answer for many keys */
+  partial = false
 
   constructor({ node, live = false }: { node?: Upstream; live?: boolean } = {}) {
     this.#node = node
@@ -94,6 +96,22 @@ export class Snapshot implements Upstream {
     for (const [k, v] of this.states) s.states.set(k, v)
     for (const [k, v] of this.answers) s.answers.set(k, v)
     return s
+  }
+
+  /**
+   * Forget what nobody read, to make a smaller file. A span says "what I do not list in here is empty", so inside one
+   * every stored value has to stay, and only the empty ones may go. Outside a span a forgotten key is unknown again, so
+   * it is read from the node or refused offline: never answered as empty.
+   */
+  prune(hash: Hex, read: ReadonlySet<Hex>): void {
+    const s = this.states.get(hash)
+    if (!s) return
+    for (const [key, value] of s.kv) {
+      if (read.has(key) || key === RUNTIME_CODE) continue
+      const inSpan = s.spans.some(([from, to]) => from < key && key <= to)
+      if (!inSpan || value === null) s.kv.delete(key)
+    }
+    s.sorted = undefined
   }
 
   async send(method: string, p: any[]): Promise<any> {
@@ -144,7 +162,8 @@ export class Snapshot implements Upstream {
     }
     const keys: Hex[] = method === 'state_getStorage' ? [p[0]] : p[0]
     const lacking = keys.filter((k) => this.#value(s, k) === undefined)
-    if (lacking.length) {
+    const leave = this.partial && !this.#node && method === 'state_queryStorageAt'
+    if (lacking.length && !leave) {
       const r = await this.#ask('state_queryStorageAt', [lacking, hash], `the key ${lacking[0]}`, lacking[0])
       const got = new Map<Hex, Hex | null>(r[0]?.changes ?? [])
       for (const k of lacking) {

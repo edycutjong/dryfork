@@ -97,7 +97,11 @@ export class Store {
       jobs.push(
         this.guard.send('state_queryStorageAt', [part, this.hash]).then((r) => {
           const got = new Map<Hex, Hex | null>(r[0]?.changes ?? [])
-          for (const k of part) this.kv.set(k, answered(got, k))
+          for (const k of part) {
+            // a trimmed snapshot may not hold a key we load ahead: it stays unknown, and get() refuses it
+            if (this.guard.partial && !got.has(k)) continue
+            this.kv.set(k, answered(got, k))
+          }
         }),
       )
     }
@@ -138,6 +142,9 @@ export class Store {
         if (!(e instanceof OfflineRead)) throw e
       })
       await this.loadKeys([key])
+      // unknown is never empty
+      if (this.kv.get(key) === undefined)
+        throw new OfflineRead(`the snapshot does not hold the key ${key}, and the network is off`, key)
     } catch (e) {
       this.failures.push(e as Error)
       throw e
