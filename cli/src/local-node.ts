@@ -137,7 +137,11 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
   }
   const newBlock = async () => {
     await ready
+    const [height, failed] = [chain.head.number, f.store.failures.length]
     const b = await chain.newBlock()
+    // the engine logs a block it could not build and goes on with the old one; whoever asked should hear why
+    if (chain.head.number === height)
+      throw f.store.failures[failed] ?? new Error('the runtime could not build this block')
     now.apply(Object.entries(await b.storageDiff()) as [Hex, Hex | null][])
     loadAhead()
     return b

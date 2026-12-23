@@ -3932,7 +3932,10 @@ async function startNode(o) {
   };
   const newBlock = async () => {
     await ready;
+    const [height, failed] = [chain.head.number, f.store.failures.length];
     const b = await chain.newBlock();
+    if (chain.head.number === height)
+      throw f.store.failures[failed] ?? new Error("the runtime could not build this block");
     now.apply(Object.entries(await b.storageDiff()));
     loadAhead();
     return b;

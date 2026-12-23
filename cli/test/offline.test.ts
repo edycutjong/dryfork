@@ -115,6 +115,26 @@ describe('the local node', () => {
     expect(node.edits[0]!.label).toBe('own genesis hash')
   })
 
+  it('runs a call as the owner without a key, and gives the chain’s own answer to anybody else', async () => {
+    const call = { call: 'adminUtils.sudoSetBondsPenalty', args: [netuid, 1] }
+    expect(await control(node, 'dryfork_as', { from: 'owner', ...call })).toMatchObject({ error: null })
+    const { publicKey } = await devKey('Bob')
+    const r = await control<any>(node, 'dryfork_as', { from: address(publicKey), ...call })
+    expect(r.error).toBe('BadOrigin')
+    const key = node.f.entry('BondsPenalty').key(new Uint8Array([netuid, 0]))
+    expect(await node.f.chain.head.get(key as `0x${string}`)).toBe('0x0100')
+    expect(await stored(node.f.layer, key)).toBe('0x0100')
+  }, 120_000)
+
+  it('lets the test wallet act for the owner by the chain’s own proxy entry', async () => {
+    const r = await control<any>(node, 'dryfork_delegate', { role: 'owner' })
+    expect(r.edits).toHaveLength(1)
+    const alice = u8aToHex((await devKey('Alice')).publicKey).slice(2)
+    expect(r.edits[0].after).toContain(alice)
+    expect((await control<any>(node, 'dryfork_delegate', { role: 'owner' })).edits).toHaveLength(0)
+  })
+
+  // the last one: signatures are random, so block hashes after it are too, and a block may then read what nobody recorded
   it('takes a transaction signed for this fork, and refuses one signed for mainnet', async () => {
     const { registry, chain } = node.f
     const pair = await devKey('Alice')
@@ -136,22 +156,18 @@ describe('the local node', () => {
     expect((await send(node.genesis)).result).toMatch(/^0x/)
   }, 120_000)
 
-  it('runs a call as the owner without a key, and gives the chain’s own answer to anybody else', async () => {
-    const call = { call: 'adminUtils.sudoSetBondsPenalty', args: [netuid, 1] }
-    expect(await control(node, 'dryfork_as', { from: 'owner', ...call })).toMatchObject({ error: null })
-    const { publicKey } = await devKey('Bob')
-    const r = await control<any>(node, 'dryfork_as', { from: address(publicKey), ...call })
-    expect(r.error).toBe('BadOrigin')
-    const key = node.f.entry('BondsPenalty').key(new Uint8Array([netuid, 0]))
-    expect(await node.f.chain.head.get(key as `0x${string}`)).toBe('0x0100')
-    expect(await stored(node.f.layer, key)).toBe('0x0100')
+  it('names what a block lacked, instead of blaming the transaction', async () => {
+    const call = { from: 'owner', call: 'adminUtils.sudoSetBondsPenalty', args: [netuid, 2] }
+    const answers: string[] = []
+    // the snapshot holds what the first few blocks read
+    for (let i = 0; i < 6 && !answers.at(-1)?.startsWith('lacks'); i++)
+      answers.push(
+        await control<any>(node, 'dryfork_as', call).then(
+          (r) => r.error ?? 'fine',
+          (e) => `lacks: ${e.message}`,
+        ),
+      )
+    expect(answers.at(-1)).toContain('the snapshot does not hold the key')
+    expect(answers.join()).not.toContain('did not take')
   }, 120_000)
-
-  it('lets the test wallet act for the owner by the chain’s own proxy entry', async () => {
-    const r = await control<any>(node, 'dryfork_delegate', { role: 'owner' })
-    expect(r.edits).toHaveLength(1)
-    const alice = u8aToHex((await devKey('Alice')).publicKey).slice(2)
-    expect(r.edits[0].after).toContain(alice)
-    expect((await control<any>(node, 'dryfork_delegate', { role: 'owner' })).edits).toHaveLength(0)
-  })
 })
