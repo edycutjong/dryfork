@@ -1,0 +1,61 @@
+{
+ "bittensor": "11.3.16",
+ "date": "2026-12-23T13:28:34.024Z",
+ "results": [
+  {
+   "name": "btcli sends test TAO",
+   "ok": true,
+   "detail": "{\n  \"success\": true,\n  \"message\": \"Success\",\n  \"block_hash\": \"0xe63ad1cf6037c1676613e2a4025a44488b87ee8cd03cc40d410fe8e5fff0723f\",\n  \"extrinsic_id\": \"9785662-0001\",\n  \"fee_tao\": 0.000101875\n}"
+  },
+  {
+   "name": "btcli: the guard reported in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "btcli: its signature is valid for the fork and not for mainnet",
+   "ok": true,
+   "detail": "fork true, mainnet false"
+  },
+  {
+   "name": "btcli: a stranger cannot change a setting",
+   "ok": true,
+   "detail": "sign with the key or origin that owns the target object, then retry\",\n    \"description\": \"The call was dispatched with the wrong origin: the signing key (or the unsigned/root origin used) is not allowed to make this call.\",\n    \"docs_url\": \"https://www.bittensor.com/docs/errors/not-authorized\"\n  }\n}"
+  },
+  {
+   "name": "btcli changes a setting for the owner",
+   "ok": true,
+   "detail": "{\n  \"success\": true,\n  \"message\": \"Success\",\n  \"block_hash\": \"0xc912c7e915c62f2ba74500d97773b33f0f97087220de9a46bb54ec29530e4f52\",\n  \"extrinsic_id\": \"9785664-0001\",\n  \"fee_tao\": 0.00017023,\n  \"data\": {\n    \"proxy_for\": \"5FHrQMjzzAhmL5zS9ys87ZrGCwG3vsVT9hXAUWZQ8SNdRqig\"\n  }\n}"
+  },
+  {
+   "name": "SDK reads, sends, and sets weights",
+   "ok": true,
+   "detail": "tempo 360\nstored [{5: 0.25, 180: 0.75}]\nall done"
+  },
+  {
+   "name": "SDK: the guard reported in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "SDK: its signature is valid for the fork and not for mainnet",
+   "ok": true,
+   "detail": "fork true, mainnet false"
+  },
+  {
+   "name": "a bare Subtensor() is stopped before it leaves",
+   "ok": true,
+   "detail": "ould not connect to any endpoint: dryfork refused a lookup of lite.sub.latent.to: this program may only reach its fork at 127.0.0.1:59346\ndryfork: refused a lookup of entrypoint-finney.opentensor.ai\ndryfork: refused a lookup of lite.chain.opentensor.ai\ndryfork: refused a lookup of lite.sub.latent.to"
+  },
+  {
+   "name": "btcli: with its node killed half way, it fails and reaches nothing",
+   "ok": true,
+   "detail": "early false, exit 1\nerror: could not reach ws://127.0.0.1:59346: could not connect to any endpoint: \n[Errno 61] Connect call failed ('127.0.0.1', 59346)\n  help: check the endpoint and network connection, then retry"
+  },
+  {
+   "name": "SDK: with its node killed half way, it fails and reaches nothing",
+   "ok": true,
+   "detail": "r-global-hackathon/dryfork/specs/spikes/p1a/py/.venv/lib/python3.12/site-packages/bittensor/_substrate.py\", line 505, in _read\n    raise _public_request_error(error) from error\nbittensor.result.RpcConnectionError: could not connect to any endpoint: [Errno 61] Connect call failed ('127.0.0.1', 59390)"
+  }
+ ]
+}
