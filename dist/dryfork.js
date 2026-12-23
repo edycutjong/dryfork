@@ -10,8 +10,8 @@ var __esm = (fn, res, err) => function __init() {
   }
 };
 var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
 // core/src/guard.ts
@@ -85,6 +85,10 @@ var init_guard = __esm({
         this.offline = o.offline ?? false;
         this.#upstream = o.upstream;
       }
+      /** the upstream holds a part of the state and says so by leaving keys out */
+      get partial() {
+        return this.#upstream?.partial === true;
+      }
       async send(method, params) {
         if (!READ_METHODS.has(method)) {
           throw new RefusedUpstream(`dryfork never sends "${method}" to the real chain: it only reads from it`);
@@ -115,8 +119,8 @@ var init_guard = __esm({
             return answer;
           } catch (e) {
             if (e instanceof OfflineRead) {
-              const name = e.key && this.nameOf?.(e.key);
-              throw name ? new OfflineRead(e.message.replace(e.key, `${name} (${e.key})`), e.key) : e;
+              const name2 = e.key && this.nameOf?.(e.key);
+              throw name2 ? new OfflineRead(e.message.replace(e.key, `${name2} (${e.key})`), e.key) : e;
             }
             const text2 = String(e?.message ?? e);
             if (GONE.test(text2))
@@ -205,13 +209,13 @@ var init_guard = __esm({
 // core/src/keys.ts
 import { compactStripLength, hexToU8a, stringToU8a, u8aConcat, u8aToHex } from "@polkadot/util";
 import { blake2AsU8a, xxhashAsU8a } from "@polkadot/util-crypto";
-function makeEntry(pallet, name, parts, hashers, { keyTypeId = null, valueTypeId = null, fallback = null } = {}) {
-  const base = mapPrefix(pallet, name);
+function makeEntry(pallet, name2, parts, hashers, { keyTypeId = null, valueTypeId = null, fallback = null } = {}) {
+  const base = mapPrefix(pallet, name2);
   const under = (...values) => u8aToHex(u8aConcat(base, ...values.map((v, i) => HASHERS[hashers[i]](v))));
   return {
-    full: `${pallet}.${name}`,
+    full: `${pallet}.${name2}`,
     pallet,
-    name,
+    name: name2,
     parts,
     prefix: u8aToHex(base),
     keyTypeId,
@@ -219,7 +223,7 @@ function makeEntry(pallet, name, parts, hashers, { keyTypeId = null, valueTypeId
     fallback,
     under,
     key: (...values) => {
-      if (values.length !== parts.length) throw new Error(`${pallet}.${name} takes ${parts.length} key parts`);
+      if (values.length !== parts.length) throw new Error(`${pallet}.${name2} takes ${parts.length} key parts`);
       return under(...values);
     }
   };
@@ -272,15 +276,15 @@ var init_keys = __esm({
       Blake2_128Concat: (b) => u8aConcat(blake2AsU8a(b, 128), b),
       Blake2_256: (b) => blake2AsU8a(b, 256)
     };
-    u16le = (n) => new Uint8Array([n & 255, n >> 8]);
-    u32le = (n) => {
+    u16le = (n2) => new Uint8Array([n2 & 255, n2 >> 8]);
+    u32le = (n2) => {
       const b = new Uint8Array(4);
-      new DataView(b.buffer).setUint32(0, n, true);
+      new DataView(b.buffer).setUint32(0, n2, true);
       return b;
     };
-    u64le = (n) => {
+    u64le = (n2) => {
       const b = new Uint8Array(8);
-      new DataView(b.buffer).setBigUint64(0, BigInt(n), true);
+      new DataView(b.buffer).setBigUint64(0, BigInt(n2), true);
       return b;
     };
     toNumber = (h) => {
@@ -300,19 +304,19 @@ var init_keys = __esm({
       const [start, count] = compactAt(u, 0);
       return { view: new DataView(u.buffer, u.byteOffset, u.length), start, count };
     };
-    listOf = (size, read2) => (raw) => {
+    listOf = (size2, read2) => (raw) => {
       const { view, start, count } = stored(raw);
-      return Array.from({ length: count }, (_, i) => read2(view, start + size * i));
+      return Array.from({ length: count }, (_, i) => read2(view, start + size2 * i));
     };
-    u16List = listOf(2, (v, at) => v.getUint16(at, true));
-    u64List = listOf(8, (v, at) => v.getBigUint64(at, true));
-    boolList = listOf(1, (v, at) => v.getUint8(at) === 1);
+    u16List = listOf(2, (v, at2) => v.getUint16(at2, true));
+    u64List = listOf(8, (v, at2) => v.getBigUint64(at2, true));
+    boolList = listOf(1, (v, at2) => v.getUint8(at2) === 1);
     toBig = (h) => !h || h.length <= 2 ? 0n : BigInt(`0x${h.slice(2).match(/../g).reverse().join("")}`);
-    compactOf = (n) => n < 64 ? new Uint8Array([n << 2]) : n < 16384 ? new Uint8Array([(n << 2 | 1) & 255, n >> 6]) : u32le(n * 4 + 2);
+    compactOf = (n2) => n2 < 64 ? new Uint8Array([n2 << 2]) : n2 < 16384 ? new Uint8Array([(n2 << 2 | 1) & 255, n2 >> 6]) : u32le(n2 * 4 + 2);
     stripLength = (u) => u8aToHex(compactStripLength(u)[1]);
     MECHANISM_STEP = 4096;
     mechanismIndexes = (netuid, mechanisms) => Array.from({ length: Math.max(1, mechanisms) }, (_, m) => netuid + MECHANISM_STEP * m);
-    mapPrefix = (pallet, name) => u8aConcat(xxhashAsU8a(stringToU8a(pallet), 128), xxhashAsU8a(stringToU8a(name), 128));
+    mapPrefix = (pallet, name2) => u8aConcat(xxhashAsU8a(stringToU8a(pallet), 128), xxhashAsU8a(stringToU8a(name2), 128));
   }
 });
 
@@ -325,9 +329,9 @@ var init_store = __esm({
     MAP_LENGTH = 66;
     PAGE = 1e3;
     answered = (got, key2) => {
-      const value = got.get(key2);
-      if (value === void 0) throw new Error(`the node left a key out of its answer: ${key2}`);
-      return value;
+      const value2 = got.get(key2);
+      if (value2 === void 0) throw new Error(`the node left a key out of its answer: ${key2}`);
+      return value2;
     };
     firstAbove = (sorted, cursor) => {
       let lo = 0;
@@ -361,22 +365,22 @@ var init_store = __esm({
       }
       /** the loaded prefix that contains this key or prefix, if there is one */
       covering(key2) {
-        for (let n = MAP_LENGTH; n <= key2.length; n += 2) {
-          const p = key2.slice(0, n);
+        for (let n2 = MAP_LENGTH; n2 <= key2.length; n2 += 2) {
+          const p = key2.slice(0, n2);
           if (this.#prefixes.has(p)) return p;
         }
         return void 0;
       }
       /** every stored key below a prefix that was loaded whole */
       under(prefix) {
-        let list2 = this.#prefixes.get(prefix);
-        if (!list2) {
+        let list3 = this.#prefixes.get(prefix);
+        if (!list3) {
           if (!this.#prefixes.has(prefix)) throw new Error(`prefix was never loaded: ${prefix}`);
-          list2 = [...this.kv].filter(([k, v]) => v !== null && k.startsWith(prefix)).map(([k]) => k);
-          list2.sort();
-          this.#prefixes.set(prefix, list2);
+          list3 = [...this.kv].filter(([k, v]) => v !== null && k.startsWith(prefix)).map(([k]) => k);
+          list3.sort();
+          this.#prefixes.set(prefix, list3);
         }
-        return list2;
+        return list3;
       }
       async loadKeys(keys) {
         const todo = [...new Set(keys)].filter((k) => !this.has(k));
@@ -386,7 +390,10 @@ var init_store = __esm({
           jobs.push(
             this.guard.send("state_queryStorageAt", [part, this.hash]).then((r) => {
               const got = new Map(r[0]?.changes ?? []);
-              for (const k of part) this.kv.set(k, answered(got, k));
+              for (const k of part) {
+                if (this.guard.partial && !got.has(k)) continue;
+                this.kv.set(k, answered(got, k));
+              }
             })
           );
         }
@@ -424,6 +431,8 @@ var init_store = __esm({
             if (!(e instanceof OfflineRead)) throw e;
           });
           await this.loadKeys([key2]);
+          if (this.kv.get(key2) === void 0)
+            throw new OfflineRead(`the snapshot does not hold the key ${key2}, and the network is off`, key2);
         } catch (e) {
           this.failures.push(e);
           throw e;
@@ -435,9 +444,9 @@ var init_store = __esm({
        * shorter than `count`, but it is empty only at the end of `prefix`, never at the end of what we loaded.
        */
       async page(prefix, count, cursor) {
-        const pick = (list2) => {
-          const i = firstAbove(list2, cursor);
-          return list2.slice(i, i + count).filter((k) => k.startsWith(prefix));
+        const pick = (list3) => {
+          const i = firstAbove(list3, cursor);
+          return list3.slice(i, i + count).filter((k) => k.startsWith(prefix));
         };
         const whole2 = this.covering(prefix);
         if (whole2) return pick(this.under(whole2));
@@ -506,11 +515,11 @@ var init_layer = __esm({
       }
       apply(diff) {
         for (const [key2, raw] of diff) {
-          const value = raw && raw !== DELETED ? raw : null;
+          const value2 = raw && raw !== DELETED ? raw : null;
           const before = this.changes.get(key2);
-          if (before === void 0 || before === null !== (value === null))
+          if (before === void 0 || before === null !== (value2 === null))
             this.#sorted.delete(key2.slice(0, MAP_LENGTH));
-          this.changes.set(key2, value);
+          this.changes.set(key2, value2);
         }
         return this;
       }
@@ -527,22 +536,22 @@ var init_layer = __esm({
       }
       async findNextKey(prefix, cursor, best) {
         let remote;
-        let at = cursor;
+        let at2 = cursor;
         do {
-          remote = (await this.store.page(prefix, 1, at))[0];
-          if (remote) at = remote;
+          remote = (await this.store.page(prefix, 1, at2))[0];
+          if (remote) at2 = remote;
         } while (remote && this.changes.get(remote) === null);
         const candidates = [remote, this.#ownNext(prefix, cursor), best].filter((k) => k !== void 0);
         return candidates.sort()[0];
       }
       async getKeysPaged(prefix, count, cursor) {
         const out = [];
-        let at = !cursor || cursor === "0x" ? prefix : cursor;
+        let at2 = !cursor || cursor === "0x" ? prefix : cursor;
         while (out.length < count) {
-          const key2 = await this.findNextKey(prefix, at);
+          const key2 = await this.findNextKey(prefix, at2);
           if (!key2) break;
           out.push(key2);
-          at = key2;
+          at2 = key2;
         }
         return out;
       }
@@ -635,18 +644,18 @@ async function describe(base) {
     registry,
     entries,
     byPrefix: new Map([...entries.values()].map((e) => [e.prefix, e])),
-    has: (name) => entries.has(name.includes(".") ? name : `SubtensorModule.${name}`),
-    entry: (name) => {
-      const e = entries.get(name.includes(".") ? name : `SubtensorModule.${name}`);
-      if (!e) throw new Error(`this runtime has no storage called ${name}`);
+    has: (name2) => entries.has(name2.includes(".") ? name2 : `SubtensorModule.${name2}`),
+    entry: (name2) => {
+      const e = entries.get(name2.includes(".") ? name2 : `SubtensorModule.${name2}`);
+      if (!e) throw new Error(`this runtime has no storage called ${name2}`);
       return e;
     }
   };
 }
 async function buildBlock(f, parent, { like, transactions = [] } = {}) {
   const number = parent.number + 1;
-  const read2 = async (name) => {
-    const v = await parent.layer.get(f.entry(name).key());
+  const read2 = async (name2) => {
+    const v = await parent.layer.get(f.entry(name2).key());
     return v === "Deleted" ? void 0 : v;
   };
   let logs;
@@ -757,13 +766,13 @@ var init_engine = __esm({
       const v = await layer.get(key2);
       return !v || v === "Deleted" ? null : v;
     };
-    effective = async (f, layer, name, ...parts) => {
-      const e = f.entry(name);
+    effective = async (f, layer, name2, ...parts) => {
+      const e = f.entry(name2);
       return await stored2(layer, e.key(...parts)) ?? e.fallback;
     };
-    placeholderHash = (n) => `0x${n.toString(16).padStart(64, "0")}`;
+    placeholderHash = (n2) => `0x${n2.toString(16).padStart(64, "0")}`;
     AURA_LOG = "0x06";
-    applied = (outcome) => outcome.startsWith("0x00");
+    applied = (outcome2) => outcome2.startsWith("0x00");
   }
 });
 
@@ -837,8 +846,8 @@ var init_calls = __esm({
     PLACEHOLDER.set([222, 173, 190, 239]);
     errorName = (f, e) => {
       if (!e.isModule) return e.toString();
-      const { section, name } = f.registry.findMetaError(e.asModule);
-      return `${section}.${name}`;
+      const { section, name: name2 } = f.registry.findMetaError(e.asModule);
+      return `${section}.${name2}`;
     };
   }
 });
@@ -890,7 +899,7 @@ var init_change = __esm({
     "use strict";
     init_errors();
     SPLIT_PARTS = ["burn", "recycle", "owner", "validator", "miner"];
-    bad = (name, accepts, text2) => new Usage(`${name} takes ${accepts}, not "${text2}"`);
+    bad = (name2, accepts, text2) => new Usage(`${name2} takes ${accepts}, not "${text2}"`);
     oneOf = (words) => (text2) => Object.hasOwn(words, text2) ? words[text2] : void 0;
     onOff = oneOf({ on: true, off: false });
     whole = (text2) => /^\d{1,15}$/.test(text2) ? Number(text2) : void 0;
@@ -902,8 +911,8 @@ var init_change = __esm({
       const values = list(text2);
       return values?.length === 2 ? values : void 0;
     };
-    setting = (name, call, entry, timer, moves, accepts, parse, more = {}) => ({
-      name,
+    setting = (name2, call, entry, timer, moves, accepts, parse, more = {}) => ({
+      name: name2,
       call,
       entry,
       timer,
@@ -1027,38 +1036,38 @@ var init_change = __esm({
       transfers_enabled: "it allows or stops transfers of stake"
     };
     parseSetting = (text2, body) => {
-      const at = body.indexOf("=");
-      if (at < 1) throw new Usage(`--set needs name=value, not "${body}"`);
-      const name = body.slice(0, at).trim();
-      const typed = body.slice(at + 1).trim();
-      const found = SETTINGS.find((s) => s.name === name);
+      const at2 = body.indexOf("=");
+      if (at2 < 1) throw new Usage(`--set needs name=value, not "${body}"`);
+      const name2 = body.slice(0, at2).trim();
+      const typed = body.slice(at2 + 1).trim();
+      const found = SETTINGS.find((s) => s.name === name2);
       if (!found) {
-        const why = Object.hasOwn(NOT_IN_AN_EPOCH, name) ? NOT_IN_AN_EPOCH[name] : void 0;
-        if (why) throw new NothingToMeasure(`${name} cannot be measured in one epoch: ${why}`);
-        throw new Usage(`unknown setting "${name}". Known: ${SETTINGS.map((s) => s.name).join(", ")}`);
+        const why = Object.hasOwn(NOT_IN_AN_EPOCH, name2) ? NOT_IN_AN_EPOCH[name2] : void 0;
+        if (why) throw new NothingToMeasure(`${name2} cannot be measured in one epoch: ${why}`);
+        throw new Usage(`unknown setting "${name2}". Known: ${SETTINGS.map((s) => s.name).join(", ")}`);
       }
-      const value = found.parse(typed);
-      if (value === void 0) throw bad(name, found.accepts, typed);
-      return { kind: "setting", text: text2, setting: found, value };
+      const value2 = found.parse(typed);
+      if (value2 === void 0) throw bad(name2, found.accepts, typed);
+      return { kind: "setting", text: text2, setting: found, value: value2 };
     };
     parseSplit = (text2, body) => {
       const parts = {};
       for (const item of body.split(",")) {
-        const [name, share, more] = item.split("=").map((t) => t.trim());
-        if (!SPLIT_PARTS.includes(name) || !share || more !== void 0)
+        const [name2, share, more] = item.split("=").map((t) => t.trim());
+        if (!SPLIT_PARTS.includes(name2) || !share || more !== void 0)
           throw new Usage(`--split takes ${SPLIT_PARTS.join(", ")} with a percent each, not "${item}"`);
-        if (parts[name] !== void 0) throw new Usage(`--split names ${name} twice`);
+        if (parts[name2] !== void 0) throw new Usage(`--split names ${name2} twice`);
         if (share !== "rest" && !(/^\d+(\.\d{1,6})?$/.test(share) && Number(share) <= 100))
-          throw new Usage(`${name} needs a percent from 0 to 100 or "rest", not "${share}"`);
-        parts[name] = share === "rest" ? "rest" : Number(share);
+          throw new Usage(`${name2} needs a percent from 0 to 100 or "rest", not "${share}"`);
+        parts[name2] = share === "rest" ? "rest" : Number(share);
       }
       if (Object.values(parts).filter((p) => p === "rest").length !== 1)
         throw new Usage('exactly one part of --split must be "rest", so that the shares add up');
       return { kind: "split", text: text2, parts };
     };
-    parseSlot = (name, text2) => {
+    parseSlot = (name2, text2) => {
       const uid = whole(text2);
-      if (uid === void 0 || uid > 65535) throw new Usage(`${name} needs a slot number, not "${text2}"`);
+      if (uid === void 0 || uid > 65535) throw new Usage(`${name2} needs a slot number, not "${text2}"`);
       return uid;
     };
     parseStake = (text2, body) => {
@@ -1077,7 +1086,7 @@ var init_change = __esm({
       }
       const rows = (Array.isArray(json) ? json : [json]).map((row) => {
         const { validator, mechanism = 0, weights } = row ?? {};
-        const slot = (n) => Number.isInteger(n) && n >= 0 && n <= 65535;
+        const slot = (n2) => Number.isInteger(n2) && n2 >= 0 && n2 <= 65535;
         if (!slot(validator) || !slot(mechanism) || typeof weights !== "object" || !weights)
           throw new Usage('each row of --weights needs "validator" and "weights", and may name a "mechanism"');
         const entries = Object.entries(weights);
@@ -1100,8 +1109,8 @@ var init_change = __esm({
 // core/src/pots.ts
 async function readPots(f, layer, netuid) {
   const pots = {};
-  for (const [pot, name] of Object.entries(POT_ENTRIES))
-    pots[pot] = f.has(name) ? toBig(await stored2(layer, f.entry(name).key(u16le(netuid)))) : 0n;
+  for (const [pot, name2] of Object.entries(POT_ENTRIES))
+    pots[pot] = f.has(name2) ? toBig(await stored2(layer, f.entry(name2).key(u16le(netuid)))) : 0n;
   return pots;
 }
 async function readSplit(f, layer, netuid) {
@@ -1190,8 +1199,8 @@ async function ownerOf(f, layer, netuid) {
   if (!owner) throw new Usage(`subnet ${netuid} has no owner`);
   return owner;
 }
-async function settingCall(f, layer, netuid, setting2, value) {
-  const call = (await admin(f, setting2.call))(netuid, ...setting2.args(value));
+async function settingCall(f, layer, netuid, setting2, value2) {
+  const call = (await admin(f, setting2.call))(netuid, ...setting2.args(value2));
   if (setting2.sender === "root") {
     const root = await stored2(layer, f.entry("Sudo.Key").key());
     if (!root) throw new Usage(`${setting2.name} can only be set by root, and this chain has no root key`);
@@ -1242,31 +1251,31 @@ async function activityCutoff(f, layer, netuid) {
   const factor = toNumber(await effective(f, layer, "ActivityCutoffFactorMilli", u16le(netuid)));
   return Math.max(1, Math.floor(factor * tempo / 1e3));
 }
-async function applyChange(b, netuid, change, { epochBlock = b.f.block + 1, now = b.f.block, dividePots = true } = {}) {
+async function applyChange(b, netuid, change2, { epochBlock = b.f.block + 1, now = b.f.block, dividePots = true } = {}) {
   const { f } = b;
-  if (change.kind === "setting") {
-    const { setting: setting2, value } = change;
-    const { from, call, timer } = await settingCall(f, b.changed, netuid, setting2, value);
+  if (change2.kind === "setting") {
+    const { setting: setting2, value: value2 } = change2;
+    const { from, call, timer } = await settingCall(f, b.changed, netuid, setting2, value2);
     const waiting = setting2.name === "epoch_consensus" ? await hiddenWeights(f, b.changed, netuid) : [];
     const lift = [...timersOf(f, netuid, timer), ...b.putAside];
     await b.callOnChanged(
-      change.text,
+      change2.text,
       { from, call, lift },
       () => waiting.length ? "The mode cannot change while hidden weights wait to be revealed, and some always wait on a subnet with commit-reveal on; mainnet would refuse this call too" : `Accepted values: ${setting2.accepts}`
     );
     return;
   }
-  if (change.kind === "split") return applySplit(b, netuid, change, dividePots);
-  if (change.kind === "silence") return void await applySilence(b, netuid, change, epochBlock);
-  if (change.kind === "stake") return void await applyStake(b, netuid, change);
-  for (const row of change.rows) await applyWeights(b, netuid, row, now);
+  if (change2.kind === "split") return applySplit(b, netuid, change2, dividePots);
+  if (change2.kind === "silence") return void await applySilence(b, netuid, change2, epochBlock);
+  if (change2.kind === "stake") return void await applyStake(b, netuid, change2);
+  for (const row of change2.rows) await applyWeights(b, netuid, row, now);
 }
-async function applySplit(b, netuid, change, dividePots) {
+async function applySplit(b, netuid, change2, dividePots) {
   const { f } = b;
   const { split: old, gamma } = await readSplit(f, b.changed, netuid);
-  const next = newSplit(old, gamma, change.parts);
+  const next = newSplit(old, gamma, change2.parts);
   const { from, call, timer } = await splitCall(f, b.changed, netuid, next);
-  const send = () => b.callOnChanged(change.text, { from, call, lift: timersOf(f, netuid, timer) });
+  const send = () => b.callOnChanged(change2.text, { from, call, lift: timersOf(f, netuid, timer) });
   if (!dividePots) {
     const pots = await readPots(f, b.changed, netuid);
     return { old, next, before: pots, after: pots, wrote: await send() };
@@ -1289,8 +1298,8 @@ async function applySplit(b, netuid, change, dividePots) {
       `the pots hold ${total} rao of output, but the chain made ${perBlock * blocks} in ${blocks} blocks, so they cannot be divided again`
     );
   const wrote = await send();
-  for (const { pot, key: key2, value } of potEdits(f, netuid, before, after))
-    await b.applyToChanged(`${pot} pot, divided again by the new split`, key2, value);
+  for (const { pot, key: key2, value: value2 } of potEdits(f, netuid, before, after))
+    await b.applyToChanged(`${pot} pot, divided again by the new split`, key2, value2);
   return { old, next, before, after, wrote };
 }
 async function applySilence(b, netuid, { uid, text: text2 }, epochBlock) {
@@ -1312,15 +1321,15 @@ async function applySilence(b, netuid, { uid, text: text2 }, epochBlock) {
     await b.applyToChanged(`${text2}: last weights of slot ${uid} moved past the cutoff`, key2, u8aToHex3(data));
   }
 }
-async function applyStake(b, netuid, change) {
+async function applyStake(b, netuid, change2) {
   const { f } = b;
-  const hotkey = await hotkeyOf(f, b.changed, netuid, change.uid);
+  const hotkey = await hotkeyOf(f, b.changed, netuid, change2.uid);
   const tx = (await f.base.meta).tx.subtensorModule;
-  if (change.rao > 0n) {
+  if (change2.rao > 0n) {
     const key2 = f.entry("System.Account").key(hexToU8a3(ALICE));
     const raw = await stored2(b.changed, key2);
     const account = f.registry.createType("AccountInfo", raw ? hexToU8a3(raw) : void 0);
-    const data = { ...account.data.toJSON(), free: (change.rao + 10n * RAO).toString() };
+    const data = { ...account.data.toJSON(), free: (change2.rao + 10n * RAO).toString() };
     const funded = f.registry.createType("AccountInfo", {
       nonce: account.nonce,
       consumers: account.consumers,
@@ -1329,22 +1338,22 @@ async function applyStake(b, netuid, change) {
       data
     });
     await b.applyToBoth("test account funded, so that it can stake", key2, funded.toHex());
-    await b.callOnChanged(change.text, {
+    await b.callOnChanged(change2.text, {
       from: ALICE,
-      call: tx.addStake(hotkey, netuid, change.rao.toString())
+      call: tx.addStake(hotkey, netuid, change2.rao.toString())
     });
     return;
   }
   const cold = await stored2(b.changed, f.entry("Owner").key(hexToU8a3(hotkey)));
-  if (!cold) throw new Usage(`slot ${change.uid} has no coldkey`);
+  if (!cold) throw new Usage(`slot ${change2.uid} has no coldkey`);
   const price = toBig(
     (await ask(f, blockOn(f, b.changed), "SwapRuntimeApi_current_alpha_price", [u8aToHex3(u16le(netuid))])).result
   );
   if (price === 0n) throw new NothingToMeasure(`subnet ${netuid} has no price for its alpha`);
   await b.callOnChanged(
-    change.text,
-    { from: cold, call: tx.removeStake(hotkey, netuid, (-change.rao * RAO / price).toString()) },
-    () => `The stake is taken from the coldkey of slot ${change.uid} itself`
+    change2.text,
+    { from: cold, call: tx.removeStake(hotkey, netuid, (-change2.rao * RAO / price).toString()) },
+    () => `The stake is taken from the coldkey of slot ${change2.uid} itself`
   );
 }
 async function applyWeights(b, netuid, row, now) {
@@ -1356,8 +1365,8 @@ async function applyWeights(b, netuid, row, now) {
   const hotkey = await hotkeyOf(f, b.changed, netuid, validator);
   const index = netuid + MECHANISM_STEP * mechanism;
   const top = Math.max(...Object.values(row.weights));
-  const list2 = Object.entries(row.weights).map(([uid, share]) => [Number(uid), Math.round(share / top * 65535)]).filter(([, w]) => w > 0).sort((x, y) => x[0] - y[0]);
-  for (const [uid] of list2) await hotkeyOf(f, b.changed, netuid, uid);
+  const list3 = Object.entries(row.weights).map(([uid, share]) => [Number(uid), Math.round(share / top * 65535)]).filter(([, w]) => w > 0).sort((x, y) => x[0] - y[0]);
+  for (const [uid] of list3) await hotkeyOf(f, b.changed, netuid, uid);
   const text2 = `weights of validator ${validator}${mechanisms > 1 ? `, mechanism ${mechanism}` : ""}`;
   const hidden = toNumber(await effective(f, b.changed, "CommitRevealWeightsEnabled", u16le(netuid))) === 1;
   const permits = boolList(await stored2(b.changed, f.entry("ValidatorPermit").key(u16le(netuid))));
@@ -1372,8 +1381,8 @@ async function applyWeights(b, netuid, row, now) {
       call: (await f.base.meta).tx.subtensorModule.setMechanismWeights(
         netuid,
         mechanism,
-        list2.map(([uid]) => uid),
-        list2.map(([, w]) => w),
+        list3.map(([uid]) => uid),
+        list3.map(([, w]) => w),
         toBig(version).toString()
       ),
       lift: [
@@ -1387,8 +1396,8 @@ async function applyWeights(b, netuid, row, now) {
     return;
   }
   const rowKey = f.entry("Weights").key(u16le(index), u16le(validator));
-  const value = u8aToHex3(
-    u8aConcat3(compactOf(list2.length), ...list2.flatMap(([uid, w]) => [u16le(uid), u16le(w)]))
+  const value2 = u8aToHex3(
+    u8aConcat3(compactOf(list3.length), ...list3.flatMap(([uid, w]) => [u16le(uid), u16le(w)]))
   );
   const clock = f.entry("LastUpdate").key(u16le(index));
   const updated = u64List(await stored2(b.changed, clock));
@@ -1398,7 +1407,7 @@ async function applyWeights(b, netuid, row, now) {
     clock,
     u8aToHex3(u8aConcat3(compactOf(updated.length), ...updated.map((v) => u64le(v))))
   );
-  await b.applyToChanged(`${text2}, written directly because this subnet hides weights first`, rowKey, value);
+  await b.applyToChanged(`${text2}, written directly because this subnet hides weights first`, rowKey, value2);
   const prefix = f.entry(TIMELOCKED).under(u16le(index));
   for (const key2 of await b.changed.getKeysPaged(prefix, 1e3, prefix)) {
     const { raw, removed } = withoutSender(await stored2(b.changed, key2), hotkey);
@@ -1451,36 +1460,36 @@ var init_apply = __esm({
         this.control = start;
         this.changed = start;
       }
-      async applyToBoth(label, key2, value) {
-        this.edits.push(await editOf(this.f, this.control, label, key2, value, "both"));
-        this.control = this.control.fork([[key2, value]]);
-        this.changed = this.changed.fork([[key2, value]]);
+      async applyToBoth(label, key2, value2) {
+        this.edits.push(await editOf(this.f, this.control, label, key2, value2, "both"));
+        this.control = this.control.fork([[key2, value2]]);
+        this.changed = this.changed.fork([[key2, value2]]);
       }
-      async applyToChanged(label, key2, value) {
-        this.edits.push(await editOf(this.f, this.changed, label, key2, value, "changed"));
-        this.changed = this.changed.fork([[key2, value]]);
+      async applyToChanged(label, key2, value2) {
+        this.edits.push(await editOf(this.f, this.changed, label, key2, value2, "changed"));
+        this.changed = this.changed.fork([[key2, value2]]);
       }
       /** a call from any address, on the changed side, with some entries put aside while it runs */
       async callOnChanged(what, { from, call, lift = [] }, hint) {
-        for (const { label, key: key2, value } of lift) {
-          const edit = await editOf(this.f, this.changed, label, key2, value, "one call");
+        for (const { label, key: key2, value: value2 } of lift) {
+          const edit = await editOf(this.f, this.changed, label, key2, value2, "one call");
           if (edit.before !== edit.after) this.edits.push(edit);
         }
         const { error, wrote } = await applyCall(this.f, this.changed, {
           from,
           call,
-          lift: lift.map(({ key: key2, value }) => [key2, value])
+          lift: lift.map(({ key: key2, value: value2 }) => [key2, value2])
         });
         if (error) throw new ChainRefused(what, error, hint?.(error));
-        const lifted = new Map(lift.map(({ key: key2, value }) => [key2, value]));
+        const lifted = new Map(lift.map(({ key: key2, value: value2 }) => [key2, value2]));
         const kept = wrote.filter(([k, v]) => !(lifted.has(k) && lifted.get(k) === v));
-        for (const [key2, value] of kept)
+        for (const [key2, value2] of kept)
           this.wrote.push({
             label: what,
             name: storageName(this.f, key2),
             key: key2,
             before: await stored2(this.changed, key2),
-            after: value,
+            after: value2,
             branch: "changed"
           });
         this.changed = this.changed.fork(kept);
@@ -1488,14 +1497,14 @@ var init_apply = __esm({
       }
     };
     changesNothing = (f, wrote) => wrote.filter((w) => w.name.startsWith("SubtensorModule.") && !w.name.endsWith("LastRateLimitedBlock")).every((w) => (w.before ?? f.entries.get(w.name)?.fallback ?? null) === w.after);
-    enumKey = (f, netuid, name) => {
+    enumKey = (f, netuid, name2) => {
       const e = f.entry("LastRateLimitedBlock");
       const type = f.registry.createLookupType(e.keyTypeId);
-      return e.key(f.registry.createType(type, { OwnerHyperparamUpdate: [netuid, name] }).toU8a());
+      return e.key(f.registry.createType(type, { OwnerHyperparamUpdate: [netuid, name2] }).toU8a());
     };
-    admin = async (f, name) => {
-      const call = (await f.base.meta).tx.adminUtils?.[name];
-      if (!call) throw new Usage(`runtime ${f.spec} has no call adminUtils.${name}`);
+    admin = async (f, name2) => {
+      const call = (await f.base.meta).tx.adminUtils?.[name2];
+      if (!call) throw new Usage(`runtime ${f.spec} has no call adminUtils.${name2}`);
       return call;
     };
     timersOf = (f, netuid, timer) => [
@@ -1536,15 +1545,15 @@ async function subnets(guard, hash) {
   const keys = await guard.send("state_getKeysPaged", [prefix, 1e3, prefix, hash]);
   return keys.map((k) => toNumber(`0x${k.slice(-4)}`)).sort((a, b) => a - b);
 }
-async function lastEpoch(guard, netuid, at) {
-  const finalized = at === void 0 ? await finalizedHead(guard) : void 0;
-  const head = finalized?.number ?? at;
+async function lastEpoch(guard, netuid, at2) {
+  const finalized = at2 === void 0 ? await finalizedHead(guard) : void 0;
+  const head = finalized?.number ?? at2;
   const hash = finalized?.hash ?? await guard.send("chain_getBlockHash", [head]);
   if (!hash) throw new NoBlock(`block ${head} does not exist yet`);
   const [exists, ran] = [key("NetworksAdded", netuid), key("LastMechansimStepBlock", netuid)];
   const got = await readAt(guard, hash, [exists, ran]);
   if (netuid === 0 || got.get(exists) !== "0x01") {
-    const all = (await subnets(guard, hash)).filter((n) => n > 0);
+    const all = (await subnets(guard, hash)).filter((n2) => n2 > 0);
     throw new Usage(
       `there is no subnet ${netuid} with an epoch at block ${head}. ${all.length} exist, from ${all[0]} to ${all.at(-1)}`
     );
@@ -1560,7 +1569,7 @@ var init_epochs = __esm({
     init_errors();
     init_guard();
     init_keys();
-    key = (name, netuid) => u8aToHex4(mapPrefix("SubtensorModule", name)) + (netuid === void 0 ? "" : u8aToHex4(u16le(netuid)).slice(2));
+    key = (name2, netuid) => u8aToHex4(mapPrefix("SubtensorModule", name2)) + (netuid === void 0 ? "" : u8aToHex4(u16le(netuid)).slice(2));
     plainText = (text2, max = 60) => {
       const clean = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replace(/:(?=:)/g, ": ").trim();
       return clean.length > max ? `${clean.slice(0, max - 1)}\u2026` : clean;
@@ -1568,26 +1577,140 @@ var init_epochs = __esm({
   }
 });
 
+// core/src/pay.ts
+import { hexToU8a as hexToU8a4 } from "@polkadot/util";
+function takeOf(net, rate) {
+  if (net === 0n || rate === 0n) return 0n;
+  if (rate >= PER_U16) return 0n;
+  let total = net * PER_U16 / (PER_U16 - rate);
+  while (total - total * rate / PER_U16 < net) total++;
+  while (total > net && total - 1n - (total - 1n) * rate / PER_U16 >= net) total--;
+  return total - net;
+}
+async function readPay(f, netuid, before, after) {
+  const sub = u16le(netuid);
+  const count = toNumber(await stored2(after, f.entry("SubnetworkN").key(sub)));
+  const mechanisms = toNumber(await effective(f, before, "MechanismCountCurrent", sub)) || 1;
+  const hotkeys = await Promise.all(
+    Array.from({ length: count }, (_, uid) => stored2(after, f.entry("Keys").key(sub, u16le(uid))))
+  );
+  const owner = await stored2(after, f.entry("SubnetOwner").key(sub));
+  const ownerHotkey = await stored2(after, f.entry("SubnetOwnerHotkey").key(sub));
+  const slots = await Promise.all(
+    hotkeys.map(async (h, uid) => {
+      const hotkey = h ?? "0x";
+      const cold = h && await stored2(after, f.entry("Owner").key(hexToU8a4(h)));
+      return {
+        uid,
+        hotkey,
+        miner: Array.from({ length: mechanisms }, () => 0n),
+        own: 0n,
+        root: 0n,
+        take: 0n,
+        ownersSlot: h !== null && (h === ownerHotkey || owner !== null && cold === owner)
+      };
+    })
+  );
+  const events = await stored2(after, f.entry("System.Events").key());
+  for (const { event } of f.registry.createType("Vec<EventRecord>", hexToU8a4(events ?? "0x00"))) {
+    if (event.section !== "subtensorModule" || event.method !== "IncentiveAlphaEmittedToMiners") continue;
+    const index = Number(event.data[0]);
+    if (index % MECHANISM_STEP !== netuid) continue;
+    const mechanism = Math.floor(index / MECHANISM_STEP);
+    event.data[1].forEach((v, uid) => {
+      const slot = slots[uid];
+      if (slot) slot.miner[mechanism] = (slot.miner[mechanism] ?? 0n) + BigInt(v.toString());
+    });
+  }
+  const bySlot = new Map(slots.map((s) => [s.hotkey, s]));
+  let outside = 0n;
+  for (const [name2, part] of [
+    ["AlphaDividendsPerSubnet", "own"],
+    ["RootAlphaDividendsPerSubnet", "root"]
+  ]) {
+    const prefix = f.entry(name2).under(sub);
+    let cursor = prefix;
+    for (; ; ) {
+      const page = await after.getKeysPaged(prefix, 256, cursor);
+      for (const key2 of page) {
+        const hotkey = `0x${key2.slice(-64)}`;
+        const net = toBig(await stored2(after, key2));
+        if (net === 0n) continue;
+        const rate = toBig(await effective(f, before, "Delegates", hexToU8a4(hotkey)));
+        const take = takeOf(net, rate);
+        const slot = bySlot.get(hotkey);
+        if (slot) {
+          slot[part] += net;
+          slot.take += take;
+        } else outside += net + take;
+      }
+      if (page.length < 256) break;
+      cursor = page.at(-1);
+    }
+  }
+  return {
+    slots,
+    miners: sum(slots.filter((s) => !s.ownersSlot).map(minerPart)),
+    withheld: sum(slots.filter((s) => s.ownersSlot).map(minerPart)),
+    own: sum(slots.map((s) => s.own)),
+    root: sum(slots.map((s) => s.root)),
+    take: sum(slots.map((s) => s.take)),
+    outside
+  };
+}
+async function epochMode(f, layer, netuid) {
+  if (!f.has("SubnetEpochConsensus")) return "yuma";
+  return toNumber(await effective(f, layer, "SubnetEpochConsensus", u16le(netuid))) === 1 ? "null" : "yuma";
+}
+async function sumsOff(f, netuid, before, after, pay) {
+  if (!f.has("SubnetEmissionWeights")) return null;
+  const pots = await readPots(f, before, netuid);
+  const { split } = await readSplit(f, before, netuid);
+  const out = toBig(await stored2(after, f.entry("SubnetAlphaOutEmission").key(u16le(netuid))));
+  const miners = pots.miner + out * split.miner / ONE;
+  const validators = pots.validator + pots.root + out * split.validator / ONE;
+  return {
+    miners: alpha(pay.miners + pay.withheld - miners),
+    validators: alpha(validatorsTotal(pay) - validators)
+  };
+}
+var PER_U16, sum, minerPart, paidTo, validatorsTotal, alpha, totalPaid;
+var init_pay = __esm({
+  "core/src/pay.ts"() {
+    "use strict";
+    init_engine();
+    init_keys();
+    init_pots();
+    PER_U16 = 65535n;
+    sum = (list3) => list3.reduce((a, b) => a + b, 0n);
+    minerPart = (s) => sum(s.miner);
+    paidTo = (s) => (s.ownersSlot ? 0n : minerPart(s)) + s.own + s.root + s.take;
+    validatorsTotal = (p) => p.own + p.root + p.take + p.outside;
+    alpha = (rao) => Number(rao) / 1e9;
+    totalPaid = (p) => alpha(p.miners + p.withheld + validatorsTotal(p));
+  }
+});
+
 // core/src/loader.ts
-import { hexToU8a as hexToU8a4, stringToU8a as stringToU8a3, u8aConcat as u8aConcat4, u8aToHex as u8aToHex5 } from "@polkadot/util";
+import { hexToU8a as hexToU8a5, stringToU8a as stringToU8a3, u8aConcat as u8aConcat4, u8aToHex as u8aToHex5 } from "@polkadot/util";
 async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = {}) {
   const { store } = f;
   const all = [...f.entries.values(), ...f.spec < SHARES_MOVED ? BEFORE_V2 : []];
   store.onMiss ??= slotsTogether(f);
   const next = block + 1;
-  const at = (key2) => {
+  const at2 = (key2) => {
     const own2 = layer.changes.get(key2);
     return own2 !== void 0 ? own2 : store.kv.get(key2) ?? null;
   };
-  const value = (name, ...parts) => f.has(name) ? at(f.entry(name).key(...parts)) : null;
-  const num = (name, netuid) => toNumber(value(name, u16le(netuid)));
+  const value2 = (name2, ...parts) => f.has(name2) ? at2(f.entry(name2).key(...parts)) : null;
+  const num = (name2, netuid) => toNumber(value2(name2, u16le(netuid)));
   const under = (prefix) => {
     const keys = store.under(prefix).filter((k) => !layer.changes.has(k));
     for (const [k, v] of layer.changes) if (v !== null && k.startsWith(prefix)) keys.push(k);
     return keys.sort();
   };
   await store.loadPrefix(f.entry("NetworksAdded").prefix);
-  const live = under(f.entry("NetworksAdded").prefix).filter((k) => at(k) === "0x01").map((k) => toNumber(`0x${k.slice(-4)}`)).sort((a, b) => a - b);
+  const live = under(f.entry("NetworksAdded").prefix).filter((k) => at2(k) === "0x01").map((k) => toNumber(`0x${k.slice(-4)}`)).sort((a, b) => a - b);
   const everySubnet = [.../* @__PURE__ */ new Set([0, ...live])];
   const subnetSlots = Array.from({ length: Math.max(...everySubnet) + 1 }, (_, i) => i);
   const plain = all.filter(
@@ -1651,7 +1774,7 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     for (const key2 of under(e.prefix)) {
       const index = toNumber(`0x${key2.slice(MAP_LENGTH + 16, MAP_LENGTH + 20)}`);
       const epoch = toNumber(`0x${key2.slice(-16)}`);
-      const data = hexToU8a4(at(key2));
+      const data = hexToU8a5(at2(key2));
       const view = new DataView(data.buffer, data.byteOffset, data.length);
       let [o, count] = compactAt(data, 0);
       for (; count > 0; count--) {
@@ -1667,9 +1790,9 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   await store.loadKeys(commits.flatMap((c) => pulse(c.round)));
   const revealers = /* @__PURE__ */ new Map();
   for (const c of commits) {
-    const wait = value("RevealPeriodEpochs", u16le(c.netuid)) ? num("RevealPeriodEpochs", c.netuid) : 1;
+    const wait = value2("RevealPeriodEpochs", u16le(c.netuid)) ? num("RevealPeriodEpochs", c.netuid) : 1;
     const current = num("SubnetEpochIndex", c.netuid) + (due.includes(c.netuid) || epochDue(c.netuid) ? 1 : 0);
-    if (c.epoch !== current - wait || !pulse(c.round).some((k) => at(k))) continue;
+    if (c.epoch !== current - wait || !pulse(c.round).some((k) => at2(k))) continue;
     if (!revealers.has(c.netuid)) revealers.set(c.netuid, /* @__PURE__ */ new Set());
     revealers.get(c.netuid).add(c.who);
   }
@@ -1696,7 +1819,7 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
       for (const h of pick(i)) {
         if (known.has(h)) continue;
         known.add(h);
-        const who = hexToU8a4(h);
+        const who = hexToU8a5(h);
         for (const e of perAccountAndSubnet) keys.push(pairKey(e, who, i), pairKey(e, who, 0));
         for (const e of perAccount) keys.push(e.key(who));
         for (const e of perStake) keys.push(stakeKey(e, who, ESCROW, 0));
@@ -1715,17 +1838,17 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   const hotkeys = /* @__PURE__ */ new Map();
   for (const i of busy) {
     const set = new Set(revealers.get(i));
-    if (due.includes(i)) for (const k of under(f.entry("Keys").under(u16le(i)))) set.add(at(k));
+    if (due.includes(i)) for (const k of under(f.entry("Keys").under(u16le(i)))) set.add(at2(k));
     hotkeys.set(i, set);
   }
   await loadPeople((i) => hotkeys.get(i));
   const relatives = (i) => {
     const out = /* @__PURE__ */ new Set();
     for (const h of hotkeys.get(i)) {
-      for (const name of ["ParentKeys", "ChildKeys"]) {
-        const v = value(name, hexToU8a4(h), u16le(i));
+      for (const name2 of ["ParentKeys", "ChildKeys"]) {
+        const v = value2(name2, hexToU8a5(h), u16le(i));
         if (!v) continue;
-        const data = hexToU8a4(v);
+        const data = hexToU8a5(v);
         let [o, count] = compactAt(data, 0);
         for (; count > 0; count--) {
           out.add(u8aToHex5(data.subarray(o + 8, o + 8 + ACCOUNT)));
@@ -1743,14 +1866,14 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   await loadPeople((i) => {
     const out = /* @__PURE__ */ new Set();
     if (!due.includes(i)) return out;
-    const owner = value("SubnetOwner", u16le(i));
-    const ownerHotkey = value("SubnetOwnerHotkey", u16le(i));
+    const owner = value2("SubnetOwner", u16le(i));
+    const ownerHotkey = value2("SubnetOwnerHotkey", u16le(i));
     if (owner && ownerHotkey) {
       out.add(owner).add(ownerHotkey);
       stakes.push([ownerHotkey, owner, i]);
     }
     for (const h of hotkeys.get(i)) {
-      const cold = value("Owner", hexToU8a4(h));
+      const cold = value2("Owner", hexToU8a5(h));
       if (!cold) continue;
       out.add(cold);
       stakes.push([h, cold, i]);
@@ -1762,7 +1885,7 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     await loadPeople((i) => {
       const out = /* @__PURE__ */ new Set();
       for (const [, cold, netuid] of direct) {
-        const target = netuid === i && value("AutoStakeDestination", hexToU8a4(cold), u16le(i));
+        const target = netuid === i && value2("AutoStakeDestination", hexToU8a5(cold), u16le(i));
         if (!target) continue;
         out.add(target);
         stakes.push([target, cold, i]);
@@ -1771,16 +1894,16 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     });
   }
   await store.loadKeys([
-    ...stakes.flatMap(([hot, cold, i]) => perStake.map((e) => stakeKey(e, hexToU8a4(hot), hexToU8a4(cold), i))),
+    ...stakes.flatMap(([hot, cold, i]) => perStake.map((e) => stakeKey(e, hexToU8a5(hot), hexToU8a5(cold), i))),
     ...live.map((i) => f.entry("System.Account").key(subnetAccount(i)))
   ]);
   if (f.has("PendingBasketDeposits")) {
     const e = f.entry("PendingBasketDeposits");
-    const cursor = value("PendingBasketFlushCursor");
-    const from = cursor ? stripLength(hexToU8a4(cursor)) : e.prefix;
+    const cursor = value2("PendingBasketFlushCursor");
+    const from = cursor ? stripLength(hexToU8a5(cursor)) : e.prefix;
     const turn = under(e.prefix).find((k) => k > from);
     if (turn) {
-      const who = hexToU8a4(`0x${turn.slice(MAP_LENGTH + 32, MAP_LENGTH + 96)}`);
+      const who = hexToU8a5(`0x${turn.slice(MAP_LENGTH + 32, MAP_LENGTH + 96)}`);
       await store.loadKeys([
         ...everySubnet.flatMap((i) => perAccountAndSubnet.map((p) => pairKey(p, who, i))),
         ...perAccount.map((p) => p.key(who)),
@@ -1790,21 +1913,21 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
       await Promise.all(escrow.map((p) => store.loadPrefix(p.under(who, ESCROW))));
     }
   }
-  const sweep = value("AlphaV2MapLastKey");
+  const sweep = value2("AlphaV2MapLastKey");
   if (sweep && f.has("AlphaV2")) {
-    const data = hexToU8a4(sweep);
+    const data = hexToU8a5(sweep);
     if (data[0] === 1) {
       const keys = await store.loadRange(f.entry("AlphaV2").prefix, stripLength(data.subarray(1)));
       const onRoot = keys.slice(0, 200).filter((k) => k.endsWith("0000"));
       if (f.has("StakingColdkeys")) {
         await store.loadKeys(
-          onRoot.map((k) => f.entry("StakingColdkeys").key(hexToU8a4(`0x${k.slice(-68, -4)}`)))
+          onRoot.map((k) => f.entry("StakingColdkeys").key(hexToU8a5(`0x${k.slice(-68, -4)}`)))
         );
       }
     }
   }
-  const lastRound = toNumber(value("Drand.LastStoredRound"));
-  const oldestRound = toNumber(value("Drand.OldestStoredRound"));
+  const lastRound = toNumber(value2("Drand.LastStoredRound"));
+  const oldestRound = toNumber(value2("Drand.OldestStoredRound"));
   await store.loadKeys([
     ...PULSE_WINDOW.flatMap((d) => pulse(lastRound + d)),
     ...[0, 1, 2, 3].flatMap((d) => pulse(oldestRound + d)),
@@ -1825,13 +1948,13 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
       const [who, i] = e.parts[0] === "acct" ? [rest.slice(-68, -4), rest.slice(-4)] : [rest.slice(-64), rest.slice(0, 4)];
       const netuid = toNumber(`0x${i}`);
       await store.loadKeys([
-        ...everySubnet.map((n) => pairKey(e, hexToU8a4(`0x${who}`), n)),
-        ...[...cohort(netuid)].map((h) => pairKey(e, hexToU8a4(h), netuid))
+        ...everySubnet.map((n2) => pairKey(e, hexToU8a5(`0x${who}`), n2)),
+        ...[...cohort(netuid)].map((h) => pairKey(e, hexToU8a5(h), netuid))
       ]);
     } else if (perAccount.includes(e)) {
       await store.loadKeys([
-        ...perAccount.map((p) => p.key(hexToU8a4(`0x${rest.slice(-64)}`))),
-        ...people().map((h) => e.key(hexToU8a4(h)))
+        ...perAccount.map((p) => p.key(hexToU8a5(`0x${rest.slice(-64)}`))),
+        ...people().map((h) => e.key(hexToU8a5(h)))
       ]);
     } else if (perStake.includes(e)) {
       const accounts = [];
@@ -1842,30 +1965,30 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
         const text2 = rest.slice(o, o + length);
         o += length;
         if (part === "net") netuid = toNumber(`0x${text2}`);
-        else accounts.push(hexToU8a4(`0x${text2.slice(-64)}`));
+        else accounts.push(hexToU8a5(`0x${text2.slice(-64)}`));
       }
       const [hot, cold] = accounts;
       await store.loadKeys([
-        ...perStake.flatMap((p) => everySubnet.map((n) => stakeKey(p, hot, cold, n))),
-        ...perStake.flatMap((p) => [...cohort(netuid)].map((h) => stakeKey(p, hexToU8a4(h), cold, netuid)))
+        ...perStake.flatMap((p) => everySubnet.map((n2) => stakeKey(p, hot, cold, n2))),
+        ...perStake.flatMap((p) => [...cohort(netuid)].map((h) => stakeKey(p, hexToU8a5(h), cold, netuid)))
       ]);
     }
   };
   return { live, due, revealing };
 }
-function named(value, accounts, subnets2, name = "") {
-  if (!value || typeof value !== "object") return;
-  if (value.section && value.method && value.argsEntries) {
-    for (const [arg, inner] of value.argsEntries) named(inner, accounts, subnets2, arg);
+function named(value2, accounts, subnets2, name2 = "") {
+  if (!value2 || typeof value2 !== "object") return;
+  if (value2.section && value2.method && value2.argsEntries) {
+    for (const [arg, inner] of value2.argsEntries) named(inner, accounts, subnets2, arg);
     return;
   }
-  const type = value.toRawType?.() ?? "";
-  if (type === "AccountId") accounts.add(value.toHex());
-  else if (type === "u16" && /netuid/i.test(name)) subnets2.add(value.toNumber());
-  else if (type.startsWith('{"_enum"')) named(value.value, accounts, subnets2, name);
-  else if (value.isSome) named(value.unwrap(), accounts, subnets2, name);
-  else if (Array.isArray(value) && value.length <= 1e3)
-    for (const inner of value) named(inner, accounts, subnets2, name);
+  const type = value2.toRawType?.() ?? "";
+  if (type === "AccountId") accounts.add(value2.toHex());
+  else if (type === "u16" && /netuid/i.test(name2)) subnets2.add(value2.toNumber());
+  else if (type.startsWith('{"_enum"')) named(value2.value, accounts, subnets2, name2);
+  else if (value2.isSome) named(value2.unwrap(), accounts, subnets2, name2);
+  else if (Array.isArray(value2) && value2.length <= 1e3)
+    for (const inner of value2) named(inner, accounts, subnets2, name2);
 }
 async function loadForTransactions(f, extrinsics) {
   const { store } = f;
@@ -1889,11 +2012,11 @@ async function loadForTransactions(f, extrinsics) {
   );
   const about = () => calls.flatMap(
     ({ people, subnets: subnets2 }) => [...people].flatMap((h) => {
-      const who = hexToU8a4(h);
+      const who = hexToU8a5(h);
       return [
         ...ofOne.map((e) => e.key(who)),
         ...[...subnets2].flatMap(
-          (n) => ofPair.map((e) => e.parts[0] === "acct" ? e.key(who, u16le(n)) : e.key(u16le(n), who))
+          (n2) => ofPair.map((e) => e.parts[0] === "acct" ? e.key(who, u16le(n2)) : e.key(u16le(n2), who))
         )
       ];
     })
@@ -1901,24 +2024,24 @@ async function loadForTransactions(f, extrinsics) {
   await store.loadKeys([...about(), ...births.map((b) => f.entry("System.BlockHash").key(u32le(b)))]);
   for (const { people } of calls)
     for (const h of [...people]) {
-      const cold = store.kv.get(f.entry("Owner").key(hexToU8a4(h)));
+      const cold = store.kv.get(f.entry("Owner").key(hexToU8a5(h)));
       if (cold) people.add(cold);
     }
   const stakes = calls.filter(({ people }) => people.size <= FEW).flatMap(
     ({ people, subnets: subnets2 }) => [...people].flatMap(
       (a) => [...people].flatMap(
         (b) => [...subnets2].flatMap(
-          (n) => ofStake.map((e) => {
+          (n2) => ofStake.map((e) => {
             const two = [a, b];
-            return e.key(...e.parts.map((p) => p === "net" ? u16le(n) : hexToU8a4(two.shift())));
+            return e.key(...e.parts.map((p) => p === "net" ? u16le(n2) : hexToU8a5(two.shift())));
           })
         )
       )
     )
   );
   await store.loadKeys([...about(), ...stakes]);
-  const slots = new Set(calls.flatMap(({ subnets: subnets2 }) => [...subnets2]).filter((n) => n > 0));
-  await Promise.all([...slots].map((n) => store.loadPrefix(f.entry("Keys").under(u16le(n)))));
+  const slots = new Set(calls.flatMap(({ subnets: subnets2 }) => [...subnets2]).filter((n2) => n2 > 0));
+  await Promise.all([...slots].map((n2) => store.loadPrefix(f.entry("Keys").under(u16le(n2)))));
 }
 async function loadForCall(f, netuid) {
   const { store } = f;
@@ -1934,11 +2057,11 @@ async function loadForCall(f, netuid) {
     ]),
     store.loadPrefix(f.entry("NetworksAdded").prefix)
   ]);
-  const subnets2 = store.under(f.entry("NetworksAdded").prefix).map((k) => hexToU8a4(`0x${k.slice(-4)}`));
+  const subnets2 = store.under(f.entry("NetworksAdded").prefix).map((k) => hexToU8a5(`0x${k.slice(-4)}`));
   const together = slotsTogether(f);
   store.onMiss = async (key2) => {
     const e = f.byPrefix.get(key2.slice(0, MAP_LENGTH));
-    if (e && bySubnet(e)) await store.loadKeys(subnets2.map((n) => e.key(n)));
+    if (e && bySubnet(e)) await store.loadKeys(subnets2.map((n2) => e.key(n2)));
     await together(key2);
   };
 }
@@ -2013,10 +2136,10 @@ var init_loader = __esm({
 function checkNames(f, names, { event = true } = {}) {
   const absent = [];
   const gone = [];
-  for (const name of new Set(names)) {
-    if (f.entries.has(`SubtensorModule.${name}`)) continue;
-    if (f.spec <= (ABSENT_UP_TO[name] ?? 0)) absent.push(name);
-    else gone.push(name);
+  for (const name2 of new Set(names)) {
+    if (f.entries.has(`SubtensorModule.${name2}`)) continue;
+    if (f.spec <= (ABSENT_UP_TO[name2] ?? 0)) absent.push(name2);
+    else gone.push(name2);
   }
   if (event && !hasEvent(f.registry, MINER_PAY_EVENT)) gone.push(`event ${MINER_PAY_EVENT}`);
   if (gone.length) {
@@ -2038,176 +2161,9 @@ var init_names = __esm({
       SubnetEpochConsensus: 473
     };
     MINER_PAY_EVENT = "IncentiveAlphaEmittedToMiners";
-    hasEvent = (registry, name) => registry.metadata.pallets.some(
-      (p) => p.name.toString() === "SubtensorModule" && p.events.isSome && registry.lookup.getSiType(p.events.unwrap().type).def.asVariant.variants.some((v) => v.name.toString() === name)
+    hasEvent = (registry, name2) => registry.metadata.pallets.some(
+      (p) => p.name.toString() === "SubtensorModule" && p.events.isSome && registry.lookup.getSiType(p.events.unwrap().type).def.asVariant.variants.some((v) => v.name.toString() === name2)
     );
-  }
-});
-
-// core/src/pay.ts
-import { hexToU8a as hexToU8a5 } from "@polkadot/util";
-function takeOf(net, rate) {
-  if (net === 0n || rate === 0n) return 0n;
-  if (rate >= PER_U16) return 0n;
-  let total = net * PER_U16 / (PER_U16 - rate);
-  while (total - total * rate / PER_U16 < net) total++;
-  while (total > net && total - 1n - (total - 1n) * rate / PER_U16 >= net) total--;
-  return total - net;
-}
-async function readPay(f, netuid, before, after) {
-  const sub = u16le(netuid);
-  const count = toNumber(await stored2(after, f.entry("SubnetworkN").key(sub)));
-  const mechanisms = toNumber(await effective(f, before, "MechanismCountCurrent", sub)) || 1;
-  const hotkeys = await Promise.all(
-    Array.from({ length: count }, (_, uid) => stored2(after, f.entry("Keys").key(sub, u16le(uid))))
-  );
-  const owner = await stored2(after, f.entry("SubnetOwner").key(sub));
-  const ownerHotkey = await stored2(after, f.entry("SubnetOwnerHotkey").key(sub));
-  const slots = await Promise.all(
-    hotkeys.map(async (h, uid) => {
-      const hotkey = h ?? "0x";
-      const cold = h && await stored2(after, f.entry("Owner").key(hexToU8a5(h)));
-      return {
-        uid,
-        hotkey,
-        miner: Array.from({ length: mechanisms }, () => 0n),
-        own: 0n,
-        root: 0n,
-        take: 0n,
-        ownersSlot: h !== null && (h === ownerHotkey || owner !== null && cold === owner)
-      };
-    })
-  );
-  const events = await stored2(after, f.entry("System.Events").key());
-  for (const { event } of f.registry.createType("Vec<EventRecord>", hexToU8a5(events ?? "0x00"))) {
-    if (event.section !== "subtensorModule" || event.method !== "IncentiveAlphaEmittedToMiners") continue;
-    const index = Number(event.data[0]);
-    if (index % MECHANISM_STEP !== netuid) continue;
-    const mechanism = Math.floor(index / MECHANISM_STEP);
-    event.data[1].forEach((v, uid) => {
-      const slot = slots[uid];
-      if (slot) slot.miner[mechanism] = (slot.miner[mechanism] ?? 0n) + BigInt(v.toString());
-    });
-  }
-  const bySlot = new Map(slots.map((s) => [s.hotkey, s]));
-  let outside = 0n;
-  for (const [name, part] of [
-    ["AlphaDividendsPerSubnet", "own"],
-    ["RootAlphaDividendsPerSubnet", "root"]
-  ]) {
-    const prefix = f.entry(name).under(sub);
-    let cursor = prefix;
-    for (; ; ) {
-      const page = await after.getKeysPaged(prefix, 256, cursor);
-      for (const key2 of page) {
-        const hotkey = `0x${key2.slice(-64)}`;
-        const net = toBig(await stored2(after, key2));
-        if (net === 0n) continue;
-        const rate = toBig(await effective(f, before, "Delegates", hexToU8a5(hotkey)));
-        const take = takeOf(net, rate);
-        const slot = bySlot.get(hotkey);
-        if (slot) {
-          slot[part] += net;
-          slot.take += take;
-        } else outside += net + take;
-      }
-      if (page.length < 256) break;
-      cursor = page.at(-1);
-    }
-  }
-  return {
-    slots,
-    miners: sum(slots.filter((s) => !s.ownersSlot).map(minerPart)),
-    withheld: sum(slots.filter((s) => s.ownersSlot).map(minerPart)),
-    own: sum(slots.map((s) => s.own)),
-    root: sum(slots.map((s) => s.root)),
-    take: sum(slots.map((s) => s.take)),
-    outside
-  };
-}
-async function epochMode(f, layer, netuid) {
-  if (!f.has("SubnetEpochConsensus")) return "yuma";
-  return toNumber(await effective(f, layer, "SubnetEpochConsensus", u16le(netuid))) === 1 ? "null" : "yuma";
-}
-async function sumsOff(f, netuid, before, after, pay) {
-  if (!f.has("SubnetEmissionWeights")) return null;
-  const pots = await readPots(f, before, netuid);
-  const { split } = await readSplit(f, before, netuid);
-  const out = toBig(await stored2(after, f.entry("SubnetAlphaOutEmission").key(u16le(netuid))));
-  const miners = pots.miner + out * split.miner / ONE;
-  const validators = pots.validator + pots.root + out * split.validator / ONE;
-  return {
-    miners: alpha(pay.miners + pay.withheld - miners),
-    validators: alpha(validatorsTotal(pay) - validators)
-  };
-}
-var PER_U16, sum, minerPart, paidTo, validatorsTotal, alpha, totalPaid;
-var init_pay = __esm({
-  "core/src/pay.ts"() {
-    "use strict";
-    init_engine();
-    init_keys();
-    init_pots();
-    PER_U16 = 65535n;
-    sum = (list2) => list2.reduce((a, b) => a + b, 0n);
-    minerPart = (s) => sum(s.miner);
-    paidTo = (s) => (s.ownersSlot ? 0n : minerPart(s)) + s.own + s.root + s.take;
-    validatorsTotal = (p) => p.own + p.root + p.take + p.outside;
-    alpha = (rao) => Number(rao) / 1e9;
-    totalPaid = (p) => alpha(p.miners + p.withheld + validatorsTotal(p));
-  }
-});
-
-// core/src/offered.ts
-async function offeredChanges({ f, netuid }) {
-  const sub = u16le(netuid);
-  const { split, gamma } = await readSplit(f, f.layer, netuid);
-  const usual = newSplit(split, 0n, { owner: 18, validator: 41, burn: 0, recycle: 0, miner: "rest" });
-  const near = (a, b) => (a > b ? a - b : b - a) < ONE / 10000n;
-  const onDefault = gamma === 0n && ["owner", "validator", "miner"].every((p) => near(split[p], usual[p]));
-  const mechanisms = toNumber(await effective(f, f.layer, "MechanismCountCurrent", sub)) || 1;
-  const yuma3 = await effective(f, f.layer, "Yuma3On", sub) === "0x01";
-  const share = Math.floor(65535 / mechanisms);
-  return [
-    onDefault ? COMMON_SPLIT : DEFAULT_SPLIT,
-    `--set epoch_consensus=${await epochMode(f, f.layer, netuid) === "null" ? "yuma" : "null"}`,
-    "--set activity_cutoff_factor=1000",
-    ...mechanisms > 1 ? [
-      `--set mechanism_split=${Array.from({ length: mechanisms }, (_, i) => i ? share : 65535 - share * (mechanisms - 1)).join(",")}`
-    ] : [],
-    `--silence ${await largestValidator(f, f.layer, netuid)}`,
-    `--set yuma3_enabled=${yuma3 ? "off" : "on"}`
-  ];
-}
-async function otherChanges({ f, netuid }) {
-  const liquid = await effective(f, f.layer, "LiquidAlphaOn", u16le(netuid)) === "0x01";
-  const validator = await largestValidator(f, f.layer, netuid);
-  const slots = toNumber(await effective(f, f.layer, "SubnetworkN", u16le(netuid)));
-  const weights = { [slots - 1]: 1, [slots - 2]: 3 };
-  return [
-    `--set liquid_alpha_enabled=${liquid ? "off" : "on"}`,
-    "--set liquid_alpha_consensus_mode=current",
-    "--set alpha_values=45875,58982",
-    "--set bonds_moving_avg=800000",
-    "--set bonds_penalty=0",
-    "--set kappa=40000",
-    "--set max_validators=8",
-    `--stake ${validator}=+100`,
-    `--stake ${validator}=-1`,
-    `--weights ${JSON.stringify([{ validator, mechanism: 0, weights }])}`
-  ];
-}
-var DEFAULT_SPLIT, COMMON_SPLIT;
-var init_offered = __esm({
-  "core/src/offered.ts"() {
-    "use strict";
-    init_apply();
-    init_engine();
-    init_keys();
-    init_pay();
-    init_pots();
-    DEFAULT_SPLIT = "--split owner=18,validator=41,miner=rest";
-    COMMON_SPLIT = "--split miner=33,validator=rest";
   }
 });
 
@@ -2218,36 +2174,36 @@ async function compareEpoch(f, netuid, built, mainnetHash) {
   const before = f.store;
   const fork = (key2) => stored2(built.layer, key2);
   const sub = u16le(netuid);
-  const single = async (name) => f.has(name) ? before.get(f.entry(name).key(sub)) : null;
+  const single = async (name2) => f.has(name2) ? before.get(f.entry(name2).key(sub)) : null;
   const mechanisms = toNumber(await single("MechanismCountCurrent")) || 1;
-  const list2 = [];
+  const list3 = [];
   const absent = checkNames(f, COMPARED, { event: false });
   const hotkeys = /* @__PURE__ */ new Set();
   const each = (names, fn) => Promise.all(
-    names.flatMap((name) => {
-      if (!f.has(name)) return [];
-      const indexes = f.entry(name).parts[0] === "mech" ? mechanismIndexes(netuid, mechanisms) : [netuid];
-      return indexes.map((i) => fn(name, i));
+    names.flatMap((name2) => {
+      if (!f.has(name2)) return [];
+      const indexes = f.entry(name2).parts[0] === "mech" ? mechanismIndexes(netuid, mechanisms) : [netuid];
+      return indexes.map((i) => fn(name2, i));
     })
   );
   await each(
     RESULT_SET.slots,
-    (name, i) => void list2.push({ name, key: f.entry(name).key(u16le(i)), clock: false })
+    (name2, i) => void list3.push({ name: name2, key: f.entry(name2).key(u16le(i)), clock: false })
   );
   await each(
     RESULT_SET.clocks,
-    (name, i) => void list2.push({ name, key: f.entry(name).key(u16le(i)), clock: true })
+    (name2, i) => void list3.push({ name: name2, key: f.entry(name2).key(u16le(i)), clock: true })
   );
-  await each([...RESULT_SET.matrices, ...RESULT_SET.payouts], async (name, i) => {
-    const prefix = f.entry(name).under(u16le(i));
+  await each([...RESULT_SET.matrices, ...RESULT_SET.payouts], async (name2, i) => {
+    const prefix = f.entry(name2).under(u16le(i));
     const keys = new Set(await after.keysUnder(prefix));
     const map = prefix.slice(0, MAP_LENGTH);
     for (let k = await built.layer.findNextKey(map, prefix); k?.startsWith(prefix); k = await built.layer.findNextKey(map, k)) {
       keys.add(k);
     }
     for (const key2 of keys) {
-      list2.push({ name, key: key2, clock: false });
-      if (name.endsWith("DividendsPerSubnet")) hotkeys.add(`0x${key2.slice(-64)}`);
+      list3.push({ name: name2, key: key2, clock: false });
+      if (name2.endsWith("DividendsPerSubnet")) hotkeys.add(`0x${key2.slice(-64)}`);
     }
   });
   const owner = await single("SubnetOwnerHotkey");
@@ -2257,7 +2213,7 @@ async function compareEpoch(f, netuid, built, mainnetHash) {
     if (h) hotkeys.add(h);
   }
   for (const h of hotkeys) {
-    list2.push({
+    list3.push({
       name: "TotalHotkeyAlpha",
       key: f.entry("TotalHotkeyAlpha").key(hexToU8a6(h), sub),
       clock: false
@@ -2266,8 +2222,8 @@ async function compareEpoch(f, netuid, built, mainnetHash) {
   const events = f.entry("System.Events").key();
   const wrote = writtenKeys(built);
   const sinceEpoch = f.entry("BlocksSinceLastStep").key(sub);
-  await after.load([...list2.map((x) => x.key), ...wrote, events, sinceEpoch]);
-  await before.loadKeys(list2.map((x) => x.key));
+  await after.load([...list3.map((x) => x.key), ...wrote, events, sinceEpoch]);
+  await before.loadKeys(list3.map((x) => x.key));
   const out = {
     netuid,
     block: built.number,
@@ -2287,11 +2243,11 @@ async function compareEpoch(f, netuid, built, mainnetHash) {
     if (moved) out.moved++;
     if (moved && same) out.movedEqual++;
   };
-  for (const { name, key: key2, clock } of list2) {
+  for (const { name: name2, key: key2, clock } of list3) {
     const ours2 = await fork(key2);
     const theirs2 = after.get(key2);
     count(ours2 === theirs2, !clock && theirs2 !== await before.get(key2), {
-      name,
+      name: name2,
       key: key2,
       fork: ours2,
       mainnet: theirs2
@@ -2312,8 +2268,8 @@ async function compareWritten(f, built, after) {
       out.equal++;
       continue;
     }
-    const name = f.byPrefix.get(key2.slice(0, MAP_LENGTH))?.full ?? key2;
-    out.differing[name] = (out.differing[name] ?? 0) + 1;
+    const name2 = f.byPrefix.get(key2.slice(0, MAP_LENGTH))?.full ?? key2;
+    out.differing[name2] = (out.differing[name2] ?? 0) + 1;
   }
   return out;
 }
@@ -2452,10 +2408,10 @@ async function checkControl(e, start, built, onStep, { replay = true } = {}) {
     transactions = {
       inBlock: again.outcomes.length,
       applied: again.outcomes.filter(applied).length,
-      notApplied: again.outcomes.flatMap((outcome, i) => {
-        if (applied(outcome)) return [];
+      notApplied: again.outcomes.flatMap((outcome2, i) => {
+        if (applied(outcome2)) return [];
         const { method } = f.registry.createType("Extrinsic", real.extrinsics[i + 1]);
-        return [`${method.section}.${method.method}: ${outcome}`];
+        return [`${method.section}.${method.method}: ${outcome2}`];
       }),
       differWithout: without
     };
@@ -2556,11 +2512,11 @@ var init_real_cases = __esm({
 });
 
 // core/src/real-cases.ts
-function realCases(change) {
-  if (change.kind === "silence") return none("a validator that goes quiet leaves no record of a decision");
-  if (change.kind === "stake") return none("stake moves all the time, so no single move was repeated");
-  if (change.kind === "weights") return none("these are your weights, not a validator's real ones");
-  if (change.kind === "split") {
+function realCases(change2) {
+  if (change2.kind === "silence") return none("a validator that goes quiet leaves no record of a decision");
+  if (change2.kind === "stake") return none("stake moves all the time, so no single move was repeated");
+  if (change2.kind === "weights") return none("these are your weights, not a validator's real ones");
+  if (change2.kind === "split") {
     const c2 = COUNTS.split;
     if (!c2?.cases) return none("no recorded split change was repeated yet");
     return {
@@ -2570,8 +2526,8 @@ function realCases(change) {
       equal: c2.equal
     };
   }
-  const { name } = change.setting;
-  const id = name === "epoch_consensus" ? `${name}=${change.value === "Null" ? "null" : "yuma"}` : name;
+  const { name: name2 } = change2.setting;
+  const id = name2 === "epoch_consensus" ? `${name2}=${change2.value === "Null" ? "null" : "yuma"}` : name2;
   const c = COUNTS[id];
   if (!c?.cases) return none(`no owner's change of ${id} that made a difference was repeated`);
   return {
@@ -2620,7 +2576,7 @@ function describeProof(p) {
     lines.push(
       `  transactions ${t.applied} of ${t.inBlock} applied; without them ${t.differWithout} values differed`
     );
-    for (const n of t.notApplied) lines.push(`    not applied: ${n}`);
+    for (const n2 of t.notApplied) lines.push(`    not applied: ${n2}`);
   }
   for (const d of p.differences) lines.push(`    differs: ${d.name} ${d.key}`);
   if (p.absent.length) lines.push(`  not in runtime ${p.spec}: ${p.absent.join(", ")}`);
@@ -2666,18 +2622,18 @@ function describeReport(r, { max = 12 } = {}) {
   const { totals: t, pot } = r;
   const partly = r.tempo !== void 0 && pot.blocks < pot.of;
   const whole2 = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
-  const share = (n) => `${(100 * n / (whole2 || 1)).toFixed(2)}%`;
+  const share = (n2) => `${(100 * n2 / (whole2 || 1)).toFixed(2)}%`;
   const pay = partly ? share : amount;
   const unit = partly ? "of the pay" : "alpha";
   const pays = (w) => `${pay(w.before)} -> ${pay(w.after)}`;
-  const slots = (title, list2) => {
-    out.push(`${title} (${list2.length})`);
-    for (const s of list2.slice(0, max))
+  const slots = (title, list3) => {
+    out.push(`${title} (${list3.length})`);
+    for (const s of list3.slice(0, max))
       out.push(
         `  slot ${String(s.uid).padStart(4)}  ${s.role.join("+").padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s).padStart(8)}`
       );
-    if (list2.length > max) out.push(`  and ${list2.length - max} more: use --json for all of them`);
-    if (!list2.length) out.push("  nobody");
+    if (list3.length > max) out.push(`  and ${list3.length - max} more: use --json for all of them`);
+    if (!list3.length) out.push("  nobody");
     out.push("");
   };
   slots("Lose", down);
@@ -2757,8 +2713,8 @@ var init_report = __esm({
   "core/src/report.ts"() {
     "use strict";
     init_report_types();
-    plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-    amount = (n) => n > 0 && n < 1e-4 ? "<0.0001" : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4);
+    plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
+    amount = (n2) => n2 > 0 && n2 < 1e-4 ? "<0.0001" : n2 >= 100 ? n2.toFixed(1) : n2 >= 1 ? n2.toFixed(2) : n2.toFixed(4);
     percentText = (s) => s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
     byAlpha = (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before);
     losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
@@ -2796,26 +2752,26 @@ var init_report = __esm({
 
 // core/src/send.ts
 import { u8aToHex as u8aToHex6 } from "@polkadot/util";
-async function sendableFrom(guard, sibling, netuid, change, at) {
-  if (change.kind !== "split" && change.kind !== "setting") return null;
-  if (change.kind === "setting" && change.setting.sender === "root") return null;
-  const head = at ?? (await finalizedHead(guard)).number;
+async function sendableFrom(guard, sibling, netuid, change2, at2) {
+  if (change2.kind !== "split" && change2.kind !== "setting") return null;
+  if (change2.kind === "setting" && change2.setting.sender === "root") return null;
+  const head = at2 ?? (await finalizedHead(guard)).number;
   const f = await openFork({ block: head, guard, sibling });
-  if (change.kind === "setting" && change.setting.name === "epoch_consensus")
+  if (change2.kind === "setting" && change2.setting.name === "epoch_consensus")
     await loadNextBlock(f, { netuids: [netuid] });
   else await loadForCall(f, netuid);
   const from = await ownerOf(f, f.layer, netuid);
   let owner;
-  if (change.kind === "setting") owner = await settingCall(f, f.layer, netuid, change.setting, change.value);
+  if (change2.kind === "setting") owner = await settingCall(f, f.layer, netuid, change2.setting, change2.value);
   else {
     const { split, gamma } = await readSplit(f, f.layer, netuid);
-    owner = await splitCall(f, f.layer, netuid, newSplit(split, gamma, change.parts));
+    owner = await splitCall(f, f.layer, netuid, newSplit(split, gamma, change2.parts));
   }
   return tryBlocks(f, netuid, head, { ...owner, from });
 }
 async function tryBlocks(f, netuid, head, owner) {
   const sub = u16le(netuid);
-  const num = async (name, ...parts) => toNumber(await effective(f, f.layer, name, ...parts));
+  const num = async (name2, ...parts) => toNumber(await effective(f, f.layer, name2, ...parts));
   const schedule = {
     tempo: await num("Tempo", sub),
     lastEpoch: await num("LastEpochBlock", sub),
@@ -2834,14 +2790,14 @@ async function tryBlocks(f, netuid, head, owner) {
   const first = firstOpen(schedule, Math.max(head + 1, last ? last + wait : 0));
   const second = first === null ? null : firstOpen(schedule, first + wait);
   if (first === null || second === null || first - head > FAR) return unconfirmed;
-  const at = (b, more = []) => f.layer.fork([
+  const at2 = (b, more = []) => f.layer.fork([
     [f.entry("LastEpochBlock").key(sub), u8aToHex6(u64le(epochBefore(schedule, b)))],
     [f.entry("BlocksSinceLastStep").key(sub), u8aToHex6(u64le(b - epochBefore(schedule, b)))],
     [f.entry("PendingEpochAt").key(sub), null],
     [f.entry("System.Number").key(), u8aToHex6(u32le(b))],
     ...more
   ]);
-  const answer = async (b, more) => (await applyCall(f, at(b, more), { from: owner.from, call: owner.call })).error;
+  const answer = async (b, more) => (await applyCall(f, at2(b, more), { from: owner.from, call: owner.call })).error;
   const sent = [[owner.timer, u8aToHex6(u64le(first))]];
   const accepted = await answer(first);
   if (accepted !== null) {
@@ -2896,16 +2852,16 @@ import { hexToU8a as hexToU8a7 } from "@polkadot/util";
 async function slotValues(f, netuid, after, mechanisms) {
   const perSubnet = {};
   const perMechanism = Array.from({ length: mechanisms }, () => ({}));
-  for (const name of SLOT_LISTS) {
-    if (!f.has(name)) continue;
-    const e = f.entry(name);
-    if (e.parts[0] !== "mech") perSubnet[lower(name)] = u16List(await stored2(after, e.key(u16le(netuid))));
+  for (const name2 of SLOT_LISTS) {
+    if (!f.has(name2)) continue;
+    const e = f.entry(name2);
+    if (e.parts[0] !== "mech") perSubnet[lower(name2)] = u16List(await stored2(after, e.key(u16le(netuid))));
     else
       for (const [m, i] of mechanismIndexes(netuid, mechanisms).entries())
-        perMechanism[m][lower(name)] = u16List(await stored2(after, e.key(u16le(i))));
+        perMechanism[m][lower(name2)] = u16List(await stored2(after, e.key(u16le(i))));
   }
-  for (const name of SLOT_FLAGS)
-    if (f.has(name)) perSubnet[lower(name)] = boolList(await stored2(after, f.entry(name).key(u16le(netuid))));
+  for (const name2 of SLOT_FLAGS)
+    if (f.has(name2)) perSubnet[lower(name2)] = boolList(await stored2(after, f.entry(name2).key(u16le(netuid))));
   return { perSubnet, perMechanism };
 }
 async function runEpoch(e, f, start) {
@@ -2950,7 +2906,7 @@ async function slotReports(netuid, a, b, floor = MOVED_ALPHA) {
     );
     const held = [minerPart(x), minerPart(y)];
     if (!before && !after && !held[0] && !held[1] && !changed) continue;
-    const pct = percent(before, after);
+    const pct2 = percent(before, after);
     const large = Math.max(alpha(before), alpha(after)) >= floor;
     const validator = x.own + x.root + x.take + y.own + y.root + y.take > 0n;
     const miner = minerPart(x) + minerPart(y) > 0n;
@@ -2964,8 +2920,8 @@ async function slotReports(netuid, a, b, floor = MOVED_ALPHA) {
       ],
       before: alpha(before),
       after: alpha(after),
-      pct,
-      moved: large && before !== after && (pct === null || Math.abs(pct) >= MOVED_PERCENT),
+      pct: pct2,
+      moved: large && before !== after && (pct2 === null || Math.abs(pct2) >= MOVED_PERCENT),
       withheld: x.ownersSlot || y.ownersSlot ? { before: x.ownersSlot ? alpha(held[0]) : 0, after: y.ownersSlot ? alpha(held[1]) : 0 } : null,
       parts: {
         miner: { before: x.ownersSlot ? 0 : alpha(held[0]), after: y.ownersSlot ? 0 : alpha(held[1]) },
@@ -3069,7 +3025,7 @@ async function baseReport({ e, a, b, branches, control: control2, split, fill, p
 }
 async function whatIf(o) {
   const started = Date.now();
-  const { netuid, change, guard = new Guard(), cache, onStep } = o;
+  const { netuid, change: change2, guard = new Guard(), cache, onStep } = o;
   const last = await lastEpoch(guard, netuid, o.block);
   if (o.block !== void 0 && last.block !== o.block)
     throw new NoEpoch(
@@ -3077,11 +3033,11 @@ async function whatIf(o) {
     );
   const e = await openEpoch({ netuid, block: last.block, guard, cache }, onStep);
   const { f } = e;
-  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change, last.head);
+  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change2, last.head);
   try {
     const branches = new Branches(f);
-    const split = await applyChange(branches, netuid, change);
-    onStep?.(`change is in place before the epoch: ${change.text}`);
+    const split = await applyChange(branches, netuid, change2);
+    onStep?.(`change is in place before the epoch: ${change2.text}`);
     const a = await runEpoch(e, f, branches.control);
     const b = await runEpoch(e, f, branches.changed);
     onStep?.(`ran the epoch of block ${last.block} twice, unchanged and changed`);
@@ -3103,19 +3059,19 @@ async function whatIf(o) {
     }
     const asked = await sending;
     const send = asked && o.asOf ? { ...asked, source: "snapshot", text: `${o.asOf} ${asked.text}` } : asked;
-    const moves = change.kind === "setting" ? change.setting.moves : "miners and validators";
+    const moves = change2.kind === "setting" ? change2.setting.moves : "miners and validators";
     const report = {
       ...await baseReport({ e, a, b, branches, control: control2, split, fill }),
       kind: "change",
       runtime: { spec: f.spec, sha256: await codeHash(f), source: "chain", migrations: "none" },
       change: {
-        kind: change.kind,
-        text: change.text,
+        kind: change2.kind,
+        text: change2.text,
         moves,
-        sender: change.kind === "setting" ? change.setting.sender : change.kind === "split" ? "owner" : null,
-        inForce: change.kind === "split" ? sameSplit(split) : change.kind === "setting" && changesNothing(f, branches.wrote),
+        sender: change2.kind === "setting" ? change2.setting.sender : change2.kind === "split" ? "owner" : null,
+        inForce: change2.kind === "split" ? sameSplit(split) : change2.kind === "setting" && changesNothing(f, branches.wrote),
         wrote: branches.wrote,
-        realCase: realCases(change)
+        realCase: realCases(change2)
       },
       send,
       next: "",
@@ -3158,11 +3114,11 @@ var init_whatif = __esm({
       "StakeWeight"
     ];
     SLOT_FLAGS = ["ValidatorPermit", "Active"];
-    lower = (name) => name[0].toLowerCase() + name.slice(1);
+    lower = (name2) => name2[0].toLowerCase() + name2.slice(1);
     both = (a, b, uid) => Object.fromEntries(
-      [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].map((name) => [
-        name,
-        { before: a[name]?.[uid] ?? null, after: b[name]?.[uid] ?? null }
+      [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].map((name2) => [
+        name2,
+        { before: a[name2]?.[uid] ?? null, after: b[name2]?.[uid] ?? null }
       ])
     );
     percent = (before, after) => before === 0n ? null : Number((after - before) * 100000000n / before) / 1e6;
@@ -3174,7 +3130,7 @@ var init_whatif = __esm({
       gamma: alpha(p.gamma)
     });
     sameSplit = ({ old, next }) => SPLIT_PARTS.every((p) => (old[p] > next[p] ? old[p] - next[p] : next[p] - old[p]) < ONE / 1000000n);
-    whenToSend = (guard, f, netuid, change, head) => sendableFrom(guard, f, netuid, change).catch(
+    whenToSend = (guard, f, netuid, change2, head) => sendableFrom(guard, f, netuid, change2).catch(
       (err) => ({
         status: "unconfirmed",
         source: "node",
@@ -3184,6 +3140,74 @@ var init_whatif = __esm({
         text: `We could not confirm when you may send this: ${plainText(String(err.message), 160)}`
       })
     );
+  }
+});
+
+// core/src/facts.ts
+import { hexToU8a as hexToU8a8 } from "@polkadot/util";
+var init_facts = __esm({
+  "core/src/facts.ts"() {
+    "use strict";
+    init_change();
+    init_engine();
+    init_errors();
+    init_keys();
+    init_pay();
+    init_pots();
+    init_whatif();
+  }
+});
+
+// core/src/offered.ts
+async function offeredChanges({ f, netuid }) {
+  const sub = u16le(netuid);
+  const { split, gamma } = await readSplit(f, f.layer, netuid);
+  const usual = newSplit(split, 0n, { owner: 18, validator: 41, burn: 0, recycle: 0, miner: "rest" });
+  const near = (a, b) => (a > b ? a - b : b - a) < ONE / 10000n;
+  const onDefault = gamma === 0n && ["owner", "validator", "miner"].every((p) => near(split[p], usual[p]));
+  const mechanisms = toNumber(await effective(f, f.layer, "MechanismCountCurrent", sub)) || 1;
+  const yuma3 = await effective(f, f.layer, "Yuma3On", sub) === "0x01";
+  const share = Math.floor(65535 / mechanisms);
+  return [
+    onDefault ? COMMON_SPLIT : DEFAULT_SPLIT,
+    `--set epoch_consensus=${await epochMode(f, f.layer, netuid) === "null" ? "yuma" : "null"}`,
+    "--set activity_cutoff_factor=1000",
+    ...mechanisms > 1 ? [
+      `--set mechanism_split=${Array.from({ length: mechanisms }, (_, i) => i ? share : 65535 - share * (mechanisms - 1)).join(",")}`
+    ] : [],
+    `--silence ${await largestValidator(f, f.layer, netuid)}`,
+    `--set yuma3_enabled=${yuma3 ? "off" : "on"}`
+  ];
+}
+async function otherChanges({ f, netuid }) {
+  const liquid = await effective(f, f.layer, "LiquidAlphaOn", u16le(netuid)) === "0x01";
+  const validator = await largestValidator(f, f.layer, netuid);
+  const slots = toNumber(await effective(f, f.layer, "SubnetworkN", u16le(netuid)));
+  const weights = { [slots - 1]: 1, [slots - 2]: 3 };
+  return [
+    `--set liquid_alpha_enabled=${liquid ? "off" : "on"}`,
+    "--set liquid_alpha_consensus_mode=current",
+    "--set alpha_values=45875,58982",
+    "--set bonds_moving_avg=800000",
+    "--set bonds_penalty=0",
+    "--set kappa=40000",
+    "--set max_validators=8",
+    `--stake ${validator}=+100`,
+    `--stake ${validator}=-1`,
+    `--weights ${JSON.stringify([{ validator, mechanism: 0, weights }])}`
+  ];
+}
+var DEFAULT_SPLIT, COMMON_SPLIT;
+var init_offered = __esm({
+  "core/src/offered.ts"() {
+    "use strict";
+    init_apply();
+    init_engine();
+    init_keys();
+    init_pay();
+    init_pots();
+    DEFAULT_SPLIT = "--split owner=18,validator=41,miner=rest";
+    COMMON_SPLIT = "--split miner=33,validator=rest";
   }
 });
 
@@ -3206,8 +3230,8 @@ async function sentText(f, row, setting2, extrinsics) {
     for (const call of callsIn(tx.method)) {
       if (call.section !== "adminUtils" || call.method !== setting2.call) continue;
       if (Number(call.args[0]) !== row.netuid) continue;
-      const value = call.args[1].toJSON();
-      const typed = typeof value === "boolean" ? value ? "on" : "off" : String(value).toLowerCase();
+      const value2 = call.args[1].toJSON();
+      const typed = typeof value2 === "boolean" ? value2 ? "on" : "off" : String(value2).toLowerCase();
       return `--set ${setting2.name}=${typed}`;
     }
   }
@@ -3224,12 +3248,12 @@ async function proveChange(row, o = {}) {
   if (consensus) await loadNextBlock(early, { netuids: [netuid] });
   else await loadForCall(early, netuid);
   const text2 = await sentText(early, row, setting2, (await mainnetBlock(guard, row.call)).extrinsics);
-  const change = parseChange(text2);
-  const owner = await settingCall(early, early.layer, netuid, setting2, change.value);
+  const change2 = parseChange(text2);
+  const owner = await settingCall(early, early.layer, netuid, setting2, change2.value);
   const learned = await applyCall(early, early.layer, {
     from: owner.from,
     call: owner.call,
-    lift: timersOf(early, netuid, owner.timer).map(({ key: key2, value }) => [key2, value])
+    lift: timersOf(early, netuid, owner.timer).map(({ key: key2, value: value2 }) => [key2, value2])
   });
   if (learned.error) throw new Error(`the owner's call fails on the block before it: ${learned.error}`);
   await cache?.save(early.store);
@@ -3250,17 +3274,17 @@ async function proveChange(row, o = {}) {
     else leftAlone.push(storageName(f, key2));
   }
   const start = f.layer.fork(putBack);
-  const at = f.entry(setting2.entry).key(u16le(netuid));
-  const was = row.changed ? row.before : await stored2(early.layer, at);
-  const became = row.changed ? row.after : new Map(learned.wrote).get(at);
+  const at2 = f.entry(setting2.entry).key(u16le(netuid));
+  const was = row.changed ? row.before : await stored2(early.layer, at2);
+  const became = row.changed ? row.after : new Map(learned.wrote).get(at2);
   if (became === void 0) throw new Integrity(`the owner's call did not write ${setting2.entry}`);
-  if (await stored2(start, at) !== was)
+  if (await stored2(start, at2) !== was)
     throw new Integrity(`after the put-back ${setting2.entry} is not what it was before the owner's call`);
   const b = new Branches(f, start);
   const hidden = consensus ? await hiddenWeights(f, start, netuid) : [];
   b.putAside = hidden.map((key2) => ({ label: "hidden weights sent after the real call", key: key2, value: null }));
-  await (o.change ?? applyChange)(b, netuid, change);
-  if (!o.change && await stored2(b.changed, at) !== became)
+  await (o.change ?? applyChange)(b, netuid, change2);
+  if (!o.change && await stored2(b.changed, at2) !== became)
     throw new Integrity(`the change wrote another value to ${setting2.entry} than the owner's call did`);
   const withIt = await runEpoch(e, f, b.changed);
   const without = await runEpoch(e, f, b.control);
@@ -3336,28 +3360,28 @@ async function get(url, what, fetcher) {
 async function releasesBetween(from, to, fetcher = fetch) {
   const found = /* @__PURE__ */ new Set();
   for (let page = 1; page <= 10; page++) {
-    const list2 = await (await get(`${API}?per_page=100&page=${page}`, "list", fetcher)).json();
-    for (const { tag_name } of list2) if (/^v\d+$/.test(tag_name)) found.add(Number(tag_name.slice(1)));
-    if (list2.length < 100 || Math.min(...found) <= from) break;
+    const list3 = await (await get(`${API}?per_page=100&page=${page}`, "list", fetcher)).json();
+    for (const { tag_name } of list3) if (/^v\d+$/.test(tag_name)) found.add(Number(tag_name.slice(1)));
+    if (list3.length < 100 || Math.min(...found) <= from) break;
   }
   for (const v of [from, to]) if (!found.has(v)) throw new Usage(`there is no release v${v}: see ${RELEASES}`);
   if (from >= to) throw new Usage(`--from must be older than --to: v${from} is not older than v${to}`);
   return [...found].filter((v) => v >= from && v <= to).sort((a, b) => a - b);
 }
 async function fetchRelease(spec, { cache, fetcher = fetch } = {}) {
-  const name = `v${spec}`;
-  const at = `${RELEASES}/download/${name}`;
-  const manifest = await (await get(`${at}/upgrade-manifest.json`, name, fetcher)).json();
+  const name2 = `v${spec}`;
+  const at2 = `${RELEASES}/download/${name2}`;
+  const manifest = await (await get(`${at2}/upgrade-manifest.json`, name2, fetcher)).json();
   const expected = String(manifest.wasm_sha256 ?? "").replace(/^0x/, "");
   if (!/^[0-9a-f]{64}$/.test(expected) || manifest.spec_version !== spec)
-    throw new Integrity(`the manifest of release ${name} does not name its runtime`);
+    throw new Integrity(`the manifest of release ${name2} does not name its runtime`);
   let code2 = await cache?.load(expected);
   if (!code2) {
-    code2 = new Uint8Array(await (await get(`${at}/subtensor.wasm`, name, fetcher)).arrayBuffer());
+    code2 = new Uint8Array(await (await get(`${at2}/subtensor.wasm`, name2, fetcher)).arrayBuffer());
     const actual = await sha256(code2);
     if (actual !== expected)
       throw new Integrity(
-        `release ${name} has another checksum than its manifest: ${actual}, not ${expected}`
+        `release ${name2} has another checksum than its manifest: ${actual}, not ${expected}`
       );
     await cache?.save(expected, code2);
   }
@@ -3410,27 +3434,27 @@ var init_releases = __esm({
 });
 
 // core/src/snapshot.ts
-import { hexToU8a as hexToU8a8, u8aToHex as u8aToHex8 } from "@polkadot/util";
+import { hexToU8a as hexToU8a9, u8aToHex as u8aToHex8 } from "@polkadot/util";
 function pack(s) {
   const w = new Writer();
   w.bytes(text.encode(FORMAT));
   w.bytes(text.encode(JSON.stringify([...s.answers])));
   const codes = [...new Set([...s.states.values()].map((x) => x.kv.get(RUNTIME_CODE)).filter((c) => !!c))];
   w.number(codes.length);
-  for (const c of codes) w.bytes(hexToU8a8(c));
+  for (const c of codes) w.bytes(hexToU8a9(c));
   w.number(s.states.size);
   for (const [hash, state] of s.states) {
-    w.bytes(hexToU8a8(hash));
+    w.bytes(hexToU8a9(hash));
     w.bytes(text.encode(JSON.stringify(state.spans)));
     w.number(codes.indexOf(state.kv.get(RUNTIME_CODE) ?? "") + 1);
     const keys = [...state.kv.keys(), ...state.bare].filter((k) => k !== RUNTIME_CODE).sort();
     w.number(keys.length);
     let last = new Uint8Array();
     for (const k of keys) {
-      const u = hexToU8a8(k);
-      const n = shared(last, u);
-      w.number(n);
-      w.bytes(u.subarray(n));
+      const u = hexToU8a9(k);
+      const n2 = shared(last, u);
+      w.number(n2);
+      w.bytes(u.subarray(n2));
       last = u;
     }
     for (const k of keys) {
@@ -3439,7 +3463,7 @@ function pack(s) {
       else if (v === null) w.number(empty);
       else {
         w.number(2);
-        w.bytes(hexToU8a8(v));
+        w.bytes(hexToU8a9(v));
       }
     }
   }
@@ -3459,11 +3483,11 @@ function unpack(data) {
     const code2 = codes[r.number() - 1];
     let last = new Uint8Array();
     const keys = Array.from({ length: r.number() }, () => {
-      const n = r.number();
+      const n2 = r.number();
       const rest = r.bytes();
-      const u = new Uint8Array(n + rest.length);
-      u.set(last.subarray(0, n));
-      u.set(rest, n);
+      const u = new Uint8Array(n2 + rest.length);
+      u.set(last.subarray(0, n2));
+      u.set(rest, n2);
       last = u;
       return u8aToHex8(u);
     });
@@ -3485,11 +3509,11 @@ async function sealSnapshot(s, facts) {
     manifest: {
       version: 1,
       ...facts,
-      wasmSha256: code2 ? await sha256Hex(hexToU8a8(code2)) : "",
+      wasmSha256: code2 ? await sha256Hex(hexToU8a9(code2)) : "",
       builtAt: (/* @__PURE__ */ new Date()).toISOString(),
       keys: values.length,
       knownEmpty: values.filter((v) => v === null).length,
-      prefixes: [...s.states.values()].reduce((n, x) => n + x.spans.length, 0),
+      prefixes: [...s.states.values()].reduce((n2, x) => n2 + x.spans.length, 0),
       expected: s.states.get(facts.blockHash)?.kv.size ?? 0,
       bytes: file.length,
       sha256: await sha256Hex(file)
@@ -3505,7 +3529,7 @@ async function openSnapshot(m, file) {
     );
   return unpack(await through(file, new DecompressionStream("gzip")));
 }
-async function verifySnapshot(s, m, guard, { sample = 200, random = Math.random } = {}) {
+async function verifySnapshot(s, m, guard, { sample: sample2 = 200, random = Math.random } = {}) {
   const different = [];
   const check = async (hash, keys) => {
     const { kv } = s.states.get(hash);
@@ -3520,7 +3544,7 @@ async function verifySnapshot(s, m, guard, { sample = 200, random = Math.random 
     ([hash, x]) => hash === m.blockHash ? [] : [...x.kv.keys()].filter((k) => k !== RUNTIME_CODE).map((k) => [hash, k])
   );
   const picked = Array.from(
-    { length: Math.min(sample, all.length) },
+    { length: Math.min(sample2, all.length) },
     () => all[Math.floor(random() * all.length)]
   );
   for (const hash of new Set(picked.map(([h]) => h)))
@@ -3568,6 +3592,8 @@ var init_snapshot = __esm({
       #node;
       /** ask the node first where the chain's newest block is */
       #live;
+      /** a trimmed file, used with no node: keys it lacks are left out of an answer for many keys */
+      partial = false;
       constructor({ node, live = false } = {}) {
         this.#node = node;
         this.#live = live;
@@ -3578,6 +3604,21 @@ var init_snapshot = __esm({
         for (const [k, v] of this.states) s.states.set(k, v);
         for (const [k, v] of this.answers) s.answers.set(k, v);
         return s;
+      }
+      /**
+       * Forget what nobody read, to make a smaller file. A span says "what I do not list in here is empty", so inside one
+       * every stored value has to stay, and only the empty ones may go. Outside a span a forgotten key is unknown again, so
+       * it is read from the node or refused offline: never answered as empty.
+       */
+      prune(hash, read2) {
+        const s = this.states.get(hash);
+        if (!s) return;
+        for (const [key2, value2] of s.kv) {
+          if (read2.has(key2) || key2 === RUNTIME_CODE) continue;
+          const inSpan = s.spans.some(([from, to]) => from < key2 && key2 <= to);
+          if (!inSpan || value2 === null) s.kv.delete(key2);
+        }
+        s.sorted = void 0;
       }
       async send(method, p) {
         const hash = { state_queryStorageAt: p[1], state_getStorage: p[1], state_getKeysPaged: p[3] }[method];
@@ -3619,7 +3660,8 @@ var init_snapshot = __esm({
         }
         const keys = method === "state_getStorage" ? [p[0]] : p[0];
         const lacking = keys.filter((k) => this.#value(s, k) === void 0);
-        if (lacking.length) {
+        const leave2 = this.partial && !this.#node && method === "state_queryStorageAt";
+        if (lacking.length && !leave2) {
           const r = await this.#ask("state_queryStorageAt", [lacking, hash], `the key ${lacking[0]}`, lacking[0]);
           const got = new Map(r[0]?.changes ?? []);
           for (const k of lacking) {
@@ -3661,15 +3703,15 @@ var init_snapshot = __esm({
       bytes(u) {
         this.#parts.push(compactOf(u.length), u);
       }
-      number(n) {
-        this.#parts.push(compactOf(n));
+      number(n2) {
+        this.#parts.push(compactOf(n2));
       }
       done() {
-        const out = new Uint8Array(this.#parts.reduce((n, p) => n + p.length, 0));
-        let at = 0;
+        const out = new Uint8Array(this.#parts.reduce((n2, p) => n2 + p.length, 0));
+        let at2 = 0;
         for (const p of this.#parts) {
-          out.set(p, at);
-          at += p.length;
+          out.set(p, at2);
+          at2 += p.length;
         }
         return out;
       }
@@ -3681,21 +3723,21 @@ var init_snapshot = __esm({
         this.#u = u;
       }
       number() {
-        const [after, n] = compactAt(this.#u, this.#at);
+        const [after, n2] = compactAt(this.#u, this.#at);
         this.#at = after;
-        return n;
+        return n2;
       }
       bytes() {
-        const n = this.number();
-        this.#at += n;
-        return this.#u.subarray(this.#at - n, this.#at);
+        const n2 = this.number();
+        this.#at += n2;
+        return this.#u.subarray(this.#at - n2, this.#at);
       }
     };
     FORMAT = "dryfork snapshot 1";
     shared = (a, b) => {
-      const n = Math.min(a.length, b.length);
+      const n2 = Math.min(a.length, b.length);
       let i = 0;
-      while (i < n && a[i] === b[i]) i++;
+      while (i < n2 && a[i] === b[i]) i++;
       return i;
     };
     bare = 1;
@@ -3712,9 +3754,9 @@ var init_snapshot = __esm({
 // core/src/tempo.ts
 async function fellSilent(f, netuid, was, is) {
   const sub = u16le(netuid);
-  const list2 = async (layer, name) => boolList(await stored2(layer, f.entry(name).key(sub)));
-  const [active, still] = [await list2(was, "Active"), await list2(is, "Active")];
-  const permits = await list2(was, "ValidatorPermit");
+  const list3 = async (layer, name2) => boolList(await stored2(layer, f.entry(name2).key(sub)));
+  const [active, still] = [await list3(was, "Active"), await list3(is, "Active")];
+  const permits = await list3(was, "ValidatorPermit");
   const stake = u16List(await stored2(was, f.entry("StakeWeight").key(sub)));
   const counted = active.flatMap((on, uid) => on && permits[uid] ? [uid] : []);
   const silent = counted.filter((uid) => !still[uid]);
@@ -3726,7 +3768,7 @@ async function fellSilent(f, netuid, was, is) {
 }
 async function whatIfTempo(o) {
   const started = Date.now();
-  const { netuid, change, guard = new Guard(), cache, onStep } = o;
+  const { netuid, change: change2, guard = new Guard(), cache, onStep } = o;
   const last = await lastEpoch(guard, netuid, o.block);
   if (o.block !== void 0 && last.block !== o.block)
     throw new NoEpoch(
@@ -3736,7 +3778,7 @@ async function whatIfTempo(o) {
   const { f, real } = e;
   const sub = u16le(netuid);
   const keep = () => cache?.save(f.store).catch((err) => onStep?.(`could not keep the state for next time: ${err.message}`));
-  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change, last.head);
+  const sending = o.send === false ? Promise.resolve(null) : whenToSend(guard, f, netuid, change2, last.head);
   try {
     const tempo = toNumber(await effective(f, f.layer, "Tempo", sub));
     const blocks = o.blocks ?? Math.min(DEFAULT_BLOCKS, tempo);
@@ -3754,23 +3796,23 @@ async function whatIfTempo(o) {
         f.entry("PendingEpochAt").key(sub),
         `0x${[...u64le(epochBlock)].map((b2) => b2.toString(16).padStart(2, "0")).join("")}`
       );
-    const split = await applyChange(branches, netuid, change, {
+    const split = await applyChange(branches, netuid, change2, {
       epochBlock,
       now: last.block,
       dividePots: false
     });
-    onStep?.(`change is in place after block ${last.block}: ${change.text}`);
-    const tip = (layer) => ({ number: last.block, hash: real.hash, layer });
-    const tips = [tip(branches.control), tip(branches.changed)];
+    onStep?.(`change is in place after block ${last.block}: ${change2.text}`);
+    const tip2 = (layer) => ({ number: last.block, hash: real.hash, layer });
+    const tips = [tip2(branches.control), tip2(branches.changed)];
     const starts = [branches.control, branches.changed];
     const built = [];
     const ran = f.entry("LastMechansimStepBlock").key(sub);
     const did = async (b2) => toNumber(await stored2(b2.layer, ran)) === b2.number;
     for (let i = 1; ; i++) {
       await loadNextBlock(f, { layer: tips[0].layer, block: tips[0].number });
-      for (const [side2, at] of tips.entries()) {
-        starts[side2] = at.layer;
-        const b2 = await buildBlock(f, at);
+      for (const [side2, at2] of tips.entries()) {
+        starts[side2] = at2.layer;
+        const b2 = await buildBlock(f, at2);
         built[side2] = b2;
         tips[side2] = {
           number: b2.number,
@@ -3816,11 +3858,11 @@ async function whatIfTempo(o) {
       pot: { ...base.pot, dividedAgain: false },
       runtime: { spec: f.spec, sha256: await codeHash(f), source: "chain", migrations: "none" },
       change: {
-        kind: change.kind,
-        text: change.text,
-        moves: change.kind === "setting" ? change.setting.moves : "miners and validators",
-        sender: change.kind === "setting" ? change.setting.sender : change.kind === "split" ? "owner" : null,
-        inForce: split ? sameSplit(split) : change.kind === "setting" && changesNothing(f, branches.wrote),
+        kind: change2.kind,
+        text: change2.text,
+        moves: change2.kind === "setting" ? change2.setting.moves : "miners and validators",
+        sender: change2.kind === "setting" ? change2.setting.sender : change2.kind === "split" ? "owner" : null,
+        inForce: split ? sameSplit(split) : change2.kind === "setting" && changesNothing(f, branches.wrote),
         wrote: branches.wrote,
         realCase: {
           source: "none",
@@ -3864,15 +3906,15 @@ var init_tempo = __esm({
 });
 
 // core/src/upgrade.ts
-import { hexToU8a as hexToU8a9 } from "@polkadot/util";
+import { hexToU8a as hexToU8a10 } from "@polkadot/util";
 async function recordedVersion(f, layer) {
   const raw = await stored2(layer, f.entry("System.LastRuntimeUpgrade").key());
-  return raw ? compactAt(hexToU8a9(raw), 0)[1] : 0;
+  return raw ? compactAt(hexToU8a10(raw), 0)[1] : 0;
 }
 async function migrationsRunning(f, layer) {
   const names = [...f.entries.values()].filter((e) => !e.parts.length && /Migration$/.test(e.name));
   const held = await Promise.all(names.map(async (e) => await stored2(layer, e.key()) ? e.full : null));
-  return held.filter((n) => n !== null);
+  return held.filter((n2) => n2 !== null);
 }
 async function comparePair(o, from, to, head) {
   const started = Date.now();
@@ -3983,6 +4025,474 @@ var init_upgrade = __esm({
   }
 });
 
+// core/src/view/text.ts
+var escapeText;
+var init_text = __esm({
+  "core/src/view/text.ts"() {
+    "use strict";
+    escapeText = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  }
+});
+
+// core/src/view/report.ts
+function opened(s) {
+  const rows = (values, prefix = "") => Object.entries(values).map(
+    ([k, v]) => `<tr${v.before !== v.after ? ' class="differs"' : ""}><th>${prefix}${STORED[k] ?? escapeText(k)}</th><td>${value(v.before)}</td><td>${value(v.after)}</td></tr>`
+  ).join("");
+  const mechs = s.mech.map(
+    (m) => `<tr><th>mechanism ${m.id}, pay</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : "")}`
+  ).join("");
+  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
+}
+function slotRow(s, max) {
+  const d = s.after - s.before;
+  const width = Math.max(3, Math.round(Math.abs(d) / (max || 1) * 100));
+  const way = d < 0 ? "loses" : "gains";
+  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s)}</span></summary>${opened(s)}</details>`;
+}
+function list2(title, cls, slots, max, limit) {
+  const first = slots.slice(0, limit);
+  const more = slots.slice(limit);
+  const body = slots.length ? `${HEAD}${first.map((s) => slotRow(s, max)).join("")}${more.length ? `<details class="more"><summary>${plural2(more.length, "more slot")}</summary>${more.map((s) => slotRow(s, max)).join("")}</details>` : ""}` : '<p class="none">Nobody.</p>';
+  return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${body}</section>`;
+}
+function banks(r, { limit = 8 } = {}) {
+  const up2 = winners(r);
+  const down = losers(r);
+  const max = Math.max(0, ...[...up2, ...down].map((s) => Math.abs(s.after - s.before)));
+  const less = slightly(r, "down").length;
+  const more = slightly(r, "up").length;
+  const tail = less || more ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural2(less, "slot")} lose and ${n(more)} gain.</p>` : "";
+  return `${list2("Gain", "gain", up2, max, limit)}${list2("Lose", "loss", down, max, limit)}${tail}`;
+}
+function trust(r) {
+  const control2 = controlText(r.control);
+  const bad2 = r.control.misses.length > 0;
+  const t = r.totals;
+  const held = t.withheld.before || t.withheld.after ? `held back from the owner's own slots ${amount(t.withheld.before)} \u2192 ${amount(t.withheld.after)}, ` : "";
+  const pot = `${r.pot.dividedAgain ? "mainnet's own, divided again by the new split" : "mainnet's own"}: ${n(r.pot.blocks)} of ${n(r.pot.of)} blocks`;
+  const edits = r.edits.length ? `<ul>${r.edits.map((e) => `<li>${escapeText(e.label)} <code>${escapeText(e.name)}</code> <small>(${escapeText(e.branch)})</small></li>`).join("")}</ul>` : "<p>none besides the change</p>";
+  const send = r.send ? r.send.text : r.change.sender === "root" ? "An owner cannot send this: only root can." : "";
+  return `<section class="trust" aria-label="Can you trust it?">
+<h2>Can you trust it?</h2>
+<h3>Unchanged fork against mainnet</h3><p class="check${bad2 ? " bad" : ""}">${escapeText(control2)}</p>
+<h3>Your change</h3><p>Mainnet has no answer for it. ${escapeText(r.change.realCase.text)}</p>
+<h3>Pot</h3><p>${pot}</p>
+<h3>Edits we made to the state</h3>${edits}
+<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner's cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
+${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
+<h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
+</section>`;
+}
+function outcome(r) {
+  if (r.control.misses.length) return escapeText(r.next);
+  const none2 = noMove(r);
+  if (none2) return escapeText(none2);
+  const down = losers(r);
+  const up2 = winners(r);
+  const worst = [...down].sort((a, b) => a.before - a.after - (b.before - b.after)).at(-1);
+  const best = [...up2].sort((a, b) => a.after - a.before - (b.after - b.before)).at(-1);
+  const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0].pct ?? 0)) < 0.05);
+  const miners = same && down.every((s) => s.role.includes("miner") && s.role.length === 1);
+  if (miners)
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0].pct ?? 0)}.</span>${up2.length ? ` <span class="gains">${plural2(up2.length, "validator")} gain${up2.length === 1 ? "s" : ""}.</span>` : ""}`;
+  if (worst)
+    return `<span class="loses">${plural2(down.length, "slot")} lose${down.length === 1 ? "s" : ""} pay</span>${up2.length ? `, <span class="gains">${up2.length} gain${up2.length === 1 ? "s" : ""}</span>` : ""}. <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} \u2192 ${amount(worst.after)} alpha).</span>`;
+  return `<span class="gains">${plural2(up2.length, "slot")} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
+}
+function plainChange(r) {
+  const c = r.change;
+  const value2 = c.text.replace(/^--\S+\s+/, "");
+  if (c.kind === "runtime")
+    return `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`;
+  if (c.kind === "split" && r.pot.split) {
+    const names = {
+      miner: "miners",
+      validator: "validators",
+      owner: "the owner",
+      burn: "burned",
+      recycle: "recycled"
+    };
+    const parts = Object.entries(r.pot.split).filter(([, w]) => w.before > 0.05 || w.after > 0.05).sort((a, b) => b[1].before - a[1].before).map(([p, w]) => {
+      const [x, y] = [Number(w.before.toFixed(1)), Number(w.after.toFixed(1))];
+      return x === y ? `${names[p] ?? p} stay${p === "miner" || p === "validator" ? "" : "s"} at ${y}%` : `${names[p] ?? p} ${x}% \u2192 ${y}%`;
+    });
+    return `The subnet's output is divided differently: ${parts.join(", ")}.`;
+  }
+  if (c.kind === "silence") return `The validator in slot ${value2} stops setting weights.`;
+  if (c.kind === "stake") {
+    const [slot, tao] = value2.split("=");
+    return `The stake of slot ${slot} changes by ${tao} TAO.`;
+  }
+  if (c.kind === "weights") return "Validators set the weights you gave.";
+  const [name2, to] = value2.split("=");
+  if (name2 === "epoch_consensus")
+    return to === "null" ? "The consensus mode becomes Null instead of Yuma." : "The consensus mode becomes Yuma instead of Null.";
+  if (name2 === "yuma3_enabled") return `Yuma3 is turned ${to}.`;
+  return `The setting ${name2} becomes ${to}.`;
+}
+var n, plural2, pct, paid, signed, command, STORED, value, shortRole, HEAD, noMove, size, nextLine, repeat, collar;
+var init_report2 = __esm({
+  "core/src/view/report.ts"() {
+    "use strict";
+    init_report();
+    init_report_types();
+    init_text();
+    n = (x) => x.toLocaleString("en-US");
+    plural2 = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
+    pct = (s) => percentText(s).replace("-", "\u2212").replace(/^x/, "\xD7");
+    paid = (x) => x === 0 ? "0" : amount(x);
+    signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
+    command = (r) => `npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+    STORED = {
+      incentive: "incentive",
+      consensus: "consensus",
+      consensusByMechanism: "consensus by mechanism",
+      dividends: "dividends",
+      validatorTrust: "validator trust",
+      stakeWeight: "stake weight",
+      validatorPermit: "validator permit",
+      active: "active"
+    };
+    value = (v) => v === null ? "\u2013" : typeof v === "boolean" ? v ? "yes" : "no" : n(v);
+    shortRole = (role) => role.length > 1 ? role.map((x) => x === "validator" ? "val." : x).join(", ") : role[0] ?? "";
+    HEAD = '<div class="slot-head" aria-hidden="true"><span>slot</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>';
+    noMove = (r) => winners(r).length || losers(r).length ? "" : r.change.inForce ? "This is already in force on this subnet, so sending it changes nothing." : `This change moves no slot by ${MOVED_PERCENT}% or more in this epoch.`;
+    size = (p) => `${Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%`;
+    nextLine = (r) => `<p class="next"><strong>Next:</strong> ${escapeText(r.next)}</p>`;
+    repeat = (r) => `<p class="repeat">Repeat it yourself: <code>${escapeText(command(r))}</code></p>`;
+    collar = (r, extra = "") => `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${r.netuid}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ""}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${r.runtime.spec}</strong></span>${extra}</header>`;
+  }
+});
+
+// core/src/view/river.ts
+function threads(r) {
+  const floor = Math.min(movedFloor(r), 1e-3);
+  const paid2 = r.slots.filter((s) => Math.max(s.before, s.after) > DUST).map((s) => ({ uid: s.uid, before: s.before, after: s.after, slot: s })).sort((a, b) => b.before - a.before || b.after - a.after);
+  const shown2 = paid2.filter((t) => Math.max(t.before, t.after) >= floor).slice(0, MOST_THREADS);
+  const rest = paid2.filter((t) => !shown2.includes(t));
+  if (rest.length)
+    shown2.push({
+      uid: "rest",
+      before: rest.reduce((n2, t) => n2 + t.before, 0),
+      after: rest.reduce((n2, t) => n2 + t.after, 0)
+    });
+  const { before, after } = r.totals.withheld;
+  if (before > DUST || after > DUST) shown2.push({ uid: "withheld", before, after });
+  return shown2;
+}
+function contours(shape, seed) {
+  const pts = [...sample(shape.trunk, 30), ...sample(shape.main, 40), ...sample(shape.dry, 40)].map(
+    (s) => s.p
+  );
+  const height = (x, y) => {
+    let s = 0;
+    for (const p of pts) s += Math.exp(-Math.hypot(p[0] - x, p[1] - y) / 26);
+    const d = -26 * Math.log(s + 1e-12);
+    return d * 0.9 + 36 * Math.sin(x / 104 + 1.2 * Math.sin(y / 91) + seed) + 29 * Math.sin(y / 67 + x / 180) + 13 * Math.sin((x - y) / 57);
+  };
+  const g = shape.w > 600 ? 10 : 8;
+  const nx = Math.ceil(shape.w / g) + 2;
+  const ny = Math.ceil(shape.h / g) + 2;
+  const field = Array.from(
+    { length: ny },
+    (_, j) => Array.from({ length: nx }, (_2, i) => height(i * g, j * g))
+  );
+  let out = "";
+  for (let level = -20, k = 0; level < 520; level += 22, k++) {
+    let d = "";
+    for (let j = 0; j < ny - 1; j++)
+      for (let i = 0; i < nx - 1; i++) {
+        const v = [field[j][i], field[j][i + 1], field[j + 1][i + 1], field[j + 1][i]];
+        const c = [
+          [i, j],
+          [i + 1, j],
+          [i + 1, j + 1],
+          [i, j + 1]
+        ];
+        const q = [];
+        for (let e = 0; e < 4; e++) {
+          const a = v[e];
+          const b = v[(e + 1) % 4];
+          if (a < level !== b < level) {
+            const u = (level - a) / (b - a);
+            const p = c[e];
+            const r = c[(e + 1) % 4];
+            q.push(`${f1((p[0] + (r[0] - p[0]) * u) * g)},${f1((p[1] + (r[1] - p[1]) * u) * g)}`);
+          }
+        }
+        for (let e = 0; e + 1 < q.length; e += 2) d += `M${q[e]}L${q[e + 1]}`;
+      }
+    if (d) out += `<path d="${d}" stroke-width="${k % 5 === 4 ? 1.5 : 0.7}"/>`;
+  }
+  return `<g class="contours" aria-hidden="true">${out}</g>`;
+}
+function course(path, list3, widths, shape, fan) {
+  const s = sample(path, 72);
+  const sum2 = widths.reduce((a, b) => a + b, 0);
+  const last = list3.length - 1;
+  const gap = Math.min(13, shape.spread / Math.max(1, list3.length));
+  let c = -sum2 / 2;
+  return list3.map((t, i) => {
+    const w = widths[i];
+    const mid = c + w / 2;
+    c += w;
+    let d = "";
+    let end = [0, 0];
+    for (const [k, q] of s.entries()) {
+      const spread = fan ? Math.max(0, (q.t - 0.3) / 0.7) ** 1.35 : 0;
+      const off = mid + (i - last / 2) * gap * spread + Math.sin(q.t * 11 + i * 1.9) * 3 * spread;
+      end = [q.p[0] + q.n[0] * off, q.p[1] + q.n[1] * off];
+      d += `${k ? "L" : "M"}${f1(end[0])} ${f1(end[1])}`;
+    }
+    return { t, d, width: Math.max(1.4, w - 0.9), end };
+  });
+}
+function labels(drawn, shape, side, floor, ceil) {
+  const chosen = drawn.filter((d) => d.t.uid !== "rest" && (side === "main" ? d.t.before : d.t.after) > DUST).slice(0, shape.labels).sort((a, b) => a.end[1] - b.end[1]);
+  const step = 20;
+  const ys = chosen.map((d) => d.end[1]);
+  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + step);
+  const over = (ys.at(-1) ?? 0) - ceil;
+  if (over > 0)
+    for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i], ceil - (ys.length - 1 - i) * step);
+  for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], floor + i * step);
+  const x = shape.w - 156;
+  return chosen.map((d, i) => {
+    const y = ys[i];
+    const t = d.t;
+    const moved = side === "dry" && t.slot?.moved;
+    const cls = side === "main" ? "on-main" : !moved ? "on-dry" : t.after < t.before ? "loses" : "gains";
+    const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${change(t).replace("-", "\u2212")}` : name(t);
+    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/><text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
+  }).join("");
+}
+function river(r, { shape = WIDE, unproven = false } = {}) {
+  const list3 = threads(r);
+  const total = list3.reduce((n2, t) => n2 + t.before, 0) || list3.reduce((n2, t) => n2 + t.after, 0) || 1;
+  const k = shape.water / total;
+  const widthsOf = (side) => list3.map((t) => Math.min(shape.water * 1.4, t[side] * k));
+  const main3 = course(shape.main, list3, widthsOf("before"), shape, true);
+  const trunk = course(shape.trunk, list3, widthsOf("before"), shape, false);
+  const dry = course(shape.dry, list3, widthsOf("after"), shape, true);
+  const onto = course(shape.main, list3, widthsOf("after"), shape, true);
+  const missed = r.control.misses.length > 0;
+  const bed = (drawn, side) => drawn.filter((d) => d.t[side] > DUST).map((d) => `<path class="bed" d="${d.d}" stroke-width="${f1(d.width + 7)}"/>`).join("");
+  const water = (drawn, side, dashed, blink) => drawn.map((d, i) => {
+    if (d.t[side] <= DUST) return "";
+    const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i].d}" data-own="${d.d}"` : ""}`;
+    const thick = dashed && d.width > 5;
+    const tint = thick ? `<path class="tint" d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
+    const pct2 = change(d.t);
+    return `${tint}<path class="thread${dashed ? " dashed" : ""}${d.t.uid === "withheld" ? " withheld" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}" ${attrs}>${tip(d.t, pct2)}</path>`;
+  }).join("");
+  const mark = shape.trunk.at(-1);
+  const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">Dry Fork</text>` : "";
+  const miss = missed ? `<g class="miss"><circle cx="${f1(mark[0] + 130)}" cy="${f1(mark[1] + 20)}" r="11"/><text x="${f1(mark[0] + 148)}" y="${f1(mark[1] + 26)}">does not equal mainnet</text></g>` : "";
+  const paid2 = list3.filter((t) => typeof t.uid === "number").length;
+  const summary = `Two rivers. Mainnet pays ${paid2} slots; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
+  return `<svg class="river${unproven ? " unproven" : ""}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
+${contours(shape, r.netuid % 7)}
+<g class="trunk">${bed(trunk, "before")}${water(trunk, "before", false)}</g>
+<g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>
+<g class="course main">${bed(main3, "before")}${water(main3, "before", unproven || missed)}</g>
+<g class="mark"><circle cx="${mark[0]}" cy="${mark[1]}" r="10"/><text x="${mark[0]}" y="${mark[1] - 18}" text-anchor="middle">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
+${names}${miss}
+${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8)}${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8)}</g>` : ""}
+</svg>`;
+}
+var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change;
+var init_river = __esm({
+  "core/src/view/river.ts"() {
+    "use strict";
+    init_report();
+    init_report_types();
+    init_text();
+    MOST_THREADS = 36;
+    at = (p, t) => {
+      const n2 = p.length - 1;
+      const i = Math.min(n2 - 1, Math.floor(t * n2));
+      const u = t * n2 - i;
+      const q = (k) => p[Math.max(0, Math.min(n2, k))];
+      const axis = (a) => {
+        const [w, x, y, z] = [q(i - 1)[a], q(i)[a], q(i + 1)[a], q(i + 2)[a]];
+        return 0.5 * (2 * x + (y - w) * u + (2 * w - 5 * x + 4 * y - z) * u * u + (3 * x - w - 3 * y + z) * u * u * u);
+      };
+      return [axis(0), axis(1)];
+    };
+    sample = (p, n2) => Array.from({ length: n2 + 1 }, (_, i) => {
+      const t = i / n2;
+      const a = at(p, Math.max(0, t - 0.02));
+      const b = at(p, Math.min(1, t + 0.02));
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return { p: at(p, t), n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], t };
+    });
+    WIDE = {
+      w: 1124,
+      h: 466,
+      water: 68,
+      trunk: [
+        [-30, 108],
+        [40, 122],
+        [120, 88],
+        [210, 112],
+        [300, 178]
+      ],
+      main: [
+        [300, 178],
+        [392, 226],
+        [500, 208],
+        [640, 162],
+        [780, 134],
+        [916, 120]
+      ],
+      dry: [
+        [300, 178],
+        [330, 250],
+        [405, 330],
+        [500, 362],
+        [650, 356],
+        [780, 340],
+        [916, 318]
+      ],
+      spread: 162,
+      labels: 9,
+      names: { main: [476, 108], dry: [430, 446], size: 36 }
+    };
+    f1 = (n2) => n2.toFixed(1);
+    DASH = "40 7 6 7 6 7 6 7";
+    name = (t) => t.uid === "withheld" ? "withheld" : t.uid === "rest" ? "the rest" : `slot ${t.uid}`;
+    tip = (t, pct2) => `<title>${name(t)}: ${t.before.toFixed(4)} \u2192 ${t.after.toFixed(4)} alpha (${pct2})</title>`;
+    change = (t) => percentText({ pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null, after: t.after }).replace(
+      /^x/,
+      "\xD7"
+    );
+  }
+});
+
+// core/src/view/style.ts
+var STYLE;
+var init_style = __esm({
+  "core/src/view/style.ts"() {
+    "use strict";
+    STYLE = `
+:root{--bg:#D3E4BD;--open:#FCFDF8;--ink:#15201B;--muted:#4A5A50;--before:#0B62A8;--after:#7A2A8C;--gain:#1B6B3A;--loss:#B3201A;--rule:#A9713F;--line:#C9D6BB;
+--display:"Alegreya",Georgia,serif;--body:"Alegreya Sans","Gill Sans",sans-serif;--data:"Azeret Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html{background:var(--open)}
+body{margin:0;color:var(--ink);font:17px/1.45 var(--body);font-variant-numeric:lining-nums tabular-nums;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);font-weight:800;margin:0;line-height:1.1}
+h2{font-size:22px}h3{font-size:17px;margin-top:14px}
+p{margin:0 0 .5em}a{color:var(--before)}small{font-size:14px;color:var(--muted);font-weight:400}
+code{font:13px/1.5 var(--data);word-break:break-all}
+:focus-visible{outline:3px solid var(--after);outline-offset:2px}
+.collar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 34px;padding:12px 26px;border-bottom:1.6px solid var(--ink)}
+.brand{font:italic 900 30px/1 var(--display);color:var(--after);text-decoration:none}
+.collar .name{color:var(--muted)}
+.outcome{padding:14px 26px 12px;border-bottom:1px solid var(--line)}
+.outcome h1{font-size:clamp(24px,3.1vw,38px);letter-spacing:-.01em}
+.outcome h1 .alpha{font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
+.outcome p{color:var(--muted);margin:6px 0 0}
+.loses{color:var(--loss)}.gains{color:var(--gain)}
+.map{background:var(--bg);border-bottom:1.6px solid var(--ink);position:relative;touch-action:pan-y}
+.river{display:block;width:100%;height:auto}
+.river .contours{fill:none;stroke:var(--rule);opacity:.55;stroke-linecap:round}
+.river .bed{fill:none;stroke:var(--bg)}
+.river .thread{fill:none;stroke:var(--before)}
+.river .dry .thread{stroke:var(--after)}
+.river .tint{fill:none;stroke:#D3B4DB}
+.river .main .tint{stroke:#A9C9E3}
+.river .withheld{opacity:.55}
+.river .main .thread{transition:stroke-dasharray .35s ease calc(var(--i)*45ms)}
+.river .mark circle{fill:#fff;stroke:var(--ink);stroke-width:2.5}
+.river .mark text{font:700 15px var(--body);fill:var(--ink);stroke:var(--bg);stroke-width:5;paint-order:stroke}
+.river .water-name{font-family:var(--display);font-style:italic;font-weight:900;stroke:var(--bg);stroke-width:7;stroke-linejoin:round;paint-order:stroke}
+.river .on-main{fill:var(--before)}.river .on-fork,.river .on-dry{fill:var(--after)}
+.river .labels text{font:700 16px var(--display);font-style:italic;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.river .labels .gains{fill:var(--gain)}.river .labels .loses{fill:var(--loss)}
+.river .leader{fill:none;stroke:var(--ink);stroke-width:.8;opacity:.7}
+.river .miss circle{fill:var(--loss)}.river .miss text{font:700 17px var(--body);fill:var(--loss);stroke:var(--bg);stroke-width:5;paint-order:stroke}
+.river [data-uid].hot.thread{stroke:var(--ink)}
+.river text.hot{text-decoration:underline}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;padding:6px 26px;font-size:14px;color:var(--muted);border-bottom:1px solid var(--line)}
+.legend i{display:inline-block;width:34px;height:0;border-top:4px solid var(--before);vertical-align:middle;margin-right:6px}
+.legend .fork i{border-top-style:dashed;border-color:var(--after)}
+.results{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(230px,.85fr)}
+.results>*{padding:16px 20px 20px}
+.bank{border-right:1px solid var(--line)}
+.bank h2{margin-bottom:6px}.bank.gain h2{color:var(--gain)}.bank.loss h2{color:var(--loss)}
+.slot-head,.slot>summary{display:grid;grid-template-columns:32px minmax(58px,1fr) 56px minmax(20px,48px) 56px 60px;gap:6px;align-items:center}
+.slot>summary .role{font-size:15px;color:var(--muted)}
+.slot-head{font-size:14px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:3px}
+.slot{border-bottom:1px solid var(--line)}
+.slot>summary{min-height:32px;cursor:pointer;list-style:none;padding:3px 0}
+.slot>summary::-webkit-details-marker{display:none}
+.slot>summary:hover,.slot.hot>summary{background:#eef4e4}
+.slot[open]>summary{font-weight:700}
+.slot .role{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{text-align:right}.pct{text-align:right;font-weight:700}
+.gains .pct{color:var(--gain)}.loses .pct{color:var(--loss)}
+.bar{height:13px;position:relative;display:block}
+.bar i{position:absolute;top:0;bottom:0}
+.gains .bar i{left:0;background:var(--gain)}.loses .bar i{right:0;background:var(--loss)}
+.opened{padding:6px 0 12px;font-size:15px}
+.opened table{width:100%;border-collapse:collapse;font-size:14px}
+.opened th{text-align:left;font-weight:400;padding:2px 0}
+.opened thead th{color:var(--muted)}
+.opened td{text-align:right;padding:2px 0 2px 8px;border-top:1px solid var(--line)}
+.opened th{border-top:1px solid var(--line)}
+.opened tr.differs{font-weight:700}
+.hotkey{margin:0 0 6px}
+.more>summary{cursor:pointer;padding:8px 0;color:var(--before);min-height:32px}
+.more>summary:hover{text-decoration:underline}
+.none{color:var(--muted)}
+.results>.tail{grid-column:1/-1;border-top:1px solid var(--line);margin:0;padding:8px 20px;color:var(--muted);font-size:15px}
+.trust h2{margin-bottom:0}.trust p,.trust ul{margin:2px 0 0}.trust ul{padding-left:18px}
+.check{color:var(--before);font-weight:700}.check.bad{color:var(--loss)}
+.hash{color:var(--muted)}
+.next{padding:14px 26px;border-top:1.6px solid var(--ink);font-size:20px;margin:0}
+.repeat{padding:0 26px 22px;margin:0;color:var(--muted);font-size:15px}
+@media (max-width:1099px){.results{grid-template-columns:1fr 1fr}.results>.trust{grid-column:1/-1;border-top:1px solid var(--line)}.bank.loss{border-right:0}}
+@media (max-width:699px){
+.results{grid-template-columns:1fr}.bank{border-right:0;border-bottom:1px solid var(--line)}
+.slot-head,.slot>summary{grid-template-columns:34px minmax(52px,1fr) 52px 26px 52px 56px;gap:5px}
+.slot>summary{min-height:44px}
+.collar,.outcome,.next{padding-left:16px;padding-right:16px}.results>*{padding-left:16px;padding-right:16px}.legend,.repeat{padding-left:16px;padding-right:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.map{break-inside:avoid}.slot>summary:hover{background:none}}
+`;
+  }
+});
+
+// core/src/view/document.ts
+function reportDocument(r, { fonts = "" } = {}) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
+<title>Dryfork: subnet ${r.netuid}, ${escapeText(r.change.text)}</title>
+<style>${fonts}${STYLE}</style></head><body>
+${collar(r)}
+<main>
+<section class="outcome"><h1>${outcome(r)}</h1><p>${escapeText(plainChange(r))} ${escapeText(r.notForecast)}</p></section>
+<div class="map">${river(r)}</div>${LEGEND}
+<div class="results">${banks(r, { limit: 40 })}${trust(r)}</div>
+${nextLine(r)}${repeat(r)}
+</main></body></html>
+`;
+}
+var LEGEND;
+var init_document = __esm({
+  "core/src/view/document.ts"() {
+    "use strict";
+    init_report2();
+    init_river();
+    init_style();
+    init_text();
+    LEGEND = `<div class="legend"><span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span><span>thread width: a slot's pay</span><span>contour lines are scenery</span></div>`;
+  }
+});
+
 // core/src/index.ts
 var init_src = __esm({
   "core/src/index.ts"() {
@@ -3993,6 +4503,7 @@ var init_src = __esm({
     init_engine();
     init_epochs();
     init_errors();
+    init_facts();
     init_guard();
     init_keys();
     init_layer();
@@ -4013,6 +4524,11 @@ var init_src = __esm({
     init_store();
     init_tempo();
     init_upgrade();
+    init_document();
+    init_report2();
+    init_river();
+    init_style();
+    init_text();
     init_whatif();
   }
 });
@@ -4089,7 +4605,7 @@ var init_cache = __esm({
 // cli/src/dev-wallet.ts
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join as join2 } from "node:path";
-import { hexToU8a as hexToU8a10, u8aToHex as u8aToHex9 } from "@polkadot/util";
+import { hexToU8a as hexToU8a11, u8aToHex as u8aToHex9 } from "@polkadot/util";
 import {
   cryptoWaitReady,
   encodeAddress,
@@ -4098,9 +4614,9 @@ import {
   mnemonicToMiniSecret,
   sr25519PairFromSeed
 } from "@polkadot/util-crypto";
-async function devKey(name) {
+async function devKey(name2) {
   await cryptoWaitReady();
-  const { path } = keyExtractSuri(`${DEV_PHRASE}//${name}`);
+  const { path } = keyExtractSuri(`${DEV_PHRASE}//${name2}`);
   return keyFromPath(sr25519PairFromSeed(mnemonicToMiniSecret(DEV_PHRASE)), path, "sr25519");
 }
 async function writeDevWallet(home) {
@@ -4116,7 +4632,7 @@ async function writeDevWallet(home) {
   const secret = { ...open, privateKey: u8aToHex9(asBtcliKey(secretKey)) };
   const folder2 = join2(home, ".bittensor", "wallets", DEV_WALLET);
   mkdirSync(join2(folder2, "hotkeys"), { recursive: true, mode: 448 });
-  const put = (name, value) => writeFileSync(join2(folder2, name), JSON.stringify(value), { mode: 384 });
+  const put = (name2, value2) => writeFileSync(join2(folder2, name2), JSON.stringify(value2), { mode: 384 });
   put("coldkey", secret);
   put("coldkeypub.txt", open);
   put(join2("hotkeys", "default"), secret);
@@ -4128,7 +4644,7 @@ var init_dev_wallet = __esm({
     "use strict";
     DEV_PHRASE = "bottom drive obey lake curtain smoke basket hold race lonely fit walk";
     DEV_WALLET = "alice";
-    address = (publicKey) => encodeAddress(typeof publicKey === "string" ? hexToU8a10(publicKey) : publicKey, 42);
+    address = (publicKey) => encodeAddress(typeof publicKey === "string" ? hexToU8a11(publicKey) : publicKey, 42);
     asBtcliKey = (secret) => {
       let scalar = 0n;
       for (let i = 31; i >= 0; i--) scalar = scalar << 8n | BigInt(secret[i]);
@@ -4140,12 +4656,41 @@ var init_dev_wallet = __esm({
   }
 });
 
+// cli/src/html.ts
+import { readFile as readFile2, writeFile as writeFile2 } from "node:fs/promises";
+async function fontFaces(folder2) {
+  const faces = await Promise.all(
+    FACES.map(async ([family, weight, style, file]) => {
+      const data = (await readFile2(new URL(`${file}.woff2`, folder2))).toString("base64");
+      return `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};src:url(data:font/woff2;base64,${data}) format("woff2")}`;
+    })
+  );
+  return faces.join("");
+}
+async function writeHtml(file, report, folder2) {
+  await writeFile2(file, reportDocument(report, { fonts: await fontFaces(folder2) }));
+}
+var FACES;
+var init_html = __esm({
+  "cli/src/html.ts"() {
+    "use strict";
+    init_src();
+    FACES = [
+      ["Alegreya", 800, "normal", "alegreya-latin-800-normal"],
+      ["Alegreya", 900, "italic", "alegreya-latin-900-italic"],
+      ["Alegreya Sans", 400, "normal", "alegreya-sans-latin-400-normal"],
+      ["Alegreya Sans", 700, "normal", "alegreya-sans-latin-700-normal"],
+      ["Azeret Mono", 400, "normal", "azeret-mono-latin-400-normal"]
+    ];
+  }
+});
+
 // cli/src/local-node.ts
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { APPLY_EXTRINSIC_ERROR, BuildBlockMode, inherentProviders } from "@acala-network/chopsticks-core";
 import substrate from "@acala-network/chopsticks-core/rpc/substrate/index";
-import { hexToU8a as hexToU8a11, stringCamelCase, stringToU8a as stringToU8a4, u8aConcat as u8aConcat5, u8aToHex as u8aToHex10 } from "@polkadot/util";
+import { hexToU8a as hexToU8a12, stringCamelCase, stringToU8a as stringToU8a4, u8aConcat as u8aConcat5, u8aToHex as u8aToHex10 } from "@polkadot/util";
 import { blake2AsU8a as blake2AsU8a2, decodeAddress } from "@polkadot/util-crypto";
 import { WebSocketServer } from "ws";
 async function startNode(o) {
@@ -4162,19 +4707,19 @@ async function startNode(o) {
   const { chain } = f;
   onStep?.(`forked mainnet after block ${block}, runtime ${f.spec}`);
   const token = randomBytes(24).toString("hex");
-  const genesis = u8aToHex10(blake2AsU8a2(u8aConcat5(stringToU8a4("dryfork"), hexToU8a11(f.hash)), 256));
+  const genesis = u8aToHex10(blake2AsU8a2(u8aConcat5(stringToU8a4("dryfork"), hexToU8a12(f.hash)), 256));
   const now = f.layer;
   const edits = [];
-  const edit = async (label, key2, value) => {
-    if (await stored2(now, key2) === value) return;
-    edits.push(await editOf(f, now, label, key2, value, "both"));
-    chain.head.pushStorageLayer().set(key2, value ?? "Deleted");
-    now.apply([[key2, value]]);
+  const edit = async (label, key2, value2) => {
+    if (await stored2(now, key2) === value2) return;
+    edits.push(await editOf(f, now, label, key2, value2, "both"));
+    chain.head.pushStorageLayer().set(key2, value2 ?? "Deleted");
+    now.apply([[key2, value2]]);
   };
   await edit("own genesis hash", f.entry("System.BlockHash").key(new Uint8Array(4)), genesis);
   const alice = await devKey("Alice");
   const bob = await devKey("Bob");
-  for (const [name, { publicKey }] of [
+  for (const [name2, { publicKey }] of [
     ["Alice", alice],
     ["Bob", bob]
   ]) {
@@ -4183,7 +4728,7 @@ async function startNode(o) {
       providers: 1,
       data: { free: FUNDS }
     });
-    await edit(`1,000 test TAO for ${name}`, f.entry("System.Account").key(publicKey), account.toHex());
+    await edit(`1,000 test TAO for ${name2}`, f.entry("System.Account").key(publicKey), account.toHex());
   }
   let ready = Promise.resolve();
   const loadAhead = () => {
@@ -4219,19 +4764,19 @@ async function startNode(o) {
   const produce = () => inTurn(async () => {
     if (chain.txPool.pendingExtrinsics.length) await newBlock();
   }).catch((e) => onStep?.(`a block could not be built: ${e.message}`));
-  const who = async (name) => {
-    if (name === "owner") return ownerOf(f, now, netuid);
-    const slot = /^(uid|coldkey):(\d+)$/.exec(name);
+  const who = async (name2) => {
+    if (name2 === "owner") return ownerOf(f, now, netuid);
+    const slot = /^(uid|coldkey):(\d+)$/.exec(name2);
     if (slot) {
       const hotkey = await stored2(now, f.entry("Keys").key(u16le(netuid), u16le(Number(slot[2]))));
       if (!hotkey) throw new Usage(`subnet ${netuid} has no slot ${slot[2]}`);
       if (slot[1] === "uid") return hotkey;
-      return await stored2(now, f.entry("Owner").key(hexToU8a11(hotkey))) ?? hotkey;
+      return await stored2(now, f.entry("Owner").key(hexToU8a12(hotkey))) ?? hotkey;
     }
     try {
-      return u8aToHex10(decodeAddress(name));
+      return u8aToHex10(decodeAddress(name2));
     } catch {
-      throw new Usage(`"${name}" is not owner, uid:<slot>, coldkey:<slot> or an address`);
+      throw new Usage(`"${name2}" is not owner, uid:<slot>, coldkey:<slot> or an address`);
     }
   };
   const control2 = {
@@ -4263,12 +4808,12 @@ async function startNode(o) {
         return { tx: tx2, b: await newBlock() };
       });
       if (!b) return result(sender, call, `invalid transaction: ${invalid}`);
-      const at = (await b.extrinsics).indexOf(tx);
+      const at2 = (await b.extrinsics).indexOf(tx);
       const events = await stored2(now, f.entry("System.Events").key());
       return result(
         sender,
         call,
-        at < 0 ? dropped.get(tx) ?? "the block did not take the transaction" : refusalIn(f, events, at)
+        at2 < 0 ? dropped.get(tx) ?? "the block did not take the transaction" : refusalIn(f, events, at2)
       );
     },
     /** let the published test key //Alice act for the owner, or set a validator's weights, by the chain's own means */
@@ -4278,22 +4823,22 @@ async function startNode(o) {
       if (role === "owner") {
         as.account = await who("owner");
         const e = f.entry("Proxy.Proxies");
-        const key2 = e.key(hexToU8a11(as.account));
+        const key2 = e.key(hexToU8a12(as.account));
         const type = f.registry.createLookupType(e.valueTypeId);
         const old = await stored2(now, key2);
-        const had = old ? f.registry.createType(type, hexToU8a11(old)) : null;
-        const list2 = had ? had[0].toJSON() : [];
-        if (!list2.some((d) => address(decodeAddress(d.delegate)) === address(alice.publicKey))) {
-          const all = [...list2, { delegate: address(alice.publicKey), proxyType: "Owner", delay: 0 }];
-          const value = f.registry.createType(type, [all, had ? had[1].toString() : 0]);
-          await edit("Alice may act for the owner (proxy type 'Owner')", key2, value.toHex());
+        const had = old ? f.registry.createType(type, hexToU8a12(old)) : null;
+        const list3 = had ? had[0].toJSON() : [];
+        if (!list3.some((d) => address(decodeAddress(d.delegate)) === address(alice.publicKey))) {
+          const all = [...list3, { delegate: address(alice.publicKey), proxyType: "Owner", delay: 0 }];
+          const value2 = f.registry.createType(type, [all, had ? had[1].toString() : 0]);
+          await edit("Alice may act for the owner (proxy type 'Owner')", key2, value2.toHex());
         }
       } else {
         const uid = /^uid:(\d+)$/.exec(role)?.[1] ?? (role === "validator" ? "" : void 0);
         if (uid === void 0) throw new Usage("delegate takes owner, validator or uid:<slot>");
         as.uid = uid === "" ? await largestValidator(f, now, netuid) : Number(uid);
         as.account = await who(`uid:${as.uid}`);
-        const key2 = f.entry("MechWeightDelegate").key(u16le(netuid), hexToU8a11(as.account));
+        const key2 = f.entry("MechWeightDelegate").key(u16le(netuid), hexToU8a12(as.account));
         await edit(`Alice may set the weights of slot ${as.uid}`, key2, u8aToHex10(alice.publicKey));
         const wait = f.entry("WeightsSetRateLimit").key(u16le(netuid));
         if (toNumber(await effective(f, now, "WeightsSetRateLimit", u16le(netuid))))
@@ -4322,16 +4867,16 @@ async function startNode(o) {
       if (!run) throw rpcError(NOT_FOUND, `Method not found: ${method}`);
       return run(params ?? {});
     }
-    const name = method === "account_nextIndex" ? "system_accountNextIndex" : method;
+    const name2 = method === "account_nextIndex" ? "system_accountNextIndex" : method;
     let p = Array.isArray(given) ? given : [];
-    if (name === "rpc_methods")
+    if (name2 === "rpc_methods")
       return { version: 1, methods: [...Object.keys(handlers), "account_nextIndex"].sort() };
-    if (name === "chain_getBlockHash" && isZero(p[0])) return genesis;
-    if (!Object.hasOwn(handlers, name)) throw rpcError(NOT_FOUND, `Method not found: ${method}`);
-    if (name === "state_call" && typeof p[1] === "string" && !p[1].startsWith("0x"))
+    if (name2 === "chain_getBlockHash" && isZero(p[0])) return genesis;
+    if (!Object.hasOwn(handlers, name2)) throw rpcError(NOT_FOUND, `Method not found: ${method}`);
+    if (name2 === "state_call" && typeof p[1] === "string" && !p[1].startsWith("0x"))
       p = [p[0], `0x${p[1]}`, ...p.slice(2)];
-    const out = await handlers[name]({ chain }, p, subs);
-    if (name.startsWith("author_submit")) void produce();
+    const out = await handlers[name2]({ chain }, p, subs);
+    if (name2.startsWith("author_submit")) void produce();
     return out ?? null;
   };
   const server = createServer((_, r) => r.writeHead(405).end());
@@ -4420,8 +4965,8 @@ var init_local_node = __esm({
     REAL_NODE_PORT = 9944;
     FUNDS = 1000000000000n;
     NOT_FOUND = -32601;
-    isZero = (n) => {
-      const one = Array.isArray(n) && n.length === 1 ? n[0] : n;
+    isZero = (n2) => {
+      const one = Array.isArray(n2) && n2.length === 1 ? n2[0] : n2;
       return one === 0 || typeof one === "string" && /^0x0+$/.test(one);
     };
     rpcError = (code2, message) => Object.assign(new Error(message), { code: code2 });
@@ -4431,15 +4976,15 @@ var init_local_node = __esm({
 // cli/src/proof-list.ts
 import { createHash as createHash2 } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-function pickRows(list2, { row, set }) {
+function pickRows(list3, { row, set }) {
   if (row !== void 0) {
-    const found = list2.find((r) => r.id === row.toUpperCase());
+    const found = list3.find((r) => r.id === row.toUpperCase());
     if (!found) throw new Usage(`there is no row ${row}: they are C1 to C18 and 1 to 117`);
     return [found];
   }
   const wanted = (set ?? "").toUpperCase();
   if (!PROOF_SETS.includes(wanted)) throw new Usage("--set takes C, R, H or J");
-  return list2.filter((r) => r.set === wanted);
+  return list3.filter((r) => r.set === wanted);
 }
 async function runRow(r, o) {
   const { guard, version } = o;
@@ -4518,10 +5063,10 @@ var init_proof_list = __esm({
       "proof-changes-v1.json": "daa98f706020a770e46845f0c5f1bbd1068b0999d45362cc7e7b5bed5c775e00"
     };
     PROOF_SETS = ["C", "R", "H", "J"];
-    read = (name, folder2) => {
-      const bytes = readFileSync(new URL(name, folder2));
+    read = (name2, folder2) => {
+      const bytes = readFileSync(new URL(name2, folder2));
       const hash = createHash2("sha256").update(bytes).digest("hex");
-      if (hash !== LISTS[name]) throw new Integrity(`evidence/${name} was changed: its SHA-256 is ${hash}`);
+      if (hash !== LISTS[name2]) throw new Integrity(`evidence/${name2} was changed: its SHA-256 is ${hash}`);
       return JSON.parse(bytes.toString()).rows;
     };
     proofList = (folder2) => [
@@ -4553,10 +5098,10 @@ import { homedir as homedir2, tmpdir } from "node:os";
 import { basename, delimiter, join as join3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
-function announce(n) {
+function announce(n2) {
   mkdirSync2(folder(), { recursive: true, mode: 448 });
-  const file = join3(folder(), `${n.port}.json`);
-  const { url, port, token, netuid, genesis, forkedAt } = n;
+  const file = join3(folder(), `${n2.port}.json`);
+  const { url, port, token, netuid, genesis, forkedAt } = n2;
   const running = { url, port, token, netuid, pid: process.pid, genesis, forkedAt };
   writeFileSync2(file, JSON.stringify(running), { mode: 384 });
   return () => rmSync(file, { force: true });
@@ -4564,27 +5109,27 @@ function announce(n) {
 function findRunning(port) {
   const files = existsSync2(folder()) ? readdirSync(folder()).filter((f) => f.endsWith(".json")) : [];
   const nodes = files.flatMap((f) => {
-    const n = JSON.parse(readFileSync2(join3(folder(), f), "utf8"));
-    if (alive(n.pid)) return [n];
+    const n2 = JSON.parse(readFileSync2(join3(folder(), f), "utf8"));
+    if (alive(n2.pid)) return [n2];
     rmSync(join3(folder(), f), { force: true });
     return [];
   });
-  const wanted = port === void 0 ? nodes : nodes.filter((n) => n.port === port);
+  const wanted = port === void 0 ? nodes : nodes.filter((n2) => n2.port === port);
   if (!wanted.length)
     throw new Usage(
       `no local node is running${port ? ` on port ${port}` : ""}: start one with "dryfork up --netuid <n>"`
     );
   if (wanted.length > 1)
     throw new Usage(
-      `${wanted.length} local nodes are running: say which with --port ${wanted.map((n) => n.port).join(" or ")}`
+      `${wanted.length} local nodes are running: say which with --port ${wanted.map((n2) => n2.port).join(" or ")}`
     );
   return wanted[0];
 }
-function control(n, method, params = {}) {
+function control(n2, method, params = {}) {
   return new Promise((done, fail) => {
-    const ws = new WebSocket(n.url);
+    const ws = new WebSocket(n2.url);
     ws.on("error", (e) => fail(new Error(`the local node does not answer: ${e.message}`)));
-    ws.on("open", () => ws.send(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [n.token, params] })));
+    ws.on("open", () => ws.send(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [n2.token, params] })));
     ws.on("close", () => fail(new Error("the local node closed the connection")));
     ws.on("message", (raw) => {
       const { result, error } = JSON.parse(String(raw));
@@ -4594,11 +5139,11 @@ function control(n, method, params = {}) {
     });
   });
 }
-function checkCommand(command, url) {
-  if (!command[0])
+function checkCommand(command2, url) {
+  if (!command2[0])
     throw new Usage('run needs a command after "--", for example: dryfork run -- btcli subnets list');
-  const shell = /^(ba|z|da|k|fi)?sh$/.test(basename(command[0]));
-  const words = shell ? command.flatMap((a) => a.split(/[\s;&|()"']+/).filter(Boolean)) : command;
+  const shell = /^(ba|z|da|k|fi)?sh$/.test(basename(command2[0]));
+  const words = shell ? command2.flatMap((a) => a.split(/[\s;&|()"']+/).filter(Boolean)) : command2;
   words.forEach((word, i) => {
     const flag = isPython(word) && skipsStartup(words.slice(i + 1));
     if (flag)
@@ -4609,23 +5154,23 @@ function checkCommand(command, url) {
   if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return;
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
-    const [, name, inline] = /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? [word, word, void 0];
-    const value = inline ?? words[i + 1] ?? "";
-    if (NETWORKS.includes(name) && value !== url)
-      throw new Unsafe(`${name} ${value}: inside "dryfork run" a program may only use its fork, ${url}`);
-    if (FALLBACKS.includes(name) && value !== "none")
-      throw new Unsafe(`${name} ${value}: a second endpoint would be the real chain`);
-    if (WALLETS.includes(name))
+    const [, name2, inline] = /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? [word, word, void 0];
+    const value2 = inline ?? words[i + 1] ?? "";
+    if (NETWORKS.includes(name2) && value2 !== url)
+      throw new Unsafe(`${name2} ${value2}: inside "dryfork run" a program may only use its fork, ${url}`);
+    if (FALLBACKS.includes(name2) && value2 !== "none")
+      throw new Unsafe(`${name2} ${value2}: a second endpoint would be the real chain`);
+    if (WALLETS.includes(name2))
       throw new Unsafe(
-        `${name} ${value}: dryfork does not open a wallet of yours. A real key has no place on a fork; use the test wallet "${DEV_WALLET}"`
+        `${name2} ${value2}: dryfork does not open a wallet of yours. A real key has no place on a fork; use the test wallet "${DEV_WALLET}"`
       );
-    if (NAMES.includes(name) && /[/\\~]/.test(value))
+    if (NAMES.includes(name2) && /[/\\~]/.test(value2))
       throw new Unsafe(
-        `${name} ${value}: a wallet is named here, not a path. The test wallet is "${DEV_WALLET}"`
+        `${name2} ${value2}: a wallet is named here, not a path. The test wallet is "${DEV_WALLET}"`
       );
-    if (REAL_KEYS.test(name))
+    if (REAL_KEYS.test(name2))
       throw new Unsafe(
-        `${name}: this signs with a real key. On the fork, use the test wallet "${DEV_WALLET}"`
+        `${name2}: this signs with a real key. On the fork, use the test wallet "${DEV_WALLET}"`
       );
   }
 }
@@ -4642,41 +5187,41 @@ function checkFirstLine(program) {
     );
   return { python: true };
 }
-function safeEnvironment(n, home, report, from = process.env) {
+function safeEnvironment(n2, home, report, from = process.env) {
   const env = {};
   for (const [k, v] of Object.entries(from)) if (v !== void 0 && !/^(BT_|DRYFORK_)/i.test(k)) env[k] = v;
   const old = from.HOME ?? homedir2();
-  for (const [name, at] of [
+  for (const [name2, at2] of [
     ["PYENV_ROOT", ".pyenv"],
     ["PYTHONUSERBASE", ".local"]
   ])
-    if (!env[name] && existsSync2(join3(old, at))) env[name] = join3(old, at);
+    if (!env[name2] && existsSync2(join3(old, at2))) env[name2] = join3(old, at2);
   return {
     ...env,
     HOME: home,
     USERPROFILE: home,
     XDG_CONFIG_HOME: join3(home, ".config"),
     PYTHONPATH: [STARTUP, env.PYTHONPATH].filter(Boolean).join(delimiter),
-    DRYFORK_ALLOW: `127.0.0.1:${n.port}`,
+    DRYFORK_ALLOW: `127.0.0.1:${n2.port}`,
     DRYFORK_REPORT: report,
-    BT_NETWORK: n.url,
-    BT_CHAIN_ENDPOINT: n.url,
+    BT_NETWORK: n2.url,
+    BT_CHAIN_ENDPOINT: n2.url,
     BT_FALLBACK_ENDPOINTS: "none",
     BT_ARCHIVE_ENDPOINTS: "none"
   };
 }
-async function runGuarded(command, n) {
-  checkCommand(command, n.url);
-  if (!checkFirstLine(command[0]).python)
+async function runGuarded(command2, n2) {
+  checkCommand(command2, n2.url);
+  if (!checkFirstLine(command2[0]).python)
     console.error(
-      `dryfork: ${command[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`
+      `dryfork: ${command2[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`
     );
   const home = mkdtempSync(join3(tmpdir(), "dryfork-home-"));
   try {
     await writeDevWallet(home);
     const report = join3(home, "guard.txt");
-    const env = safeEnvironment(n, home, report);
-    const child = spawn(command[0], command.slice(1), { env, stdio: "inherit" });
+    const env = safeEnvironment(n2, home, report);
+    const child = spawn(command2[0], command2.slice(1), { env, stdio: "inherit" });
     const code2 = await new Promise((done, fail) => {
       child.on("error", fail);
       child.on("exit", (c) => done(c ?? 1));
@@ -4732,12 +5277,12 @@ var init_run = __esm({
 
 // cli/src/snapshots.ts
 import { existsSync as existsSync3 } from "node:fs";
-import { mkdir as mkdir2, readFile as readFile2, writeFile as writeFile2 } from "node:fs/promises";
+import { mkdir as mkdir2, readFile as readFile3, writeFile as writeFile3 } from "node:fs/promises";
 import { join as join4 } from "node:path";
 async function readSnapshot(folder2) {
   if (!existsSync3(join4(folder2, "manifest.json"))) throw new Usage(`there is no snapshot in ${folder2}`);
-  const manifest = JSON.parse(await readFile2(join4(folder2, "manifest.json"), "utf8"));
-  return { manifest, snapshot: await openSnapshot(manifest, await readFile2(join4(folder2, "state.bin.gz"))) };
+  const manifest = JSON.parse(await readFile3(join4(folder2, "manifest.json"), "utf8"));
+  return { manifest, snapshot: await openSnapshot(manifest, await readFile3(join4(folder2, "state.bin.gz"))) };
 }
 async function runOne(text2, netuid, block, guard) {
   const shared2 = { netuid, block, guard };
@@ -4774,7 +5319,7 @@ async function runOne(text2, netuid, block, guard) {
     const r = await whatIf({ ...shared2, change: parseChange(text2) });
     const moved = r.slots.filter((s) => s.moved);
     const down = moved.filter((s) => s.after < s.before).length;
-    return `control ${r.control.equal} of ${r.control.entries}; ${down} slots lose, ${moved.length - down} gain; paid ${r.slots.reduce((n, s) => n + s.after, 0).toFixed(6)} alpha after the change; ${r.send ? `send: ${r.send.status}` : "not a call"}`;
+    return `control ${r.control.equal} of ${r.control.entries}; ${down} slots lose, ${moved.length - down} gain; paid ${r.slots.reduce((n2, s) => n2 + s.after, 0).toFixed(6)} alpha after the change; ${r.send ? `send: ${r.send.status}` : "not a call"}`;
   } catch (e) {
     if (e instanceof ChainRefused || e instanceof NothingToMeasure) return `${e.name}: ${e.message}`;
     throw e;
@@ -4787,7 +5332,7 @@ async function buildSnapshot({ netuid, folder: folder2, guard: node, onStep, ...
   if (o.block !== void 0 && block !== o.block)
     throw new Usage(`subnet ${netuid} had no epoch in block ${o.block}; the one before it ran in ${block}`);
   const e = await openEpoch({ netuid, block, guard }, onStep);
-  const name = await subnetName(e.f, netuid);
+  const name2 = await subnetName(e.f, netuid);
   const runs = [];
   for (const text2 of [
     CONTROL,
@@ -4801,7 +5346,7 @@ async function buildSnapshot({ netuid, folder: folder2, guard: node, onStep, ...
   }
   const { manifest, file } = await sealSnapshot(recorder, {
     netuid,
-    subnetName: name,
+    subnetName: name2,
     block,
     blockHash: e.real.hash,
     spec: e.f.spec,
@@ -4811,8 +5356,8 @@ async function buildSnapshot({ netuid, folder: folder2, guard: node, onStep, ...
   const wrong = await runOffline(manifest, await openSnapshot(manifest, file), onStep);
   if (wrong.length) throw new Error(`the snapshot answers otherwise than the chain: ${wrong.join("; ")}`);
   await mkdir2(folder2, { recursive: true });
-  await writeFile2(join4(folder2, "state.bin.gz"), file);
-  await writeFile2(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
+  await writeFile3(join4(folder2, "state.bin.gz"), file);
+  await writeFile3(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
 `);
   return manifest;
 }
@@ -4827,17 +5372,17 @@ async function runOffline(m, snapshot, onStep) {
   return wrong;
 }
 async function pullSnapshot(from, folder2) {
-  const get2 = async (name) => {
-    const r = await fetch(`${from.replace(/\/$/, "")}/${name}`);
-    if (!r.ok) throw new Usage(`${from}/${name} answered ${r.status}`);
+  const get2 = async (name2) => {
+    const r = await fetch(`${from.replace(/\/$/, "")}/${name2}`);
+    if (!r.ok) throw new Usage(`${from}/${name2} answered ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   };
   const manifest = JSON.parse(new TextDecoder().decode(await get2("manifest.json")));
   const file = await get2("state.bin.gz");
   await openSnapshot(manifest, file);
   await mkdir2(folder2, { recursive: true });
-  await writeFile2(join4(folder2, "state.bin.gz"), file);
-  await writeFile2(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
+  await writeFile3(join4(folder2, "state.bin.gz"), file);
+  await writeFile3(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
 `);
   return manifest;
 }
@@ -4885,21 +5430,21 @@ async function delegate(node, role, json) {
   const r = await control(node, "dryfork_delegate", {
     role
   });
-  const command = r.uid === void 0 ? `dryfork run -- btcli tx set-hyperparameter --netuid ${node.netuid} --name <name> --value <value> -w ${DEV_WALLET} --proxy-for ${r.account} --no-mev-shield` : `dryfork run -- python <your script>   # SetWeights(netuid=${node.netuid}, ..., for_hotkey="${r.account}"), signed by wallet "${DEV_WALLET}"`;
-  if (json) console.log(JSON.stringify({ ...r, command }, null, 2));
+  const command2 = r.uid === void 0 ? `dryfork run -- btcli tx set-hyperparameter --netuid ${node.netuid} --name <name> --value <value> -w ${DEV_WALLET} --proxy-for ${r.account} --no-mev-shield` : `dryfork run -- python <your script>   # SetWeights(netuid=${node.netuid}, ..., for_hotkey="${r.account}"), signed by wallet "${DEV_WALLET}"`;
+  if (json) console.log(JSON.stringify({ ...r, command: command2 }, null, 2));
   else {
     console.log(`Edits we made on the fork:${r.edits.length ? "" : " none, this was in place already"}`);
     for (const e of r.edits) console.log(`  ${e.label}  (${e.name})`);
     console.log(`
 Now the test wallet can act for ${r.account}:
-  ${command}`);
+  ${command2}`);
   }
   return 0;
 }
 async function up(o) {
-  const { at = "latest", ...rest } = o;
+  const { at: at2 = "latest", ...rest } = o;
   const last = await lastEpoch(o.guard, o.netuid);
-  const block = at === "latest" ? last.head : at === "last-epoch" ? last.block - 1 : wholeNumber("at", at);
+  const block = at2 === "latest" ? last.head : at2 === "last-epoch" ? last.block - 1 : wholeNumber("at", at2);
   const node = await startNode({ ...rest, block });
   const forget = announce(node);
   console.log(`Local node ready: ${node.url}
@@ -4975,6 +5520,7 @@ async function main(argv) {
       "allow-origin": { type: "string", multiple: true },
       endpoint: { type: "string" },
       json: { type: "boolean" },
+      html: { type: "string" },
       "no-cache": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" }
@@ -4988,7 +5534,7 @@ async function main(argv) {
     console.log(HELP);
     return values.help ? 0 : 2;
   }
-  const [command, second, ...rest] = positionals;
+  const [command2, second, ...rest] = positionals;
   const kinds = {
     snapshot: 1,
     as: 1,
@@ -4999,30 +5545,30 @@ async function main(argv) {
     upgrade: 0,
     "what-if": 0
   };
-  const takes = Object.hasOwn(kinds, command) ? kinds[command] : -1;
+  const takes = Object.hasOwn(kinds, command2) ? kinds[command2] : -1;
   if (takes < 0 || rest.length || second !== void 0 !== (takes === 1))
     throw new Usage(`unknown command: ${positionals.join(" ")}`);
-  if (cut >= 0 && command !== "run" && command !== "as")
-    throw new Usage(`${command} takes nothing after "--"`);
-  const known = [...OPTIONS[command], "help", "version"];
+  if (cut >= 0 && command2 !== "run" && command2 !== "as")
+    throw new Usage(`${command2} takes nothing after "--"`);
+  const known = [...OPTIONS[command2], "help", "version"];
   const foreign = Object.keys(values).filter((k) => !known.includes(k));
-  if (foreign.length) throw new Usage(`${command} has no option ${foreign.map((k) => `--${k}`).join(", ")}`);
+  if (foreign.length) throw new Usage(`${command2} has no option ${foreign.map((k) => `--${k}`).join(", ")}`);
   const port = values.port === void 0 ? void 0 : wholeNumber("port", values.port);
-  if (command === "run") return runGuarded(theirs, findRunning(port));
-  if (command === "as" || command === "delegate") {
+  if (command2 === "run") return runGuarded(theirs, findRunning(port));
+  if (command2 === "as" || command2 === "delegate") {
     const node2 = findRunning(port);
-    return command === "as" ? callAs(node2, second, theirs, values.json) : delegate(node2, second, values.json);
+    return command2 === "as" ? callAs(node2, second, theirs, values.json) : delegate(node2, second, values.json);
   }
-  const listed = command === "prove" && (values.row !== void 0 || values.set !== void 0);
+  const listed = command2 === "prove" && (values.row !== void 0 || values.set !== void 0);
   const rows = listed ? pickRows(proofList(new URL("evidence/", PACKAGE)), {
     ...values.row !== void 0 && { row: values.row },
     ...values.set?.[0] !== void 0 && { set: values.set[0] }
   }) : [];
   const netuid = listed ? 0 : wholeNumber("netuid", values.netuid);
   const limit = lossLimit(values["fail-if-loss"]);
-  const change = command === "what-if" ? parseChange(changeText(values)) : void 0;
-  const versions = command === "upgrade" ? [values.from, values.to].map(release) : [];
-  const block = command === "prove" && !listed || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
+  const change2 = command2 === "what-if" ? parseChange(changeText(values)) : void 0;
+  const versions = command2 === "upgrade" ? [values.from, values.to].map(release) : [];
+  const block = command2 === "prove" && !listed || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
   if (values.mode !== void 0 && values.mode !== "tempo" && values.mode !== "rewind")
     throw new Usage(`--mode is rewind or tempo, not "${values.mode}"`);
   const tempo = values.mode === "tempo";
@@ -5030,10 +5576,10 @@ async function main(argv) {
   if (tempo && (values.offline || values.snapshot))
     throw new Usage("--mode tempo reads what other subnets need too: no snapshot holds that");
   const blocks = values.blocks === void 0 ? void 0 : wholeNumber("blocks", values.blocks);
-  const canUseSnapshot = command === "what-if" || command === "prove" && !listed;
-  if (!canUseSnapshot && (values.offline || values.snapshot && command !== "snapshot"))
+  const canUseSnapshot = command2 === "what-if" || command2 === "prove" && !listed;
+  if (!canUseSnapshot && (values.offline || values.snapshot && command2 !== "snapshot"))
     throw new Usage(
-      `${command}${listed ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
+      `${command2}${listed ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
     );
   const say = (text2) => console.error(`  ${text2}`);
   const folder2 = values.snapshot ?? fileURLToPath2(new URL(`snapshots/${netuid}/`, PACKAGE));
@@ -5050,7 +5596,7 @@ async function main(argv) {
   const reading = { guard, ...cache && { cache }, onStep: say };
   const shared2 = { netuid, ...reading };
   try {
-    if (command === "snapshot")
+    if (command2 === "snapshot")
       return await snapshotCommand(second, {
         folder: folder2,
         from: values.from,
@@ -5058,12 +5604,13 @@ async function main(argv) {
         localNode: values["local-node"],
         ...shared2
       });
-    if (command === "up") return await up({ ...shared2, at: values.at, port, origins: values["allow-origin"] });
-    if (change) {
-      const at = kept?.manifest.block ?? block;
-      const question = { ...shared2, change, ...at !== void 0 && { block: at } };
+    if (command2 === "up") return await up({ ...shared2, at: values.at, port, origins: values["allow-origin"] });
+    if (change2) {
+      const at2 = kept?.manifest.block ?? block;
+      const question = { ...shared2, change: change2, ...at2 !== void 0 && { block: at2 } };
       if (tempo) {
         const report2 = await whatIfTempo({ ...question, ...blocks !== void 0 && { blocks } });
+        await keepHtml(values.html, report2);
         console.log(values.json ? JSON.stringify(report2, null, 2) : describeReport(report2));
         return reportCode(report2, limit);
       }
@@ -5073,16 +5620,23 @@ async function main(argv) {
           asOf: `As of ${kept.manifest.builtAt.slice(0, 10)}, when the snapshot was made (run it without --offline to ask again):`
         }
       });
+      await keepHtml(values.html, report);
       console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report));
       return reportCode(report, limit);
     }
-    if (command === "upgrade") {
+    if (command2 === "upgrade") {
       const reports = await upgrade({
         ...shared2,
         from: versions[0],
         to: versions[1],
         ...cache && { codes: cache.codes }
       });
+      for (const r of reports)
+        if (!isPassedOver(r))
+          await keepHtml(
+            reports.length > 1 ? values.html?.replace(/(\.html)?$/, `-${r.runtime.spec}.html`) : values.html,
+            r
+          );
       if (values.json) console.log(JSON.stringify(reports, null, 2));
       else console.log(reports.map(describePair).join("\n\n"));
       const codes = reports.map((r) => isPassedOver(r) ? 0 : reportCode(r, limit));
@@ -5113,13 +5667,14 @@ async function main(argv) {
     await node.close();
   }
 }
-var HELP, PACKAGE, wholeNumber, exitCode, CHANGES, READ, OPTIONS, changeText, lossLimit, reportCode, release, describePair;
+var HELP, PACKAGE, keepHtml, wholeNumber, exitCode, CHANGES, READ, OPTIONS, changeText, lossLimit, reportCode, release, describePair;
 var init_main = __esm({
   "cli/src/main.ts"() {
     "use strict";
     init_src();
     init_cache();
     init_dev_wallet();
+    init_html();
     init_local_node();
     init_proof_list();
     init_run();
@@ -5156,6 +5711,7 @@ Options
   --blocks <k>          with --mode tempo: how many (default 36, about 20 s each the first time; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
   --json                what-if, upgrade, prove, as, delegate: print the result as JSON
+  --html <file>         what-if, upgrade: also write the report as one HTML file that needs no network
   --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
   --offline             what-if, prove: use the snapshot that came with dryfork, and no network
   --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
@@ -5176,8 +5732,13 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
             prove --set: also 4 when a row could not run \xB7 run: the program's own code, or 5 when the guard refused it
 `;
     PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync4(u) && JSON.parse(readFileSync3(u, "utf8")).name === "dryfork")[0];
-    wholeNumber = (name, text2) => {
-      if (!text2 || !/^\d+$/.test(text2)) throw new Usage(`--${name} needs a whole number`);
+    keepHtml = async (file, report) => {
+      if (!file) return;
+      await writeHtml(file, report, new URL("web/public/fonts/", PACKAGE));
+      console.error(`  wrote ${file}`);
+    };
+    wholeNumber = (name2, text2) => {
+      if (!text2 || !/^\d+$/.test(text2)) throw new Usage(`--${name2} needs a whole number`);
       return Number(text2);
     };
     exitCode = (e) => {
@@ -5193,8 +5754,8 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
     CHANGES = ["set", "split", "silence", "stake", "weights"];
     READ = ["netuid", "endpoint", "no-cache", "json"];
     OPTIONS = {
-      "what-if": [...READ, ...CHANGES, "block", "mode", "blocks", "fail-if-loss", "offline", "snapshot"],
-      upgrade: [...READ, "from", "to", "fail-if-loss", "offline", "snapshot"],
+      "what-if": [...READ, ...CHANGES, "block", "mode", "blocks", "fail-if-loss", "offline", "snapshot", "html"],
+      upgrade: [...READ, "from", "to", "fail-if-loss", "offline", "snapshot", "html"],
       prove: [...READ, "block", "row", "set", "out", "offline", "snapshot"],
       up: [...READ.filter((o) => o !== "json"), "at", "port", "allow-origin", "offline", "snapshot"],
       snapshot: [...READ.filter((o) => o !== "json"), "block", "from", "snapshot", "local-node", "offline"],

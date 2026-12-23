@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node ../scripts/proof-page.ts && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

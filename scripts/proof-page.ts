@@ -1,0 +1,105 @@
+/**
+ * The public proof page: every row of evidence/proof.jsonl, misses first, group C on top, with the counts beside every
+ * figure. A row that has not run is not a pass, and the page says how many have run.
+ *
+ *   node scripts/proof-page.ts      writes web/proof/index.html (made again at every build, never edited)
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { STYLE } from '../core/src/view/style.ts'
+import { escapeText } from '../core/src/view/text.ts'
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+const lines = read('evidence/proof.jsonl')
+  .split('\n')
+  .filter(Boolean)
+  .map((l) => JSON.parse(l))
+// the newest line of a row stands: a row that could not run is tried again
+const rows = [...new Map(lines.map((l) => [String(l.row), l])).values()]
+
+const listed: Record<string, number> = { C: JSON.parse(read('evidence/proof-changes-v1.json')).rows.length }
+for (const r of JSON.parse(read('evidence/proof-epochs-v1.json')).rows)
+  listed[r.set] = (listed[r.set] ?? 0) + 1
+
+const n = (x: number) => x.toLocaleString('en-US')
+const equal = (r: any) => String(r.verdict).startsWith('equal')
+const nothing = (r: any) => r.verdict === 'made no difference'
+const missed = (r: any) => !equal(r) && !nothing(r)
+const ORDER = ['C', 'R', 'H', 'J']
+const NAMES: Record<string, [string, string]> = {
+  C: [
+    'Real owner changes, made again',
+    'A setting an owner really changed on mainnet, sent again through dryfork on the state before it, then compared with what mainnet paid.',
+  ],
+  R: ['Random epochs', 'Drawn by a fixed rule before any run: the headline rate.'],
+  H: ['Hard epochs', 'Picked because they are unusual: reveals, many slots, two mechanisms, older runtimes.'],
+  J: ['The judges\u2019 subnets', 'Epochs of the judges\u2019 own subnets.'],
+}
+
+const group = (set: string) => {
+  const of = rows.filter((r) => r.set === set)
+  const good = of.filter(equal).length
+  const none = of.filter(nothing).length
+  const bad = of.filter(missed).length
+  const entries = of.reduce((a, r) => a + (r.entries ?? 0), 0)
+  const same = of.reduce((a, r) => a + (r.equal ?? 0), 0)
+  const moved = of.reduce((a, r) => a + (r.moved ?? 0), 0)
+  const movedSame = of.reduce((a, r) => a + (r.movedEqual ?? 0), 0)
+  const figure =
+    set === 'C'
+      ? `<strong>${good} of ${good + bad}</strong> changes that made a difference equal mainnet (${of.filter((r) => equal(r) && r.epochMode !== 'null').length} in a Yuma epoch, ${of.filter((r) => equal(r) && r.epochMode === 'null').length} in a Null epoch); ${none} made none`
+      : `<strong>${good} of ${of.length}</strong> epochs equal`
+  return { set, of, figure, run: of.length, listed: listed[set] ?? 0, bad, same, entries, moved, movedSame }
+}
+
+const groups = ORDER.map(group)
+const total = groups.reduce((a, g) => a + g.listed, 0)
+const run = groups.reduce((a, g) => a + g.run, 0)
+
+const short = (h?: string) => (h ? `${h.slice(0, 10)}…` : '')
+const row = (r: any) =>
+  `<tr class="${missed(r) ? 'miss' : ''}"><th scope="row">${escapeText(r.row)}</th><td>${r.netuid}</td><td>${n(r.block)}<br><code title="${escapeText(r.blockHash ?? '')}">${short(r.blockHash)}</code></td><td>${r.spec ?? ''}${r.epochMode === 'null' ? ' <span class="tag">Null</span>' : ''}</td><td>${r.entries === undefined ? '–' : `${n(r.equal)} / ${n(r.entries)}`}</td><td>${r.entries === undefined ? '–' : `${n(r.movedEqual)} / ${n(r.moved)}`}</td><td>${r.seconds === undefined ? '' : Math.round(r.seconds)}</td><td class="verdict">${escapeText(r.verdict)}${r.realChange ? `<br><small><code>${escapeText(r.realChange.text)}</code></small>` : ''}${r.why ? `<br><small>${escapeText(r.why)}</small>` : ''}</td><td><code>prove --row ${escapeText(r.row)}</code></td></tr>`
+
+const table = (g: ReturnType<typeof group>) => {
+  const [title, what] = NAMES[g.set]!
+  const ordered = [...g.of].sort(
+    (a, b) =>
+      Number(missed(b)) - Number(missed(a)) ||
+      String(a.row).localeCompare(String(b.row), 'en', { numeric: true }),
+  )
+  return `<section><h2>${title}</h2><p>${what}</p><p class="figure">${g.run ? `${g.figure}. ${n(g.same)} of ${n(g.entries)} values are the same bytes; of those this epoch changed, ${n(g.movedSame)} of ${n(g.moved)}. ` : ''}${g.run} of ${g.listed} listed rows have run${g.bad ? `; <span class="loses">${g.bad} did not equal mainnet</span>` : ''}.</p>${
+    ordered.length
+      ? `<div class="scroll"><table><thead><tr><th>row</th><th>subnet</th><th>epoch block</th><th>runtime</th><th>values equal</th><th>moved equal</th><th>s</th><th>verdict</th><th>repeat it</th></tr></thead><tbody>${ordered.map(row).join('')}</tbody></table></div>`
+      : ''
+  }</section>`
+}
+
+const newest =
+  rows
+    .map((r) => r.startedAt ?? '')
+    .sort()
+    .at(-1) ?? ''
+const face = (family: string, weight: number, style: string, file: string) =>
+  `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};font-display:swap;src:url(/fonts/${file}.woff2) format("woff2")}`
+const css = `${face('Alegreya', 800, 'normal', 'alegreya-latin-800-normal')}${face('Alegreya', 900, 'italic', 'alegreya-latin-900-italic')}${face('Alegreya Sans', 400, 'normal', 'alegreya-sans-latin-400-normal')}${face('Alegreya Sans', 700, 'normal', 'alegreya-sans-latin-700-normal')}${face('Azeret Mono', 400, 'normal', 'azeret-mono-latin-400-normal')}${STYLE}
+.page{padding:20px 26px 48px;max-width:1200px}section{margin-top:30px}.figure{font-size:19px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-top:1px solid var(--line)}thead th{color:var(--muted);font-weight:400;border-top:0}
+tbody th{font-weight:700}tr.miss{background:#fbe9e7}tr.miss .verdict{color:var(--loss);font-weight:700}
+.tag{border:1px solid var(--ink);padding:0 4px;font-size:13px}.collar a{min-height:32px;display:inline-flex;align-items:center}`
+
+const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dryfork: every proof row, against mainnet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23D3E4BD'/%3E%3Cpath d='M2 12 C10 4 14 18 30 8' stroke='%230B62A8' stroke-width='5' fill='none'/%3E%3Cpath d='M12 11 C14 24 20 25 30 23' stroke='%237A2A8C' stroke-width='3' stroke-dasharray='6 3 2 3' fill='none'/%3E%3C/svg%3E">
+<meta name="description" content="Past Bittensor epochs run again on a fork and compared with what mainnet stored, row by row, with the command that repeats each.">
+<style>${css}</style></head><body>
+<header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a></header>
+<main class="page">
+<h1>Does the fork give mainnet's answer?</h1>
+<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. The lists were fixed before any row ran. A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
+${groups.map(table).join('\n')}
+</main></body></html>
+`
+mkdirSync(new URL('../web/proof/', import.meta.url), { recursive: true })
+writeFileSync(new URL('../web/proof/index.html', import.meta.url), html)
+console.log(`proof page: ${run} of ${total} rows, ${groups.reduce((a, g) => a + g.bad, 0)} not equal`)

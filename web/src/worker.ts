@@ -1,0 +1,148 @@
+/**
+ * The engine, off the page's own thread. The same core the command line uses: a trimmed snapshot answers first, and
+ * whatever it does not hold is read from the public node, never guessed.
+ */
+import {
+  type Cache,
+  Guard,
+  lastEpoch,
+  OfflineRead,
+  offeredChanges,
+  openEpoch,
+  openSnapshot,
+  parseChange,
+  RUNTIME_CODE,
+  type Snapshot,
+  type SnapshotManifest,
+  type Store,
+  type StoreData,
+  subnetFacts,
+  whatIf,
+} from '@dryfork/core'
+import type { Answer, Ask } from './protocol.ts'
+
+const post = (a: Answer) => (self as unknown as Worker).postMessage(a)
+const base = new URL('/data/', self.location.href)
+
+/** what was read from the node during this visit, so that a second question does not read it again */
+const memory: Cache = (() => {
+  const kept = new Map<string, StoreData>()
+  return {
+    async load(store: Store) {
+      const d = kept.get(store.hash)
+      if (d) store.fromData(d)
+      return !!d
+    },
+    async save(store: Store) {
+      kept.set(store.hash, store.toData())
+    },
+  }
+})()
+
+const hex = (bytes: Uint8Array) => {
+  let out = '0x'
+  for (const b of bytes) out += b.toString(16).padStart(2, '0')
+  return out as `0x${string}`
+}
+const get = async (path: string): Promise<Response> => {
+  const r = await fetch(new URL(path, base))
+  if (!r.ok) throw new Error(`${path} answered ${r.status}`)
+  return r
+}
+const unzip = async (r: Response) =>
+  new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+
+const runtimes = new Map<number, Promise<`0x${string}`>>()
+const snapshots = new Map<number, Promise<{ manifest: SnapshotManifest; snapshot: Snapshot } | null>>()
+
+function bundled(netuid: number, id: number) {
+  let s = snapshots.get(netuid)
+  if (!s) {
+    s = (async () => {
+      const r = await fetch(new URL(`${netuid}/manifest.json`, base))
+      if (!r.ok) return null
+      const manifest: SnapshotManifest = await r.json()
+      post({ type: 'step', id, text: `loading the state of block ${manifest.block - 1}` })
+      let code = runtimes.get(manifest.spec)
+      if (!code) {
+        code = get(`runtime-${manifest.spec}.wasm.gz`).then(unzip).then(hex)
+        runtimes.set(manifest.spec, code)
+      }
+      const file = new Uint8Array(await (await get(`${netuid}/state.bin.gz`)).arrayBuffer())
+      const snapshot = await openSnapshot(manifest, file)
+      // the runtime is one file for every subnet; here it goes back where the chain keeps it
+      const wasm = await code
+      for (const [hash, state] of snapshot.states)
+        if (hash !== manifest.blockHash) state.kv.set(RUNTIME_CODE, wasm)
+      post({
+        type: 'step',
+        id,
+        text: `checked its SHA-256: ${manifest.keys.toLocaleString('en-US')} values, runtime ${manifest.spec}`,
+      })
+      return { manifest, snapshot }
+    })()
+    s.catch(() => snapshots.delete(netuid))
+    snapshots.set(netuid, s)
+  }
+  return s
+}
+
+const node = (id: number) =>
+  new Guard({
+    patience: 90_000,
+    onWait: (s) => post({ type: 'step', id, text: 'the public node asked us to slow down', waiting: s }),
+  })
+
+const stepper = (id: number) => (text: string) => post({ type: 'step', id, text })
+
+async function run(a: Extract<Ask, { type: 'run' }>) {
+  const change = parseChange(a.change)
+  const started = performance.now()
+  const onStep = stepper(a.id)
+  const done = (report: Awaited<ReturnType<typeof whatIf>>, from: 'snapshot' | 'node' | 'both') =>
+    post({ type: 'done', id: a.id, report, seconds: (performance.now() - started) / 1000, from })
+
+  const file = a.live ? null : await bundled(a.netuid, a.id)
+  if (file) {
+    const { manifest, snapshot } = file
+    snapshot.partial = true
+    const offline = new Guard({ upstream: snapshot })
+    try {
+      return done(
+        await whatIf({ netuid: a.netuid, block: manifest.block, change, guard: offline, onStep }),
+        'snapshot',
+      )
+    } catch (e) {
+      if (!(e instanceof OfflineRead)) throw e
+      onStep('the file does not hold all this change needs: reading the rest from the public node')
+      const guard = new Guard({ upstream: snapshot.over(node(a.id), false) })
+      return done(await whatIf({ netuid: a.netuid, block: manifest.block, change, guard, onStep }), 'both')
+    }
+  }
+  onStep('asking the public node for the newest finished epoch')
+  const report = await whatIf({ netuid: a.netuid, change, guard: node(a.id), cache: memory, onStep })
+  done(report, 'node')
+}
+
+/** a subnet the page has no file for: what it looks like, and which questions to offer */
+async function load(a: Extract<Ask, { type: 'load' }>) {
+  const guard = node(a.id)
+  const onStep = stepper(a.id)
+  onStep('asking the public node for the newest finished epoch')
+  const last = await lastEpoch(guard, a.netuid)
+  const e = await openEpoch({ netuid: a.netuid, block: last.block, guard, cache: memory }, onStep)
+  const facts = await subnetFacts(e)
+  const offered = await offeredChanges(e)
+  await memory.save(e.f.store)
+  post({ type: 'loaded', id: a.id, facts, offered })
+}
+
+self.onmessage = async (event: MessageEvent<Ask>) => {
+  const a = event.data
+  try {
+    await (a.type === 'run' ? run(a) : load(a))
+  } catch (e) {
+    const { name, message } = e as Error
+    post({ type: 'failed', id: a.id, name, message })
+  }
+}

@@ -1,30 +1,583 @@
-import { describeProof, Guard, proveEpoch } from '@dryfork/core'
+import {
+  banks,
+  collar,
+  escapeText,
+  NARROW,
+  NOT_IN_AN_EPOCH,
+  nextLine,
+  outcome,
+  plainChange,
+  type Report,
+  repeat,
+  river,
+  STYLE,
+  type SubnetFacts,
+  trust,
+  WIDE,
+} from '@dryfork/core/view'
+import type { Answer, Ask } from './protocol.ts'
 
-const form = document.querySelector('form')!
-const output = document.querySelector('pre')!
-const button = document.querySelector('button')!
+const BUNDLED = [114, 44, 80, 13]
+const DATA = new URL('/data/', location.href)
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault()
-  const data = new FormData(form)
-  const say = (text: string) => {
-    output.textContent += `${text}\n`
+interface Run {
+  text: string
+  report?: Report
+  error?: { name: string; message: string }
+}
+interface Reports {
+  computedAt: string
+  control: { entries: number; equal: number; moved: number; movedEqual: number }
+  runs: Run[]
+}
+interface Subnet {
+  netuid: number
+  facts: SubnetFacts
+  offered: string[]
+  /** null for a subnet the page has no file for */
+  built: { reports: Reports; block: number; builtAt: string } | null
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const style = document.createElement('style')
+style.textContent = STYLE
+document.head.prepend(style)
+
+let subnet: Subnet
+let shown: Report | undefined
+let asked = 0
+let worker: Worker | undefined
+const names = new Map<number, string>()
+
+const n = (x: number) => x.toLocaleString('en-US')
+const days = (iso: string) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000))
+const ago = (iso: string) => {
+  const d = days(iso)
+  return d === 0 ? 'today' : d === 1 ? '1 day old' : `${d} days old`
+}
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+const json = async <T>(path: string): Promise<T> => {
+  const r = await fetch(new URL(path, DATA))
+  if (!r.ok) throw new Error(`${path}: ${r.status}`)
+  return r.json()
+}
+
+function start(): Worker {
+  const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  w.onmessage = (e: MessageEvent<Answer>) => answer(e.data)
+  w.onerror = (e) =>
+    fail(
+      'The engine stopped',
+      `${e.message || 'the browser may be out of memory'}. It needs about 1.2 GB; the command beside the controls does the same in a terminal.`,
+    )
+  return w
+}
+const send = (a: Ask) => {
+  worker ??= start()
+  worker.postMessage(a)
+}
+
+// ---- reading a subnet
+
+async function bundledSubnet(netuid: number): Promise<Subnet> {
+  const [facts, reports, manifest] = await Promise.all([
+    json<SubnetFacts>(`${netuid}/facts.json`),
+    json<Reports>(`${netuid}/reports.json`),
+    json<{ block: number; builtAt: string }>(`${netuid}/manifest.json`),
+  ])
+  return {
+    netuid,
+    facts,
+    offered: reports.runs.map((r) => r.text),
+    built: { reports, block: manifest.block, builtAt: manifest.builtAt },
   }
-  output.textContent = ''
-  button.disabled = true
-  const guard = new Guard({ onWait: (s, why) => say(`waiting ${s} s: ${why}`) })
+}
+
+// ---- the controls
+
+/** a change in words, for the list */
+function label(text: string, f: SubnetFacts): string {
+  const [flag, ...rest] = text.split(/[ =](.*)/s)
+  const body = rest.join('').trim()
+  if (flag === '--split') {
+    const parts = Object.fromEntries(body.split(',').map((p) => p.split('=')))
+    const say = (k: string) => (parts[k] === 'rest' ? 'the rest' : `${parts[k]}%`)
+    return `Divide: owner ${say('owner') === 'undefined%' ? `${f.split?.owner}%` : say('owner')}, validators ${say('validator')}, miners ${say('miner')}`
+  }
+  if (flag === '--silence') return `Validator in slot ${body} goes quiet`
+  const [name, value] = body.split('=')
+  const words: Record<string, string> = {
+    epoch_consensus: `Consensus mode: ${value === 'null' ? 'Null instead of Yuma' : 'Yuma instead of Null'}`,
+    activity_cutoff_factor: 'Activity cutoff at its minimum',
+    mechanism_split: 'Mechanisms share equally',
+    yuma3_enabled: `Turn Yuma3 ${value}`,
+  }
+  return words[name!] ?? `${name} = ${value}`
+}
+
+function fillControls() {
+  const f = subnet.facts
+  names.set(subnet.netuid, f.name)
+  for (const b of $('subnets').querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(Number(b.dataset.netuid) === subnet.netuid))
+  const select = $<HTMLSelectElement>('change')
+  select.replaceChildren(
+    ...subnet.offered.map((text) => new Option(label(text, f), text)),
+    new Option('Write your own…', 'own'),
+  )
+  const settings = $<HTMLSelectElement>('setting')
+  settings.replaceChildren(
+    ...f.settings.map((s) => {
+      const o = new Option(
+        `${s.name}${s.moves === 'validators only' ? ' (moves validators only)' : ''}${s.sender === 'root' ? ' (only root can)' : ''}`,
+        s.name,
+      )
+      return o
+    }),
+    ...Object.entries(NOT_IN_AN_EPOCH).map(([name]) =>
+      Object.assign(new Option(`${name} (does not act in an epoch)`, name), { disabled: true }),
+    ),
+  )
+  $<HTMLSelectElement>('validator').replaceChildren(
+    ...f.validators.map((v) => new Option(`slot ${v.uid}, ${v.stakePercent}% of the stake`, String(v.uid))),
+  )
+  $<HTMLInputElement>('split-owner').value = String(f.split?.owner ?? 18)
+  $<HTMLInputElement>('split-validator').value = String(f.split?.validator ?? 41)
+  hint()
+  command()
+}
+
+function hint() {
+  const s = subnet.facts.settings.find((x) => x.name === $<HTMLSelectElement>('setting').value)
+  $<HTMLInputElement>('value').placeholder = s?.value ?? ''
+  $('hint').textContent = s ? `Takes ${s.accepts}. Now: ${s.value ?? 'not set'}.` : ''
+}
+
+/** the change the form holds, as the same text the command line takes */
+function changeText(): string {
+  const chosen = $<HTMLSelectElement>('change').value
+  if (chosen !== 'own') return chosen
+  const kind = $<HTMLSelectElement>('kind').value
+  const v = (id: string) => $<HTMLInputElement>(id).value.trim()
+  if (kind === 'split')
+    return `--split owner=${v('split-owner')},validator=${v('split-validator')},miner=rest`
+  if (kind === 'set') return `--set ${v('setting')}=${v('value') || $<HTMLInputElement>('value').placeholder}`
+  if (kind === 'silence') return `--silence ${v('validator')}`
+  return `--stake ${v('slot')}=${v('tao')}`
+}
+
+function command() {
+  $('cli-netuid').textContent = String(subnet.netuid)
+  $('cli-change').textContent = changeText()
+}
+
+function showKind() {
+  $('own').hidden = $<HTMLSelectElement>('change').value !== 'own'
+  const kind = $<HTMLSelectElement>('kind').value
+  for (const el of $('own').querySelectorAll<HTMLElement>('[data-kind]')) el.hidden = el.dataset.kind !== kind
+  command()
+}
+
+// ---- what is on screen
+
+const narrow = matchMedia('(max-width: 699px)')
+
+function draw(report: Report, computed: string) {
+  shown = report
+  const head = document.createElement('div')
+  head.innerHTML = collar(report)
+  $('at-subnet').innerHTML = head.querySelector('span:nth-of-type(2)')!.innerHTML
+  $('at-epoch').innerHTML = `epoch <strong>${n(report.epochBlock)}</strong>`
+  $('at-runtime').innerHTML = `runtime <strong>v${report.runtime.spec}</strong>`
+  $('outcome').innerHTML = outcome(report)
+  $('plain').textContent = `${plainChange(report)} ${report.notForecast}`
+  $('computed').innerHTML = computed
+  $('map').innerHTML = river(report, { shape: narrow.matches ? NARROW : WIDE })
+  $('results').innerHTML = banks(report) + trust(report)
+  $('closing').innerHTML = nextLine(report) + repeat(report)
+  for (const el of [$('outcome'), $('map'), $('results'), $('closing')]) el.classList.remove('stale')
+  document.title = `SN${report.netuid}: ${$('outcome').textContent} · Dryfork`
+}
+
+/** a change the chain refuses, or one with nothing to measure, is an answer too */
+function drawRefusal(text: string, error: { name: string; message: string }) {
+  notice(
+    `<strong>${error.name === 'ChainRefused' ? 'The chain refuses this change.' : 'There is nothing to measure here.'}</strong> ${escapeText(error.message)} ${ready()}`,
+    true,
+  )
+  $('outcome').textContent =
+    error.name === 'ChainRefused'
+      ? 'The chain refuses this change.'
+      : 'This change cannot be measured in one epoch.'
+  $('plain').textContent = text
+  $('computed').textContent = ''
+  for (const id of ['map', 'results', 'closing']) $(id).innerHTML = ''
+}
+
+/** an example that shows winners and losers, so that an empty answer is never the end */
+const ready = () =>
+  `<button type="button" class="try" data-netuid="44" data-change="--set epoch_consensus=null">See one that moves 25 slots on subnet 44</button>`
+
+function notice(html: string, bad = false) {
+  const el = $('notice')
+  el.innerHTML = html
+  el.hidden = !html
+  el.classList.toggle('bad', bad)
+}
+
+const snapshotNote = () => {
+  const b = subnet.built
+  return b ? `block ${n(b.block)}, ${ago(b.builtAt)}` : ''
+}
+
+function showAge() {
+  $('at-age').textContent = subnet.built ? `state: ${snapshotNote()}` : 'state: read from the public node'
+}
+
+/** the answer computed when the page was built, if there is one for this change */
+function showBuilt(text: string): boolean {
+  const run = subnet.built?.reports.runs.find((r) => r.text === text)
+  if (!run) return false
+  notice('')
+  if (run.error) drawRefusal(text, run.error)
+  else {
+    draw(
+      run.report!,
+      `Computed when this page was built, ${date(subnet.built!.reports.computedAt)}. Press <strong>Run the epoch</strong> and your browser computes it again.`,
+    )
+    if (!run.report!.slots.some((s) => s.moved)) notice(`${$('outcome').textContent} ${ready()}`)
+  }
+  return true
+}
+
+// ---- running
+
+let pending:
+  | { id: number; netuid: number; change: string; live: boolean; compare?: Report; steps: number }
+  | undefined
+let timer = 0
+
+function busy(on: boolean) {
+  $<HTMLButtonElement>('run').disabled = on
+  $<HTMLButtonElement>('run').textContent = on ? 'Running…' : 'Run the epoch'
+  $('map').classList.toggle('running', on)
+  clearInterval(timer)
+}
+
+function step(text: string, waiting?: number) {
+  const ol = $('steps')
+  ol.hidden = false
+  const li = document.createElement('li')
+  li.textContent = text
+  if (waiting && ol.lastElementChild?.textContent?.startsWith(text)) ol.lastElementChild.remove()
+  ol.append(li)
+  if (waiting) {
+    let left = waiting
+    clearInterval(timer)
+    li.textContent = `${text}: waiting ${left} s`
+    timer = window.setInterval(() => {
+      li.textContent = `${text}: waiting ${Math.max(0, --left)} s`
+      if (left <= 0) clearInterval(timer)
+    }, 1000)
+  }
+  if (pending) {
+    pending.steps++
+    $('map').style.setProperty('--grow', `${Math.min(92, pending.steps * 13)}%`)
+  }
+  while (ol.children.length > 6) ol.firstElementChild!.remove()
+}
+
+function run(push = true) {
+  const change = changeText()
+  const live = $<HTMLInputElement>('live').checked || !subnet.built
+  notice('')
+  const compare = !live ? subnet.built?.reports.runs.find((r) => r.text === change)?.report : undefined
+  pending = { id: ++asked, netuid: subnet.netuid, change, live, steps: 0, ...(compare && { compare }) }
+  $('steps').replaceChildren()
+  busy(true)
+  step(live ? 'reading from the public node' : 'starting the engine in your browser')
+  for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.add('stale')
+  send({ type: 'run', id: pending.id, netuid: subnet.netuid, change, live })
+  if (push) remember(change, live)
+}
+
+const same = (a: Report, b: Report) =>
+  JSON.stringify({ ...a, timing: 0, send: 0, next: 0 }) ===
+  JSON.stringify({ ...b, timing: 0, send: 0, next: 0 })
+
+function fail(what: string, why: string) {
+  busy(false)
+  $('steps').hidden = true
+  for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
+  const fallback = pending?.live && subnet.built ? ` Using ${snapshotNote()} instead.` : ''
+  notice(`<strong>${escapeText(what)}.</strong> ${escapeText(why)}${fallback}`, true)
+}
+
+function answer(a: Answer) {
+  if (a.type === 'step') {
+    if (pending?.id === a.id || loading === a.id) step(a.text, a.waiting)
+    return
+  }
+  if (a.type === 'loaded') {
+    if (loading !== a.id) return
+    loading = 0
+    busy(false)
+    $('steps').hidden = true
+    subnet = { netuid: a.facts.netuid, facts: a.facts, offered: a.offered, built: null }
+    fillControls()
+    showAge()
+    showKind()
+    run()
+    return
+  }
+  if (loading === a.id && a.type === 'failed') {
+    loading = 0
+    busy(false)
+    $('steps').hidden = true
+    $('outcome').textContent = 'That subnet could not be read.'
+    notice(
+      `${escapeText(a.message)} The page has these ready: ${BUNDLED.map((x) => `subnet ${x}`).join(', ')}.`,
+      true,
+    )
+    return
+  }
+  if (!pending || pending.id !== a.id) return
+  const p = pending
+  if (a.type === 'failed') {
+    pending = undefined
+    if (a.name === 'ChainRefused' || a.name === 'NothingToMeasure') {
+      busy(false)
+      $('steps').hidden = true
+      return drawRefusal(p.change, a)
+    }
+    if (a.name === 'NodeUnavailable' || a.name === 'NoBlock') {
+      pending = p
+      fail('The public node is not reachable', a.message)
+      pending = undefined
+      if (p.live && subnet.built)
+        showBuilt(subnet.built.reports.runs.some((r) => r.text === p.change) ? p.change : subnet.offered[0]!)
+      return
+    }
+    return fail(a.name === 'Usage' ? 'Check the change' : 'It did not finish', a.message)
+  }
+  pending = undefined
+  busy(false)
+  $('map').style.setProperty('--grow', '100%')
+  $('steps').hidden = true
+  const where =
+    a.from === 'snapshot'
+      ? `from the state the page brought, ${snapshotNote()}, with no other request`
+      : a.from === 'node'
+        ? `from the public node, block ${n(a.report.epochBlock)}`
+        : `from the page's state and the public node`
+  const agrees = p.compare && same(p.compare, a.report) ? ' Same numbers as when the page was built.' : ''
+  const disagrees =
+    p.compare && !agrees ? ' <strong>These numbers differ from the ones built into the page.</strong>' : ''
+  draw(
+    a.report,
+    `<strong>Computed in your browser in ${a.seconds.toFixed(1)} s</strong>, ${where}.${agrees}${disagrees}`,
+  )
+  if (!a.report.slots.some((s) => s.moved)) notice(`${$('outcome').textContent} ${ready()}`)
+}
+
+// ---- moving about
+
+let loading = 0
+function load(netuid: number) {
+  if (!Number.isInteger(netuid) || netuid < 1 || netuid > 1023)
+    return notice('A subnet number is a whole number, for example 1.', true)
+  if (BUNDLED.includes(netuid)) return choose(netuid)
+  notice('')
+  loading = ++asked
+  $('steps').replaceChildren()
+  busy(true)
+  $('outcome').textContent = `Reading subnet ${netuid} from the chain…`
+  $('plain').textContent =
+    'No file came with the page for this one, so your browser reads it from the public archive node. About a minute.'
+  $('computed').textContent = ''
+  for (const id of ['map', 'results', 'closing']) $(id).innerHTML = ''
+  send({ type: 'load', id: loading, netuid })
+}
+
+async function choose(netuid: number, change?: string) {
   try {
-    const proof = await proveEpoch({
-      netuid: Number(data.get('netuid')),
-      block: Number(data.get('block')),
-      guard,
-      onStep: say,
-    })
-    say(`\n${describeProof(proof)}`)
+    subnet = await bundledSubnet(netuid)
   } catch (e) {
-    say(`\nStopped: ${(e as Error).message}`)
-  } finally {
-    await guard.close()
-    button.disabled = false
+    return notice(
+      `Could not load subnet ${netuid}: ${escapeText((e as Error).message)}. Reload the page.`,
+      true,
+    )
+  }
+  $<HTMLInputElement>('live').checked = false
+  fillControls()
+  showAge()
+  const select = $<HTMLSelectElement>('change')
+  const wanted = change ?? subnet.offered[0]!
+  if (subnet.offered.includes(wanted)) select.value = wanted
+  else select.value = 'own'
+  showKind()
+  if (!showBuilt(wanted)) {
+    fillOwn(wanted)
+    run(false)
+  }
+  remember(wanted, false)
+}
+
+/** the form, filled from a change somebody shared in the address */
+function fillOwn(text: string) {
+  const m = /^--(split|set|silence|stake)[ =](.*)$/.exec(text)
+  if (!m) return
+  const [, kind, body] = m
+  $<HTMLSelectElement>('kind').value = kind!
+  if (kind === 'split') {
+    const parts = Object.fromEntries(body!.split(',').map((p) => p.split('=')))
+    $<HTMLInputElement>('split-owner').value = parts.owner ?? ''
+    $<HTMLInputElement>('split-validator').value = parts.validator ?? ''
+  } else if (kind === 'set') {
+    const [name, value] = body!.split('=')
+    $<HTMLSelectElement>('setting').value = name!
+    $<HTMLInputElement>('value').value = value ?? ''
+    hint()
+  } else if (kind === 'silence') $<HTMLSelectElement>('validator').value = body!
+  else {
+    const [slot, tao] = body!.split('=')
+    $<HTMLInputElement>('slot').value = slot ?? ''
+    $<HTMLInputElement>('tao').value = tao ?? ''
+  }
+  showKind()
+}
+
+function remember(change: string, live: boolean) {
+  const q = new URLSearchParams({
+    subnet: String(subnet.netuid),
+    change: change.replace(/^--/, ''),
+    ...(live && { newest: '1' }),
+  })
+  history.replaceState(null, '', `?${q}`)
+}
+
+const subnets = $('subnets')
+async function buildButtons() {
+  const found = await Promise.allSettled(
+    BUNDLED.map((x) => json<SubnetFacts>(`${x}/facts.json`).then((f) => [x, f.name] as const)),
+  )
+  const all = found.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+  subnets.replaceChildren(
+    ...all.map(([netuid, name]) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.dataset.netuid = String(netuid)
+      b.innerHTML = `${netuid}<small>${escapeText(name || `subnet ${netuid}`)}</small>`
+      b.title = `Subnet ${netuid} ${name}`
+      b.addEventListener('click', () => choose(netuid))
+      return b
+    }),
+  )
+}
+
+$('ask').addEventListener('submit', (e) => {
+  e.preventDefault()
+  if (!pending && !loading) run()
+})
+$('change').addEventListener('change', () => {
+  showKind()
+  const text = changeText()
+  if ($<HTMLSelectElement>('change').value !== 'own' && !$<HTMLInputElement>('live').checked) {
+    if (showBuilt(text)) remember(text, false)
   }
 })
+for (const id of ['kind', 'setting', 'validator', 'split-owner', 'split-validator', 'value', 'slot', 'tao'])
+  $(id).addEventListener('input', () => {
+    if (id === 'setting') hint()
+    showKind()
+  })
+$('other-go').addEventListener('click', () => load(Number($<HTMLInputElement>('other').value)))
+$('other').addEventListener('keydown', (e) => {
+  if ((e as KeyboardEvent).key !== 'Enter') return
+  e.preventDefault()
+  load(Number($<HTMLInputElement>('other').value))
+})
+document.addEventListener('click', (e) => {
+  const t = (e.target as Element).closest<HTMLButtonElement>('button.try')
+  if (t) choose(Number(t.dataset.netuid), t.dataset.change)
+})
+
+// the blink: the fork's threads lie over mainnet's course; what stands still is the same, what jumps has moved
+function blink(on: boolean) {
+  for (const p of document.querySelectorAll<SVGPathElement>('.river .dry [data-on-main]'))
+    p.setAttribute('d', (on ? p.dataset.onMain : p.dataset.own)!)
+  document.querySelector('.river .course.main')?.toggleAttribute('hidden', on)
+}
+const typing = (e: KeyboardEvent) => (e.target as Element).matches('input, select, textarea')
+document.addEventListener('keydown', (e) => {
+  if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.key === 'b' || e.key === 'B') blink(true)
+  if (e.key === '/') {
+    e.preventDefault()
+    $<HTMLInputElement>('other').focus()
+  }
+  if (e.key === 'Enter' && !(e.target as Element).matches('button, summary, a') && !pending && !loading) run()
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const rows = [...document.querySelectorAll<HTMLElement>('.slot > summary')]
+    const at = rows.indexOf(document.activeElement as HTMLElement)
+    if (at < 0) return
+    e.preventDefault()
+    rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]!.focus()
+  }
+})
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'b' || e.key === 'B') blink(false)
+})
+$('map').addEventListener('pointerdown', () => blink(true))
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel'] as const)
+  $('map').addEventListener(ev, () => blink(false))
+
+// a row and its thread light up together
+function hot(uid: string | undefined) {
+  for (const el of document.querySelectorAll('.hot')) el.classList.remove('hot')
+  if (uid === undefined) return
+  for (const el of document.querySelectorAll(`[data-uid="${CSS.escape(uid)}"]`)) el.classList.add('hot')
+}
+for (const [ev, on] of [
+  ['pointerover', true],
+  ['focusin', true],
+  ['pointerout', false],
+  ['focusout', false],
+] as const)
+  document.addEventListener(ev, (e) => {
+    const el = (e.target as Element).closest?.<HTMLElement>('.slot, .river [data-uid]')
+    if (el) hot(on ? el.getAttribute('data-uid')! : undefined)
+  })
+document.addEventListener('click', (e) => {
+  const thread = (e.target as Element).closest?.('.river [data-uid]')
+  const row =
+    thread &&
+    document.querySelector<HTMLDetailsElement>(
+      `details.slot[data-uid="${CSS.escape(thread.getAttribute('data-uid')!)}"]`,
+    )
+  if (row) {
+    row.closest('details.more')?.setAttribute('open', '')
+    row.open = true
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+})
+narrow.addEventListener('change', () => {
+  if (shown) $('map').innerHTML = river(shown, { shape: narrow.matches ? NARROW : WIDE })
+})
+
+const q = new URLSearchParams(location.search)
+const first = Number(q.get('subnet')) || 114
+const change = q.get('change') ? `--${q.get('change')}` : undefined
+buildButtons()
+  .then(async () => {
+    if (BUNDLED.includes(first)) await choose(first, change)
+    else {
+      await choose(114)
+      load(first)
+    }
+  })
+  .catch((e) =>
+    notice(`The page's data did not load: ${escapeText((e as Error).message)}. Reload the page.`, true),
+  )

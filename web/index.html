@@ -1,26 +1,122 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>dryfork: repeat a past epoch</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css" />
-  </head>
-  <body>
-    <main>
-      <h1>Repeat a past epoch in this tab</h1>
-      <p>
-        dryfork forks Bittensor at the block before the epoch, lets the chain's own runtime build the next block here,
-        and compares the result with what mainnet stored. It only reads from the chain.
-      </p>
-      <form>
-        <label>Subnet <input name="netuid" inputmode="numeric" pattern="[0-9]+" required value="114" /></label>
-        <label>Epoch block <input name="block" inputmode="numeric" pattern="[0-9]+" required value="9780113" /></label>
-        <button type="submit">Run the epoch</button>
-      </form>
-      <pre role="status" aria-live="polite"></pre>
-    </main>
-    <script type="module" src="./src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dryfork: see who gains and who loses before you change your subnet</title>
+<meta name="description" content="Try a change to a Bittensor subnet on a fork of the real chain, run by the chain's own runtime, and read which slots earn more and which earn less. No key, no sign-up, nothing sent to Bittensor.">
+<meta property="og:title" content="See who gains and who loses before you change your subnet">
+<meta property="og:description" content="Dryfork forks Bittensor with your subnet's real state and runs one real epoch with your change in it, in your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23D3E4BD'/%3E%3Cpath d='M2 12 C10 4 14 18 30 8' stroke='%230B62A8' stroke-width='5' fill='none'/%3E%3Cpath d='M12 11 C14 24 20 25 30 23' stroke='%237A2A8C' stroke-width='3' stroke-dasharray='6 3 2 3' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="./fonts/alegreya-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./src/app.css">
+</head>
+<body>
+<header class="collar">
+  <a class="brand" href="./">Dryfork</a>
+  <span id="at-subnet"></span><span id="at-epoch"></span><span id="at-runtime"></span>
+  <span class="age" id="at-age"></span>
+  <nav><a href="./proof/">Proof rows</a><a href="https://github.com/edycutjong/dryfork">Code</a></nav>
+</header>
+
+<div class="lede">
+  <p><strong>See who gains and who loses before you change your subnet.</strong> Dryfork forks Bittensor with the subnet's real state, runs one real epoch with your change in it using the chain's own runtime, and lists what each slot would have earned. No key, nothing to install, nothing sent to the chain.</p>
+</div>
+
+<div class="app">
+<aside class="controls">
+  <form id="ask" autocomplete="off">
+    <fieldset>
+      <legend>Subnet</legend>
+      <div class="subnets" id="subnets"></div>
+      <label class="other">Another subnet <input id="other" inputmode="numeric" pattern="[0-9]*" placeholder="number" aria-label="another subnet number"><button type="button" id="other-go">Load</button></label>
+    </fieldset>
+
+    <label class="field" for="change">What changes</label>
+    <select id="change"></select>
+
+    <div id="own" hidden>
+      <label class="field" for="kind">Kind of change</label>
+      <select id="kind">
+        <option value="split">Divide the output differently</option>
+        <option value="set">A setting</option>
+        <option value="silence">A validator goes quiet</option>
+        <option value="stake">Stake is added or taken</option>
+      </select>
+      <div data-kind="split" class="split">
+        <label>Owner % <input id="split-owner" type="number" min="0" max="100" step="any"></label>
+        <label>Validators % <input id="split-validator" type="number" min="0" max="100" step="any"></label>
+        <p class="hint">Miners get the rest.</p>
+      </div>
+      <div data-kind="set" hidden>
+        <label class="field" for="setting">Setting</label>
+        <select id="setting"></select>
+        <label class="field" for="value">New value</label>
+        <input id="value">
+        <p class="hint" id="hint"></p>
+      </div>
+      <div data-kind="silence" hidden>
+        <label class="field" for="validator">Which validator</label>
+        <select id="validator"></select>
+      </div>
+      <div data-kind="stake" hidden>
+        <label class="field" for="slot">Slot</label>
+        <input id="slot" type="number" min="0">
+        <label class="field" for="tao">TAO, with a sign</label>
+        <input id="tao" placeholder="+100">
+      </div>
+    </div>
+
+    <label class="check-line"><input type="checkbox" id="live"><span>Use the newest epoch <small>Read from the public node, about a minute.</small></span></label>
+    <button class="run" id="run" type="submit">Run the epoch</button>
+  </form>
+  <p class="quiet">Re-runs one real epoch with this one change. Nothing is sent to Bittensor.</p>
+  <p class="quiet">Also: weights, a split between mechanisms and a new runtime, on the command line, in pytest and as a GitHub Action.</p>
+  <pre class="cli"><code>npx github:edycutjong/dryfork what-if \
+  --netuid <span id="cli-netuid">114</span> \
+  <span id="cli-change"></span></code></pre>
+</aside>
+
+<main id="main">
+  <section class="outcome" aria-live="polite">
+    <h1 id="outcome">Loading the subnet's last epoch…</h1>
+    <p id="plain"></p>
+    <p class="computed" id="computed"></p>
+  </section>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <ol class="steps" id="steps" aria-live="polite" hidden></ol>
+  <div class="map" id="map" title="Hold B, or press on the map, to lay the fork over mainnet"></div>
+  <div class="legend">
+    <span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span>
+    <span>thread width: a slot's pay</span><span>contour lines are scenery</span>
+    <span class="blink-hint">hold <kbd>B</kbd> or press the map to compare</span>
+  </div>
+  <div class="results" id="results"></div>
+  <div id="closing"></div>
+</main>
+</div>
+
+<footer>
+  <section>
+    <h2>Why</h2>
+    <p>A change to a live subnet is first tried on mainnet, where it moves real pay: on 28 October 2026, nine days after owners could set their own split, 18 of 128 subnets had left the default and three had pushed miners down to 33% from 41% (<a href="https://buttondown.com/ownyourmind/archive/bittensor-changed-its-code-five-times-in-eight/">read on chain at block 9,382,996 by Own Your Mind</a>).</p>
+  </section>
+  <section>
+    <h2>Built on, and next to</h2>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><th><a href="https://github.com/AcalaNetwork/chopsticks">Chopsticks</a></th><td>The engine inside dryfork (Acala, Apache-2.0): runs a chain's own runtime on state read from a node. On its own it knows nothing about subnets, epochs or pay.</td></tr>
+        <tr><th>mainnet-clone</th><td>The official harness: builds the node and syncs the full state, for people who change the runtime.</td></tr>
+        <tr><th>Dryfork</th><td>For people who run a subnet: one subnet's state, one epoch, who gains and who loses, checked against what mainnet stored. Nothing to build.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</footer>
+
+<script type="module" src="./src/main.ts"></script>
+<noscript><p class="notice">This page runs the chain's runtime in your browser and needs JavaScript. The command line does the same: <code>npx github:edycutjong/dryfork what-if --netuid 114 --set epoch_consensus=null</code></p></noscript>
+</body>
 </html>

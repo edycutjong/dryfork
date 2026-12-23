@@ -1,7 +1,16 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
-    "includes": ["**", "!**/dist", "!evidence", "!**/node_modules", "!package-lock.json", "!**/.venv"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!evidence",
+      "!**/node_modules",
+      "!package-lock.json",
+      "!**/.venv",
+      "!web/proof",
+      "!web/public"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },

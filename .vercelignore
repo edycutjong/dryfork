@@ -1,0 +1,7 @@
+node_modules
+.venv
+.pytest_cache
+.ruff_cache
+.git
+web/dist
+web/proof
