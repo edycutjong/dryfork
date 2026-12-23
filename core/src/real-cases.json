@@ -4,8 +4,8 @@
     "equal": 2
   },
   "epoch_consensus=null": {
-    "cases": 6,
-    "equal": 6
+    "cases": 9,
+    "equal": 9
   },
   "epoch_consensus=yuma": {
     "cases": 1,

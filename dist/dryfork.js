@@ -1572,7 +1572,7 @@ var init_epochs = __esm({
 import { hexToU8a as hexToU8a4, stringToU8a as stringToU8a3, u8aConcat as u8aConcat4, u8aToHex as u8aToHex5 } from "@polkadot/util";
 async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = {}) {
   const { store } = f;
-  const all = [...f.entries.values()];
+  const all = [...f.entries.values(), ...f.spec < SHARES_MOVED ? BEFORE_V2 : []];
   store.onMiss ??= slotsTogether(f);
   const next = block + 1;
   const at = (key2) => {
@@ -1817,7 +1817,8 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   const together = slotsTogether(f);
   store.onMiss = async (key2) => {
     await together(key2);
-    const e = f.byPrefix.get(key2.slice(0, MAP_LENGTH));
+    const map = key2.slice(0, MAP_LENGTH);
+    const e = f.byPrefix.get(map) ?? all.find((x) => x.prefix === map);
     if (!e || store.has(key2)) return;
     const rest = key2.slice(MAP_LENGTH);
     if (perAccountAndSubnet.includes(e)) {
@@ -1941,7 +1942,7 @@ async function loadForCall(f, netuid) {
     await together(key2);
   };
 }
-var SMALL_MAPS, WALKED, UNLISTED, ACCOUNT, palletAccount, ESCROW, subnetAccount, PULSE_WINDOW, slotsTogether, FEW;
+var SMALL_MAPS, WALKED, UNLISTED, SHARES_MOVED, BLAKE, PLAIN, BEFORE_V2, ACCOUNT, palletAccount, ESCROW, subnetAccount, PULSE_WINDOW, slotsTogether, FEW;
 var init_loader = __esm({
   "core/src/loader.ts"() {
     "use strict";
@@ -1979,6 +1980,12 @@ var init_loader = __esm({
       "0x06ab1217c54f732b3c94d7cefb23ba40",
       "0x26aa394eea5630e07c48ae0c9558cef7",
       "0x2013754dd003840aea66b349f8241e25"
+    ];
+    SHARES_MOVED = 490;
+    [BLAKE, PLAIN] = ["Blake2_128Concat", "Identity"];
+    BEFORE_V2 = [
+      makeEntry("SubtensorModule", "Alpha", ["acct", "acct", "net"], [BLAKE, BLAKE, PLAIN]),
+      makeEntry("SubtensorModule", "TotalHotkeyShares", ["acct", "net"], [BLAKE, PLAIN])
     ];
     ACCOUNT = 32;
     palletAccount = (text2) => {
@@ -2524,8 +2531,8 @@ var init_real_cases = __esm({
         equal: 2
       },
       "epoch_consensus=null": {
-        cases: 6,
-        equal: 6
+        cases: 9,
+        equal: 9
       },
       "epoch_consensus=yuma": {
         cases: 1,

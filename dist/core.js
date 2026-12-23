@@ -1505,6 +1505,12 @@ var UNLISTED = [
   "0x26aa394eea5630e07c48ae0c9558cef7",
   "0x2013754dd003840aea66b349f8241e25"
 ];
+var SHARES_MOVED = 490;
+var [BLAKE, PLAIN] = ["Blake2_128Concat", "Identity"];
+var BEFORE_V2 = [
+  makeEntry("SubtensorModule", "Alpha", ["acct", "acct", "net"], [BLAKE, BLAKE, PLAIN]),
+  makeEntry("SubtensorModule", "TotalHotkeyShares", ["acct", "net"], [BLAKE, PLAIN])
+];
 var ACCOUNT = 32;
 var palletAccount = (text2) => {
   const u = new Uint8Array(ACCOUNT);
@@ -1525,7 +1531,7 @@ var slotsTogether = ({ byPrefix, store }) => async (key2) => {
 };
 async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = {}) {
   const { store } = f;
-  const all = [...f.entries.values()];
+  const all = [...f.entries.values(), ...f.spec < SHARES_MOVED ? BEFORE_V2 : []];
   store.onMiss ??= slotsTogether(f);
   const next = block + 1;
   const at = (key2) => {
@@ -1770,7 +1776,8 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   const together = slotsTogether(f);
   store.onMiss = async (key2) => {
     await together(key2);
-    const e = f.byPrefix.get(key2.slice(0, MAP_LENGTH));
+    const map = key2.slice(0, MAP_LENGTH);
+    const e = f.byPrefix.get(map) ?? all.find((x) => x.prefix === map);
     if (!e || store.has(key2)) return;
     const rest = key2.slice(MAP_LENGTH);
     if (perAccountAndSubnet.includes(e)) {
@@ -2367,8 +2374,8 @@ var real_cases_default = {
     equal: 2
   },
   "epoch_consensus=null": {
-    cases: 6,
-    equal: 6
+    cases: 9,
+    equal: 9
   },
   "epoch_consensus=yuma": {
     cases: 1,

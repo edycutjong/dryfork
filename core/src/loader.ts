@@ -4,6 +4,7 @@ import type { Entry } from './keys.ts'
 import {
   compactAt,
   MECHANISM_STEP,
+  makeEntry,
   mechanismIndexes,
   stripLength,
   toNumber,
@@ -51,6 +52,16 @@ const UNLISTED = [
   '0x26aa394eea5630e07c48ae0c9558cef7',
   '0x2013754dd003840aea66b349f8241e25',
 ]
+/**
+ * Two maps that were replaced by a second version. The metadata no longer lists them, but runtimes up to v486 look into
+ * them for every stake that has not moved yet. v490 no longer does.
+ */
+const SHARES_MOVED = 490
+const [BLAKE, PLAIN] = ['Blake2_128Concat', 'Identity']
+const BEFORE_V2: Entry[] = [
+  makeEntry('SubtensorModule', 'Alpha', ['acct', 'acct', 'net'], [BLAKE, BLAKE, PLAIN]),
+  makeEntry('SubtensorModule', 'TotalHotkeyShares', ['acct', 'net'], [BLAKE, PLAIN]),
+]
 const ACCOUNT = 32
 const palletAccount = (text: string): Uint8Array => {
   const u = new Uint8Array(ACCOUNT)
@@ -94,7 +105,7 @@ export async function loadNextBlock(
   { layer = f.layer, block = f.block, netuids }: { layer?: Layer; block?: number; netuids?: number[] } = {},
 ): Promise<Loaded> {
   const { store } = f
-  const all = [...f.entries.values()]
+  const all = [...f.entries.values(), ...(f.spec < SHARES_MOVED ? BEFORE_V2 : [])]
   store.onMiss ??= slotsTogether(f)
   const next = block + 1
   const at = (key: Hex): Hex | null => {
@@ -381,7 +392,8 @@ export async function loadNextBlock(
   const together = slotsTogether(f)
   store.onMiss = async (key) => {
     await together(key)
-    const e = f.byPrefix.get(key.slice(0, MAP_LENGTH))
+    const map = key.slice(0, MAP_LENGTH)
+    const e = f.byPrefix.get(map) ?? all.find((x) => x.prefix === map)
     if (!e || store.has(key)) return
     const rest = key.slice(MAP_LENGTH)
     if (perAccountAndSubnet.includes(e)) {
