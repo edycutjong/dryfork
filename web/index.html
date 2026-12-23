@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dryfork: repeat a past epoch</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Repeat a past epoch in this tab</h1>
+      <p>
+        dryfork forks Bittensor at the block before the epoch, lets the chain's own runtime build the next block here,
+        and compares the result with what mainnet stored. It only reads from the chain.
+      </p>
+      <form>
+        <label>Subnet <input name="netuid" inputmode="numeric" pattern="[0-9]+" required value="114" /></label>
+        <label>Epoch block <input name="block" inputmode="numeric" pattern="[0-9]+" required value="9780113" /></label>
+        <button type="submit">Run the epoch</button>
+      </form>
+      <pre role="status" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
