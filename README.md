@@ -14,8 +14,8 @@ npm run prove -- --netuid 114 --block 9780113
 ```
 
 dryfork forks mainnet at the block before the epoch, loads what the epoch will read, lets the chain's own runtime build
-the next block, and compares every value the epoch decides for that subnet (incentive, dividends, weights, bonds,
-payouts, clocks) with what mainnet stored. The counts are always printed:
+the next block, and compares the epoch's results for that subnet (incentive, dividends, weights, bonds, payouts,
+clocks) with what mainnet stored. The counts are always printed:
 
 ```
 Subnet 114, block 9780113: equal

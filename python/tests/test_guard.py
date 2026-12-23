@@ -1,3 +1,4 @@
+import shutil
 import socket
 import subprocess
 import sys
@@ -5,6 +6,7 @@ import sys
 import pytest
 
 from dryfork import guarded_env
+from dryfork.guard import STARTUP
 
 
 @pytest.fixture
@@ -91,6 +93,16 @@ def test_the_users_own_sitecustomize_still_runs(fork, tmp_path):
         [sys.executable, "-c", "print(mine)"], env=env, capture_output=True, text=True, timeout=30
     )
     assert done.stdout.strip() == "yes", done.stderr
+
+
+def test_two_copies_of_dryfork_do_not_load_each_other(fork, tmp_path):
+    copy = tmp_path / "dryfork"
+    shutil.copytree(STARTUP.parent, copy)
+    env = guarded_env(fork, base={"PYTHONPATH": str(copy / "startup")})
+    done = subprocess.run(
+        [sys.executable, "-c", "print('ok')"], env=env, capture_output=True, text=True, timeout=30
+    )
+    assert done.stdout.strip() == "ok", done.stderr
 
 
 def test_a_program_that_skips_startup_files_reports_nothing(fork, tmp_path):

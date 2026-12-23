@@ -53,7 +53,8 @@ export interface GuardOptions {
   onWait?: (seconds: number, reason: string) => void
   /** shortest pause after a throttle, in ms; doubles while the node stays busy, up to a minute */
   pause?: number
-  attempts?: number
+  /** give up when the node has not answered anything for this long, in ms */
+  patience?: number
 }
 
 /**
@@ -74,6 +75,9 @@ export class Guard {
   #calmAfter = CALM / 2
   #pauses = 0
   #resumeAt = 0
+  /** when the node last answered, or when we began to ask */
+  #answeredAt = 0
+  #closed = false
   #queue: (() => void)[] = []
   #o: GuardOptions
 
@@ -93,38 +97,45 @@ export class Guard {
     return this.#withPatience(method, params)
   }
 
+  /** Requests still waiting fail; none opens a new connection. */
   async close(): Promise<void> {
+    this.#closed = true
     await this.#upstream?.disconnect?.()
     this.#upstream = undefined
     this.#opening = undefined
   }
 
   async #withPatience(method: string, params: unknown[]): Promise<any> {
-    const attempts = this.#o.attempts ?? 12
+    if (!this.#active && !this.#queue.length) this.#answeredAt = Date.now()
     for (let i = 1; ; i++) {
       await this.#enter()
       try {
-        const up = await this.#open()
         for (let ms = this.#resumeAt - Date.now(); ms > 0; ms = this.#resumeAt - Date.now()) await sleep(ms)
+        this.#checkPatience()
+        const up = await this.#open()
         this.requests++
         const answer = await up.send(method, params)
+        this.#answeredAt = Date.now()
         this.#calm()
         return answer
       } catch (e) {
         const text = String((e as Error)?.message ?? e)
         const busy = THROTTLED.test(text)
-        if (!busy && !LOST.test(text)) throw e
-        if (i >= attempts) {
-          throw new NodeUnavailable(
-            `${this.endpoint} is ${busy ? 'limiting us' : 'not answering'} after ${attempts} tries`,
-          )
-        }
+        if (e instanceof NodeUnavailable || (!busy && !LOST.test(text))) throw e
         if (busy) this.#slowDown(Number(/"retry_after_ms":\s*(\d+)/.exec(text)?.[1] ?? 0))
-        else await sleep(Math.min(15_000, 1500 * i))
+        else await sleep(Math.min(15_000, (this.#o.pause ?? 1000) * i))
       } finally {
         this.#leave()
       }
     }
+  }
+
+  /** One limit for all requests together: each waiting one fails at its turn, instead of starting its own count. */
+  #checkPatience(): void {
+    if (this.#closed) throw new NodeUnavailable('the connection was closed')
+    const patience = this.#o.patience ?? 4 * 60_000
+    if (Date.now() - this.#answeredAt <= patience) return
+    throw new NodeUnavailable(`${this.endpoint} has not answered for ${Math.round(patience / 1000)} s`)
   }
 
   /** the node asked for a break: everybody waits, and one request at a time goes on after it */

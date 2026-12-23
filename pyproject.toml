@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "dryfork"
 version = "0.1.0"
-description = "Keeps a Bittensor Python program on its dryfork fork: every other connection is refused."
+description = "Keeps the Python sockets of a Bittensor program on its dryfork fork and refuses other connections."
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]

@@ -24,6 +24,8 @@ const WRITES = [
   'system_dryRun',
 ]
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 describe('the door to the real chain', () => {
   it.each(WRITES)('refuses %s before it reaches the node', async (method) => {
     const node = new FakeNode()
@@ -132,15 +134,54 @@ describe('the door to the real chain', () => {
     expect(guard.throttled).toBe(3)
   })
 
-  it('gives up with a clear error when the node stays busy', async () => {
+  it.each([
+    ['busy', '429 Too Many Requests'],
+    ['silent', 'No response received from RPC endpoint in 60s'],
+  ])('gives up on a node that stays %s, once for all waiting requests', async (_, message) => {
+    let calls = 0
     const upstream = {
       async send() {
-        throw new Error('429 Too Many Requests')
+        calls++
+        throw new Error(message)
       },
     }
-    const guard = new Guard({ upstream, pause: 1, attempts: 3 })
+    const guard = new Guard({ upstream, pause: 5, patience: 60 })
+    const results = await Promise.allSettled(
+      Array.from({ length: 20 }, () => guard.send('chain_getHeader', [])),
+    )
+    for (const r of results) expect((r as PromiseRejectedResult).reason).toBeInstanceOf(NodeUnavailable)
+    expect(calls).toBeLessThan(40)
+  })
+
+  it('works again when the node comes back after it gave up', async () => {
+    let down = true
+    const upstream = {
+      async send() {
+        if (down) throw new Error('429')
+        return 'ok'
+      },
+    }
+    const guard = new Guard({ upstream, pause: 1, patience: 10 })
     await expect(guard.send('chain_getHeader', [])).rejects.toThrow(NodeUnavailable)
-    expect(guard.requests).toBe(3)
+    down = false
+    expect(await guard.send('chain_getHeader', [])).toBe('ok')
+  })
+
+  it('stops waiting requests when it is closed', async () => {
+    let calls = 0
+    const upstream = {
+      async send() {
+        calls++
+        await sleep(5)
+      },
+    }
+    const guard = new Guard({ upstream })
+    const all = Array.from({ length: 10 }, () => guard.send('chain_getHeader', []))
+    await sleep(1)
+    await guard.close()
+    const results = await Promise.allSettled(all)
+    expect(results.filter((r) => r.status === 'rejected').length).toBe(7)
+    expect(calls).toBe(3)
   })
 
   it('passes on an error that waiting cannot fix, and frees its place', async () => {

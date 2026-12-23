@@ -24,9 +24,10 @@ if os.environ.get("DRYFORK_ALLOW"):
         os.write(2, f"dryfork: the guard could not start, so the program was not run: {error}\n".encode())
         os._exit(5)
 
-# The user's own sitecustomize, if there is one, still runs.
+# The user's own sitecustomize, if there is one, still runs. Another copy of dryfork's does not.
 for _entry in sys.path:
     _path = Path(_entry or ".").resolve()
-    if _path != _here and (_path / "sitecustomize.py").is_file():
+    _dryforks = _path.name == "startup" and (_path.parent / "guard.py").is_file()
+    if _path != _here and not _dryforks and (_path / "sitecustomize.py").is_file():
         _load("sitecustomize", _path / "sitecustomize.py")
         break

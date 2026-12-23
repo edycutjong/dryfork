@@ -5,6 +5,7 @@ import type { Proof } from '@dryfork/core'
 import {
   describeProof,
   Guard,
+  NoBlock,
   NodeUnavailable,
   NoEpoch,
   OfflineRead,
@@ -50,13 +51,14 @@ describe('command line', () => {
 
   it('gives each failure its own exit code', () => {
     const codes = [
+      new NoBlock(),
       new NoEpoch(),
       new NodeUnavailable(),
       new RefusedUpstream(),
       new OfflineRead(),
       new Error(),
     ].map(exitCode)
-    expect(codes).toEqual([2, 3, 5, 6, 4])
+    expect(codes).toEqual([2, 2, 3, 5, 6, 4])
   })
 
   it('prints its version', async () => {

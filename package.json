@@ -1,7 +1,7 @@
 {
   "name": "dryfork",
   "version": "0.1.0",
-  "description": "Fork Bittensor with a subnet's real state and the chain's own runtime. Try a change on one real epoch and read who gains and who loses.",
+  "description": "Fork Bittensor with a subnet's real state and the chain's own runtime, repeat a past epoch, and compare it with mainnet byte for byte.",
   "license": "MIT",
   "type": "module",
   "repository": {
