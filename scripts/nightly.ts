@@ -1,8 +1,8 @@
 /**
  * The nightly job's work (.github/workflows/nightly.yml). Into --out, which holds what the `data` branch had:
- *   1. the newest finished epoch of the page's subnets and of two others, run again and compared with mainnet;
- *      one line each in nightly.jsonl, red rows kept;
- *   2. fresh page files (the same as web/public/data), for as many subnets as the minutes allow, oldest first.
+ *   1. fresh page files (the same as web/public/data), for as many subnets as the minutes allow, oldest first;
+ *   2. the newest finished epoch of the page's subnets and of two others, run again and compared with mainnet;
+ *      one line each in nightly.jsonl, red rows kept.
  *
  *   node scripts/nightly.ts --out fresh --minutes 8
  */
@@ -24,6 +24,8 @@ const { values } = parseArgs({
 const out = values.out!
 const deadline = Date.now() + Number(values.minutes) * 60_000
 const left = () => deadline - Date.now()
+/** time kept back from the page files for two or three proof rows */
+const PROOF_TIME = 130_000
 mkdirSync(`${out}/data`, { recursive: true })
 
 const read = <T>(path: string, fallback: T): T =>
@@ -31,12 +33,29 @@ const read = <T>(path: string, fallback: T): T =>
 type Index = Record<string, { block: number; builtAt: string }>
 const index = read<Index>(`${out}/data/index.json`, {})
 
-// 1. proof rows. Half of the minutes at most, so that the page's files get their turn
+// 1. page files, the oldest first: they are what a visitor sees, so they get the time first. A subnet that fails or
+// runs out of time keeps the file it had; the last minutes are kept for the proof rows
+const oldest = [...PAGE].sort((a, b) => (index[a]?.builtAt ?? '').localeCompare(index[b]?.builtAt ?? ''))
+for (const netuid of oldest) {
+  if (left() < PROOF_TIME + 120_000) break
+  const r = spawnSync(
+    process.execPath,
+    ['scripts/page-data.ts', '--netuid', String(netuid), '--live', '--out', `${out}/data`],
+    { stdio: 'inherit', timeout: left() - PROOF_TIME },
+  )
+  if (r.status !== 0) {
+    console.error(`subnet ${netuid}: page files not renewed (exit ${r.status ?? r.signal})`)
+    continue
+  }
+  const m = read(`${out}/data/${netuid}/manifest.json`, { block: 0, builtAt: '' })
+  index[netuid] = { block: m.block, builtAt: m.builtAt }
+  writeFileSync(`${out}/data/index.json`, `${JSON.stringify(index)}\n`)
+}
+// 2. proof rows, in what is left
 const day = Math.floor(Date.now() / 86_400_000)
 const extra = [0, 1].map((i) => OTHERS[(day * 2 + i) % OTHERS.length]!)
-const proveUntil = Date.now() + left() / 2
 for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
-  if (Date.now() > proveUntil) break
+  if (left() < 60_000) break
   const started = Date.now()
   const guard = new Guard({ onWait: (s, why) => console.error(`waiting ${s} s: ${why}`) })
   const row: Record<string, unknown> = { at: new Date().toISOString(), netuid }
@@ -67,21 +86,4 @@ if (existsSync(`${out}/nightly.jsonl`)) {
   writeFileSync(`${out}/nightly.jsonl`, `${lines.slice(-300).join('\n')}\n`)
 }
 
-// 2. page files, the oldest first; a subnet that fails keeps the file it had
-const oldest = [...PAGE].sort((a, b) => (index[a]?.builtAt ?? '').localeCompare(index[b]?.builtAt ?? ''))
-for (const netuid of oldest) {
-  if (left() < 90_000) break
-  const r = spawnSync(
-    process.execPath,
-    ['scripts/page-data.ts', '--netuid', String(netuid), '--live', '--out', `${out}/data`],
-    { stdio: 'inherit', timeout: left() },
-  )
-  if (r.status !== 0) {
-    console.error(`subnet ${netuid}: page files not renewed (exit ${r.status ?? r.signal})`)
-    continue
-  }
-  const m = read(`${out}/data/${netuid}/manifest.json`, { block: 0, builtAt: '' })
-  index[netuid] = { block: m.block, builtAt: m.builtAt }
-  writeFileSync(`${out}/data/index.json`, `${JSON.stringify(index)}\n`)
-}
 process.exit(0)

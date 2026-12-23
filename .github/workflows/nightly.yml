@@ -25,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: node scripts/nightly.ts --out "$RUNNER_TEMP/data" --minutes "$MINUTES"
         env:
-          MINUTES: ${{ github.event.repository.private && 7 || 40 }}
+          MINUTES: ${{ github.event.repository.private && 8.5 || 40 }}
       - if: always()
         run: scripts/publish-data.sh push "$RUNNER_TEMP/data"
         env:
