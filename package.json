@@ -1,0 +1,55 @@
+{
+  "name": "dryfork",
+  "version": "0.1.0",
+  "description": "Fork Bittensor with a subnet's real state and the chain's own runtime. Try a change on one real epoch and read who gains and who loses.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/edycutjong/dryfork.git"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "core",
+    "cli",
+    "web"
+  ],
+  "bin": {
+    "dryfork": "dist/dryfork.js"
+  },
+  "exports": {
+    "./core": "./core/src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:python": "python -m pytest python/tests -q",
+    "prove": "node cli/src/bin.ts prove",
+    "build": "node scripts/bundle.mjs && npm run build -w web"
+  },
+  "dependencies": {
+    "@acala-network/chopsticks-core": "1.6.5",
+    "@polkadot/rpc-provider": "17.0.2",
+    "@polkadot/types": "17.0.2",
+    "@polkadot/util": "14.0.3",
+    "@polkadot/util-crypto": "14.0.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "^22.19.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "files": [
+    "dist",
+    "core/src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ]
+}
