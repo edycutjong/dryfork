@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dryfork"
+version = "0.1.0"
+description = "Keeps a Bittensor Python program on its dryfork fork: every other connection is refused."
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1", "ruff==0.15.22"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/src/dryfork"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
