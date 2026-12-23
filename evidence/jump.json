@@ -1,0 +1,12 @@
+{
+  "netuid": 114,
+  "changeCall": "adminUtils.sudoSetEpochConsensus Null",
+  "changeBlock": 9788508,
+  "route": "trigger",
+  "blocksToBuild": 10,
+  "epochBlock": 9788519,
+  "modeBeforeChange": 0,
+  "modeInEpochBlock": 1,
+  "seconds": 432,
+  "measured": "2026-12-23T23:03:49.236Z"
+}
