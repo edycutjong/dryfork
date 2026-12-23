@@ -1,59 +1,117 @@
 # dryfork
 
-Fork Bittensor onto your laptop: a subnet's real state, the chain's own runtime, one real epoch.
+Fork Bittensor onto your laptop: a subnet's real state, the chain's own runtime, one real epoch. Change one thing, run the
+epoch again, and read who gains and who loses.
 
-A subnet owner who changes a setting finds out who gains and who loses after the next epoch, on mainnet. dryfork is being
-built to show it before. This repository is under construction; the part below works today.
+A subnet owner who changes a setting finds out who gains and who loses after the next epoch, on mainnet. dryfork shows it
+before, for an epoch that already happened. It is not a forecast of the next one, and every report says so.
+
+This repository is under construction; everything below works today.
+
+## Ask what a change does
+
+Needs Node 22.18 or newer. The first command uses the snapshot of subnet 114 that comes with the package, and no network:
+
+```sh
+npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+```
+
+```
+Subnet 114 (bitts.io): --split owner=18,validator=41,miner=rest
+Epoch 9780113, which already happened. Not a forecast of the next one.
+
+Lose (10)
+  slot   36  miner                6.68 ->      3.83 alpha    -42.7%
+  slot   81  miner                8.91 ->      5.11 alpha    -42.7%
+  ...
+  unchanged    equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed
+  sending it   You can send this now (read at block 9785499). It is one try: after that, not again for 360 blocks, ...
+
+Next: 10 slots would lose more than 10%. Tell them before you send this.
+```
+
+Without `--offline` it takes the subnet's newest finished epoch from a public archive node.
+
+| Change | Example |
+| --- | --- |
+| a setting that acts in the epoch | `--set epoch_consensus=null` |
+| how the output is divided | `--split miner=33,validator=rest` |
+| a validator that goes quiet | `--silence 0` |
+| stake added or taken away | `--stake 12=+100` |
+| weights of a validator | `--weights weights.json` |
+
+- **The same epoch runs twice**, unchanged and changed. The unchanged one is compared with what mainnet stored, byte for
+  byte, and the counts are printed.
+- **Every value we wrote ourselves is listed** under "edits we made", with what it was before.
+- `--fail-if-loss 10%` ends with exit code 7 when a slot would lose more, for a check in CI. There is a
+  [GitHub Action](action/action.yml) for that. `--json` prints the report in a [published format](schemas).
+- A setting that decides nothing in an epoch is refused with the reason (exit 8), and what the chain would refuse is
+  refused with the chain's own error (exit 9).
+
+## Compare two releases of the runtime
+
+```sh
+npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601
+```
+
+It downloads both released binaries, checks their SHA-256 against the release's manifest, runs the subnet's last epoch under
+the older one, and again with the newer one going live in that block, migrations included.
 
 ## Repeat a past epoch and check it against mainnet
 
 ```sh
-git clone https://github.com/edycutjong/dryfork && cd dryfork
-npm ci
-npm run prove -- --netuid 114 --block 9780113
+npx github:edycutjong/dryfork prove --netuid 114 --block 9780113
+npx github:edycutjong/dryfork prove --row C1      # one row of the published list
 ```
 
-dryfork forks mainnet at the block before the epoch, loads what the epoch will read, lets the chain's own runtime build
-the next block, and compares the epoch's results for that subnet (incentive, dividends, weights, bonds, payouts,
-clocks) with what mainnet stored. The counts are always printed:
+The [list of rows](evidence) was fixed, and its hash written down, before any of them had been run: 117 past epochs, and 18
+real changes by subnet owners that are made again on the fork. Results so far are in
+[`evidence/proof.jsonl`](evidence/proof.jsonl), one line per row; the run is not finished.
 
+If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says so in
+the verdict, and lists every transaction it could not apply.
+
+## Use btcli and the SDK on the fork
+
+```sh
+dryfork up --netuid 114                    # a local node; keep it running
+dryfork delegate owner                     # in another terminal: a public test key may now act for the owner
+dryfork run -- btcli subnets list
+dryfork run -- python my_script.py
+dryfork as owner -- adminUtils.sudoSetTempo 114 360
 ```
-Subnet 114, block 9780113: equal
-  compared     440 of 440 values are the same bytes as on mainnet
-  moved        174 of 174 values this epoch changed are the same bytes
-  whole block  5842 of 5854 values the fork wrote
-```
 
-A block in which the subnet's epoch did not run is refused, not called equal. The chain runs two epochs per block at most and
-puts the others off.
-
-If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says
-so in the verdict, and lists every transaction it could not apply.
-
-`npm run build && npm run preview -w web` serves the same check for a browser tab.
+`dryfork run` starts the program with an empty home, a test wallet, and a guard that lets Python's sockets reach this fork
+and nothing else. That matters: the SDK's `Subtensor()` without arguments goes to mainnet whatever the environment says.
+[`scripts/check-clients.mjs`](scripts/check-clients.mjs) runs the published `btcli` and SDK through all of it.
 
 ## What it will not do
 
 - **It never writes to the real chain.** Requests pass one guard with a list of read methods. Everything else is refused
   on your machine, and a test covers every `author_*` call.
+- **It never asks for a key.** Calls from an owner's address carry a placeholder signature that only the fork takes. The fork has
+  a genesis hash of its own, so what you sign there is worth nothing on mainnet.
+- **It never guesses.** A value the snapshot does not hold stops the run and is named. It is not taken for empty.
 - **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, then one
-  request at a time until it is calm. The command keeps the state it loaded for a block, so a second run reads far less.
-- **It is not a sandbox.** The Python package stops Python's own sockets from reaching anything but a fork, in a program that
-  loads Python's start-up files. It does not cover `python -S`, `-I` or `-E`, connections opened by C or Rust code, or
-  programs that are not Python.
+  request at a time until it is calm. What was read is kept, so a second run reads far less.
+- **It is not a sandbox.** The guard covers Python programs that load Python's start-up files. It does not cover connections
+  opened by C or Rust code, or programs that are not Python; `dryfork run` says so when no guard reported in.
 
 ## Layout
 
-| Folder   | What is in it                                           |
-| -------- | ------------------------------------------------------- |
-| `core`   | guard, storage loader, block builder, comparison        |
-| `cli`    | the `dryfork` command                                   |
-| `web`    | the same core in a browser                              |
-| `python` | start-up guard for Python programs that will use a fork |
-| `action` | GitHub Action that runs a proof                         |
+| Folder      | What is in it                                                      |
+| ----------- | ------------------------------------------------------------------ |
+| `core`      | guard, storage loader, block builder, changes, pay, comparison     |
+| `cli`       | the `dryfork` command and the local node                           |
+| `web`       | the same core in a browser                                         |
+| `python`    | start-up guard for Python programs that use a fork                 |
+| `action`    | GitHub Action                                                      |
+| `snapshots` | everything one epoch reads, in one file, with its checksum         |
+| `evidence`  | the proof list, its results, and reports of real runs              |
+| `schemas`   | JSON Schemas of the report, the proof rows and the snapshot        |
 
-Use Node 24, the version the engine asks for. The checks also run on Node 22, where it works too. Checks: `npm run lint`, `npm run typecheck`, `npm test`, and
-`pip install -e '.[dev]' && npm run test:python`.
+Checks: `npm run lint`, `npm run typecheck`, `npm test`, and `pip install -e '.[dev]' && npm run test:python`.
+`npm run build && npm run preview -w web` serves the proof for a browser tab.
 
 ## Credits
 

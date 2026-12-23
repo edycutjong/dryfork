@@ -38,6 +38,45 @@ jobs:
       - run: pip install -q -e '.[dev]'
       - run: ruff check python && ruff format --check python
       - run: npm run test:python
+  what-if:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: a change after which nobody loses more than 10% passes
+        uses: ./action
+        with:
+          netuid: 114
+          change: --set epoch_consensus=null
+          fail-if-loss: 10%
+          offline: true
+      - name: a split that takes 42.7% from ten miners must fail
+        id: loss
+        continue-on-error: true
+        uses: ./action
+        with:
+          netuid: 114
+          change: --split owner=18,validator=41,miner=rest
+          fail-if-loss: 10%
+          offline: true
+      - run: test "${{ steps.loss.outcome }}" = failure
+  clients:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: npm ci --no-fund --no-audit
+      - run: python -m venv .venv && .venv/bin/pip install -q bittensor==11.3.16
+      - run: node scripts/check-clients.mjs .venv/bin
   live-proof:
     needs: check
     runs-on: ubuntu-24.04

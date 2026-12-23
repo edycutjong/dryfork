@@ -1,12 +1,21 @@
 name: dryfork
-description: Repeat a past Bittensor epoch on a fork and compare it with mainnet, byte for byte. Only reads from the chain.
+description: Try a change to a Bittensor subnet on a fork and fail when somebody would lose too much, or repeat a past epoch and compare it with mainnet. Only reads from the chain.
 inputs:
   netuid:
     description: Subnet number
     required: true
   block:
-    description: Block in which the subnet's epoch ran
-    required: true
+    description: Block in which the subnet's epoch ran. Needed without a change; with one, the default is the newest finished epoch
+    default: ""
+  change:
+    description: 'One change to try, as on the command line, for example: --set epoch_consensus=null'
+    default: ""
+  fail-if-loss:
+    description: 'With a change: fail when a slot would lose more than this percent'
+    default: ""
+  offline:
+    description: "'true': use the snapshot that comes with dryfork, and no network"
+    default: "false"
 outputs:
   report:
     description: Path of the result as JSON
@@ -21,15 +30,30 @@ runs:
       shell: bash
       working-directory: ${{ github.action_path }}/..
       run: npm ci --omit=dev --no-fund --no-audit
-    - name: Prove
+    - name: Run
       id: prove
       shell: bash
       env:
         NETUID: ${{ inputs.netuid }}
         BLOCK: ${{ inputs.block }}
+        CHANGE: ${{ inputs.change }}
+        LIMIT: ${{ inputs.fail-if-loss }}
+        OFFLINE: ${{ inputs.offline }}
       run: |
-        report="$RUNNER_TEMP/dryfork-$NETUID-$BLOCK.json"
+        report="$RUNNER_TEMP/dryfork-$NETUID-${BLOCK:-last}.json"
         echo "report=$report" >> "$GITHUB_OUTPUT"
-        node "$GITHUB_ACTION_PATH/../cli/src/bin.ts" prove --netuid "$NETUID" --block "$BLOCK" --json > "$report" || code=$?
-        [ -s "$report" ] && jq '{netuid, block, verdict, entries, equal, moved, movedEqual, differences: (.differences | length), absent, spec, seconds, requests, throttled}' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
+        args=(--netuid "$NETUID" --json)
+        [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
+        [ "$OFFLINE" = true ] && args+=(--offline)
+        [ -n "$LIMIT" ] && args+=(--fail-if-loss "$LIMIT")
+        if [ -n "$CHANGE" ]; then
+          # the option and its value; the value goes on as one word
+          args=(what-if "${args[@]}" "${CHANGE%% *}" "${CHANGE#* }")
+          shown='{netuid, epochBlock, change: .change.text, lose: [.slots[] | select(.moved and .after < .before) | {uid, before, after, pct}], gain: ([.slots[] | select(.moved and .after > .before)] | length), control: (.control | {entries, equal, moved, movedEqual}), next}'
+        else
+          args=(prove "${args[@]}")
+          shown='{netuid, block, verdict, entries, equal, moved, movedEqual, differences: (.differences | length), absent, spec, seconds, requests, throttled}'
+        fi
+        node "$GITHUB_ACTION_PATH/../cli/src/bin.ts" "${args[@]}" > "$report" || code=$?
+        [ -s "$report" ] && jq "$shown" "$report" | tee -a "$GITHUB_STEP_SUMMARY"
         exit "${code:-0}"

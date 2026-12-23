@@ -2,7 +2,7 @@ import { largestValidator } from './apply.ts'
 import { effective } from './engine.ts'
 import { toNumber, u16le } from './keys.ts'
 import { epochMode } from './pay.ts'
-import { newSplit, readSplit } from './pots.ts'
+import { newSplit, ONE, readSplit } from './pots.ts'
 import type { EpochFork } from './prove.ts'
 
 const DEFAULT_SPLIT = '--split owner=18,validator=41,miner=rest'
@@ -17,7 +17,8 @@ export async function offeredChanges({ f, netuid }: EpochFork): Promise<string[]
   const sub = u16le(netuid)
   const { split, gamma } = await readSplit(f, f.layer, netuid)
   const usual = newSplit(split, 0n, { owner: 18, validator: 41, burn: 0, recycle: 0, miner: 'rest' })
-  const near = (a: bigint, b: bigint) => (a > b ? a - b : b - a) < 2n ** 40n
+  // the chain writes its default as sixteen-bit fractions, repeated, so it is not exactly 18, 41 and 41
+  const near = (a: bigint, b: bigint) => (a > b ? a - b : b - a) < ONE / 10_000n
   const onDefault =
     gamma === 0n && (['owner', 'validator', 'miner'] as const).every((p) => near(split[p], usual[p]))
   const mechanisms = toNumber(await effective(f, f.layer, 'MechanismCountCurrent', sub)) || 1

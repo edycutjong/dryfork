@@ -19,12 +19,13 @@ const netuid = Number(process.argv[2])
 const guard = new Guard({ onWait: (s) => console.error(`  waiting ${s} s`) })
 const cache = new DiskCache()
 const block = Number(process.argv[3]) || (await lastEpoch(guard, netuid)).block
-const e = await openEpoch({ netuid, block, guard, cache })
+const onStep = (text) => console.error(`  ${new Date().toISOString().slice(11, 19)} ${text}`)
+const e = await openEpoch({ netuid, block, guard, cache }, onStep)
 await cache.save(e.f.store)
 const runs = []
 for (const text of await offeredChanges(e)) {
   try {
-    const report = await whatIf({ netuid, block, change: parseChange(text), guard, cache })
+    const report = await whatIf({ netuid, block, change: parseChange(text), guard, cache, onStep })
     const moved = report.slots.filter((s) => s.moved)
     const gain = moved.filter((s) => s.after > s.before).length
     // slots whose movement is somebody's gain or loss: what is withheld from the owner's own slots is not counted

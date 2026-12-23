@@ -2034,7 +2034,7 @@ async function offeredChanges({ f, netuid }) {
   const sub = u16le(netuid);
   const { split, gamma } = await readSplit(f, f.layer, netuid);
   const usual = newSplit(split, 0n, { owner: 18, validator: 41, burn: 0, recycle: 0, miner: "rest" });
-  const near = (a, b) => (a > b ? a - b : b - a) < 2n ** 40n;
+  const near = (a, b) => (a > b ? a - b : b - a) < ONE / 10000n;
   const onDefault = gamma === 0n && ["owner", "validator", "miner"].every((p) => near(split[p], usual[p]));
   const mechanisms = toNumber(await effective(f, f.layer, "MechanismCountCurrent", sub)) || 1;
   const yuma3 = await effective(f, f.layer, "Yuma3On", sub) === "0x01";
