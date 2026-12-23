@@ -15,6 +15,8 @@ import type { Hex } from './store.ts'
 
 /** When mainnet would accept the owner's call. It is one try: the wait after it is long. */
 export interface Send {
+  /** where the newest block was read; a snapshot's is as old as the snapshot */
+  source: 'node' | 'snapshot'
   status: 'now' | 'later' | 'refused' | 'unconfirmed'
   /** the finalized block these numbers were read at */
   head: number
@@ -91,6 +93,7 @@ async function tryBlocks(f: Fork, netuid: number, head: number, owner: OwnerCall
         : schedule.tempo * (await num('OwnerHyperparamRateLimit'))
   const last = Number(toBig(await stored(f.layer, owner.timer!)))
   const unconfirmed: Send = {
+    source: 'node',
     status: 'unconfirmed',
     head,
     fromBlock: null,
@@ -115,6 +118,7 @@ async function tryBlocks(f: Fork, netuid: number, head: number, owner: OwnerCall
   const accepted = await answer(first)
   if (accepted !== null) {
     return {
+      source: 'node',
       status: 'refused',
       head,
       fromBlock: null,
@@ -131,6 +135,7 @@ async function tryBlocks(f: Fork, netuid: number, head: number, owner: OwnerCall
     ? `You can send this now (read at block ${head}).`
     : `You can send this from block ${first}, in ${first - head} blocks (read at block ${head}).`
   return {
+    source: 'node',
     status: now ? 'now' : 'later',
     head,
     fromBlock: first,

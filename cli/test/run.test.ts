@@ -22,6 +22,14 @@ describe('a command for the fork', () => {
     'btcli tx transfer -w ../../real',
     'btcli tx transfer --signer extension',
     'btcli tx transfer --signer ledger',
+    'btcli tx transfer --ledger',
+    'btcli tx transfer --macos-password',
+    'btcli -nfinney subnets list',
+    'btcli wallet list -p/Users/me/.bittensor/wallets',
+    'btcli tx transfer -w/real/wallet',
+    'python -m bittensor.cli.main --network finney subnets list',
+    'env A=1 B=2 C=3 btcli --network finney subnets list',
+    'uv run python -I x.py',
     'python -S x.py',
     'python3.12 -E x.py',
     'python -I x.py',
@@ -29,6 +37,13 @@ describe('a command for the fork', () => {
     '/usr/bin/python3 -W ignore -S x.py',
   ])('%s is refused', (command) => {
     expect(refused(command)).toThrow(expect.objectContaining({ name: 'Unsafe' }))
+  })
+
+  it('is refused inside a shell line too', () => {
+    const line = (text: string) => () => checkCommand(['bash', '-c', text], URL_)
+    expect(line('cd x && btcli wallet list --wallet-path /real')).toThrow('does not open a wallet')
+    expect(line('python -E x.py')).toThrow('start-up files')
+    expect(line('btcli subnets list | head')).not.toThrow()
   })
 
   it.each([
@@ -140,6 +155,11 @@ describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in
       'import os, pathlib; print(os.environ.get("BT_WALLET_PATH")); print([p.name for p in pathlib.Path.home().joinpath(".bittensor/wallets").iterdir()])',
     )
     expect(r.out).toBe("None\n['alice']\n")
+  })
+
+  it('is exit 5 even when the program catches the refusal', async () => {
+    const code = `import socket\ntry:\n  socket.create_connection(("127.0.0.1", ${ports[1]}), 5)\nexcept OSError: pass`
+    expect((await run('python3', '-c', code)).code).toBe(5)
   })
 
   it('says when no guard reported in', async () => {

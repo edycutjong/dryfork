@@ -1328,6 +1328,11 @@ async function applyWeights(b, netuid, row) {
   for (const [uid] of list2) await hotkeyOf(f, b.changed, netuid, uid);
   const text2 = `weights of validator ${validator}${mechanisms > 1 ? `, mechanism ${mechanism}` : ""}`;
   const hidden = toNumber(await effective(f, b.changed, "CommitRevealWeightsEnabled", u16le(netuid))) === 1;
+  const permits = boolList(await stored2(b.changed, f.entry("ValidatorPermit").key(u16le(netuid))));
+  if (!permits[validator])
+    throw new NothingToMeasure(
+      `slot ${validator} has no validator permit, so the epoch does not count its weights`
+    );
   if (!hidden) {
     const version = await effective(f, b.changed, "WeightsVersionKey", u16le(netuid));
     await b.callOnChanged(text2, {
@@ -1352,6 +1357,14 @@ async function applyWeights(b, netuid, row) {
   const rowKey = f.entry("Weights").key(u16le(index), u16le(validator));
   const value = u8aToHex3(
     u8aConcat3(compactOf(list2.length), ...list2.flatMap(([uid, w]) => [u16le(uid), u16le(w)]))
+  );
+  const clock = f.entry("LastUpdate").key(u16le(index));
+  const updated = u64List(await stored2(b.changed, clock));
+  updated[validator] = BigInt(f.block);
+  await b.applyToChanged(
+    `validator ${validator} active now, as after sending weights`,
+    clock,
+    u8aToHex3(u8aConcat3(compactOf(updated.length), ...updated.map((v) => u64le(v))))
   );
   await b.applyToChanged(`${text2}, written directly because this subnet hides weights first`, rowKey, value);
   const prefix = f.entry(TIMELOCKED).under(u16le(index));
@@ -1527,6 +1540,7 @@ import { hexToU8a as hexToU8a4, stringToU8a as stringToU8a3, u8aConcat as u8aCon
 async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = {}) {
   const { store } = f;
   const all = [...f.entries.values()];
+  store.onMiss ??= slotsTogether(f);
   const next = block + 1;
   const at = (key2) => {
     const own2 = layer.changes.get(key2);
@@ -1767,6 +1781,7 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     ) : []
   ]);
   const people = () => [...new Set([...cohorts.values()].flatMap((s) => [...s]))];
+  const _together = slotsTogether(f);
   store.onMiss = async (key2) => {
     const e = f.byPrefix.get(key2.slice(0, MAP_LENGTH));
     if (!e) return;
@@ -1818,14 +1833,14 @@ async function loadForCall(f, netuid) {
     store.loadPrefix(f.entry("NetworksAdded").prefix)
   ]);
   const subnets2 = store.under(f.entry("NetworksAdded").prefix).map((k) => hexToU8a4(`0x${k.slice(-4)}`));
+  const together = slotsTogether(f);
   store.onMiss = async (key2) => {
     const e = f.byPrefix.get(key2.slice(0, MAP_LENGTH));
     if (e && bySubnet(e)) await store.loadKeys(subnets2.map((n) => e.key(n)));
-    if (e?.parts.length === 2 && ["net", "mech"].includes(e.parts[0]) && e.parts[1] === "u16")
-      await store.loadPrefix(key2.slice(0, MAP_LENGTH + 4));
+    await together(key2);
   };
 }
-var SMALL_MAPS, WALKED, UNLISTED, ACCOUNT, palletAccount, ESCROW, subnetAccount, PULSE_WINDOW;
+var SMALL_MAPS, WALKED, UNLISTED, ACCOUNT, palletAccount, ESCROW, subnetAccount, PULSE_WINDOW, slotsTogether;
 var init_loader = __esm({
   "core/src/loader.ts"() {
     "use strict";
@@ -1877,6 +1892,11 @@ var init_loader = __esm({
       return u;
     };
     PULSE_WINDOW = [-1, 0, 1, 2, 3, 4, 5];
+    slotsTogether = ({ byPrefix, store }) => async (key2) => {
+      const e = byPrefix.get(key2.slice(0, MAP_LENGTH));
+      if (e?.parts.length === 2 && ["net", "mech"].includes(e.parts[0]) && e.parts[1] === "u16")
+        await store.loadPrefix(key2.slice(0, MAP_LENGTH + 4));
+    };
   }
 });
 
@@ -2392,7 +2412,20 @@ var init_prove = __esm({
 var real_cases_default;
 var init_real_cases = __esm({
   "core/src/real-cases.json"() {
-    real_cases_default = {};
+    real_cases_default = {
+      activity_cutoff_factor: {
+        cases: 2,
+        equal: 2
+      },
+      "epoch_consensus=null": {
+        cases: 3,
+        equal: 3
+      },
+      "epoch_consensus=yuma": {
+        cases: 1,
+        equal: 1
+      }
+    };
   }
 });
 
@@ -2406,8 +2439,9 @@ function realCases(change2) {
     if (!c2?.cases) return none("no recorded split change was repeated yet");
     return {
       source: "C20",
-      text: `${c2.equal} of ${c2.cases} real split changes on mainnet moved the pots as this rule says (arithmetic on mainnet's own numbers, not a fork run).`,
-      ...c2
+      text: `In ${c2.equal} of ${c2.cases} real split changes, mainnet's next full pots were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
+      cases: c2.cases,
+      equal: c2.equal
     };
   }
   const { name } = change2.setting;
@@ -2474,10 +2508,14 @@ function nextStep(r) {
     return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.';
   const lost = losers(report);
   const heavy = overLimit(report, 10);
-  const what = r.kind === "upgrade" ? "before the next release" : "before you send this";
-  if (heavy.length) return `${plural(heavy.length, "slot")} would lose more than 10%. Tell them ${what}.`;
-  if (lost.length) return `${plural(lost.length, "slot")} would lose, none more than 10%. Tell them ${what}.`;
-  if (winners(report).length) return "No slot would lose pay in this epoch.";
+  const little = slightly(report, "down");
+  const act = whatToDo(report);
+  if (heavy.length) return `${plural(heavy.length, "slot")} would lose more than 10%. ${act}`;
+  if (lost.length) return `${plural(lost.length, "slot")} would lose, none more than 10%. ${act}`;
+  if (little.length)
+    return `${plural(little.length, "slot")} would lose, each less than ${MOVED_PERCENT}%. ${act}`;
+  if (winners(report).length || slightly(report, "up").length)
+    return `No slot would lose pay in this epoch.${refusedNow(report)}`;
   if (r.kind === "upgrade")
     return potsMoved(r).length ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(", ")}): the next epochs will pay other amounts.` : "No change: no slot moved, and the pots fill as before.";
   return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators, and may need more epochs to do so." : `No slot moved in this epoch. To see one that does, try: dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
@@ -2508,6 +2546,11 @@ function describeReport(r, { max = 12 } = {}) {
   };
   slots("Lose", down);
   slots("Gain", up2);
+  const [less, more] = [slightly(r, "down").length, slightly(r, "up").length];
+  if (less || more)
+    out.push(
+      `Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, "slot")} lose and ${more} gain.`
+    );
   out.push(
     `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
     ""
@@ -2521,7 +2564,8 @@ function describeReport(r, { max = 12 } = {}) {
     `${change(t.validators)} alpha, of which ${change(t.outside)} to hotkeys without a slot here`
   );
   line("owner's cut", `${change(t.owner)} alpha`);
-  if (t.neverPaidPercent) line("never paid", `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`);
+  if (t.neverPaidPercent && t.neverPaidPercent >= 0.01)
+    line("never paid", `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`);
   out.push("");
   line(
     "mode",
@@ -2557,20 +2601,22 @@ function describeReport(r, { max = 12 } = {}) {
   out.push("", `Next: ${r.next}`);
   return out.join("\n");
 }
-var plural, amount, change, percentText, losers, winners, overLimit, potsMoved, shown;
+var plural, amount, change, percentText, byAlpha, losers, winners, slightly, overLimit, potsMoved, refusedNow, whatToDo, shown;
 var init_report = __esm({
   "core/src/report.ts"() {
     "use strict";
     init_report_types();
     plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-    amount = (n) => n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4);
+    amount = (n) => n > 0 && n < 1e-4 ? "<0.0001" : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4);
     change = (w) => `${amount(w.before)} -> ${amount(w.after)}`;
     percentText = (s) => s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
-    losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
-    winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(
-      (a, b) => (b.pct ?? Number.POSITIVE_INFINITY) - (a.pct ?? Number.POSITIVE_INFINITY) || b.after - a.after
+    byAlpha = (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before);
+    losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
+    winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha);
+    slightly = (r, way) => r.slots.filter(
+      (s) => !s.moved && Math.max(s.before, s.after) >= MOVED_ALPHA && (way === "down" ? s.after < s.before : s.after > s.before)
     );
-    overLimit = (r, limit) => losers(r).filter((s) => s.pct !== null && s.pct < -limit);
+    overLimit = (r, limit) => [...losers(r), ...slightly(r, "down")].filter((s) => s.pct !== null && s.pct < -limit);
     potsMoved = (r) => {
       if (!r.fill) return [];
       const { control: control2, changed } = r.fill;
@@ -2578,6 +2624,14 @@ var init_report = __esm({
         const most = Math.max(control2[p], changed[p]);
         return most > 0 && Math.abs(control2[p] - changed[p]) / most >= 1e-4;
       });
+    };
+    refusedNow = (r) => r.send?.status === "refused" ? ' But mainnet would refuse this call today: see "sending it".' : "";
+    whatToDo = (r) => {
+      if (r.kind === "upgrade") return "Tell them before the next release.";
+      if (r.change.sender === "root")
+        return "Only root can make this change: take these numbers to whoever decides it.";
+      if (r.change.sender === null) return "Talk to them before anybody does this.";
+      return refusedNow(r).trim() || "Tell them before you send this.";
     };
     shown = (v) => v === null ? "nothing" : v.length > 40 ? `${v.slice(0, 40)}...` : v;
   }
@@ -2613,6 +2667,7 @@ async function tryBlocks(f, netuid, head, owner) {
   const wait = owner.wait === "split" ? await num("SubnetEmissionWeightsRateLimit") : owner.wait === "mechanisms" ? MECHANISM_WAIT : schedule.tempo * await num("OwnerHyperparamRateLimit");
   const last = Number(toBig(await stored2(f.layer, owner.timer)));
   const unconfirmed = {
+    source: "node",
     status: "unconfirmed",
     head,
     fromBlock: null,
@@ -2634,6 +2689,7 @@ async function tryBlocks(f, netuid, head, owner) {
   const accepted = await answer(first);
   if (accepted !== null) {
     return {
+      source: "node",
       status: "refused",
       head,
       fromBlock: null,
@@ -2648,6 +2704,7 @@ async function tryBlocks(f, netuid, head, owner) {
   const now = first === head + 1;
   const start = now ? `You can send this now (read at block ${head}).` : `You can send this from block ${first}, in ${first - head} blocks (read at block ${head}).`;
   return {
+    source: "node",
     status: now ? "now" : "later",
     head,
     fromBlock: first,
@@ -2727,8 +2784,8 @@ async function slotReports(netuid, a, b) {
     const values = both(va.perSubnet, vb.perSubnet, uid);
     const mech = Array.from({ length: mechanisms }, (_, id) => ({
       id,
-      before: alpha(x.miner[id] ?? 0n),
-      after: alpha(y.miner[id] ?? 0n),
+      before: x.ownersSlot ? 0 : alpha(x.miner[id] ?? 0n),
+      after: y.ownersSlot ? 0 : alpha(y.miner[id] ?? 0n),
       values: both(va.perMechanism[id], vb.perMechanism[id], uid)
     }));
     const changed = [values, ...mech.map((m) => m.values)].some(
@@ -2798,7 +2855,7 @@ async function baseReport({ e, a, b, branches, control: control2, split, fill })
   const blocks = real.number - lastEpochBlock;
   const perBlock = async (s) => toBig(await stored2(s.built.layer, s.f.entry("SubnetAlphaOutEmission").key(sub)));
   const full = async (pot, share, s) => pot + await perBlock(s) * share / ONE;
-  const total = await perBlock(a) * BigInt(blocks);
+  const total = await perBlock(a) * BigInt(blocks - 1);
   const inPots = Object.values(before).reduce((x, y) => x + y, 0n) - before.gamma;
   const shares = f.has("SubnetEmissionWeights") ? await Promise.all([a, b].map(async (s) => (await readSplit(s.f, s.start, netuid)).split)) : null;
   const owner = shares ? {
@@ -2860,6 +2917,7 @@ async function whatIf(o) {
   const sending = o.send === false ? Promise.resolve(null) : sendableFrom(guard, f, netuid, change2).catch(
     (err) => ({
       status: "unconfirmed",
+      source: "node",
       head: last.head,
       fromBlock: null,
       wait: null,
@@ -2877,7 +2935,7 @@ async function whatIf(o) {
     onStep?.(`unchanged side: ${control2.equal} of ${control2.entries} values equal mainnet's`);
     let fill;
     if (split) {
-      await loadNextBlock(f, { layer: a.built.layer, block: last.block, netuids: [] });
+      await loadNextBlock(f, { layer: a.built.layer, block: last.block });
       fill = {
         control: await fillOfNextBlock(f, a.built, netuid),
         changed: await fillOfNextBlock(f, a.built, netuid, split.wrote)
@@ -2889,7 +2947,8 @@ async function whatIf(o) {
         );
       onStep?.("the chain divides its next block in the same proportions");
     }
-    const send = await sending;
+    const asked = await sending;
+    const send = asked && o.asOf ? { ...asked, source: "snapshot", text: `${o.asOf} ${asked.text}` } : asked;
     const moves = change2.kind === "setting" ? change2.setting.moves : "miners and validators";
     const report = {
       ...await baseReport({ e, a, b, branches, control: control2, split, fill }),
@@ -3105,7 +3164,7 @@ import { u8aToHex as u8aToHex7 } from "@polkadot/util";
 async function get(url, what, fetcher) {
   const r = await fetcher(url);
   if (r.status === 404) throw new Usage(`there is no release ${what}: see ${RELEASES}`);
-  if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${what}`);
+  if (!r.ok) throw new NodeUnavailable(`GitHub answered ${r.status} for ${what}`);
   return r;
 }
 async function releasesBetween(from, to, fetcher = fetch) {
@@ -3169,6 +3228,7 @@ var init_releases = __esm({
   "core/src/releases.ts"() {
     "use strict";
     init_errors();
+    init_guard();
     RELEASES = "https://github.com/RaoFoundation/subtensor/releases";
     API = "https://api.github.com/repos/RaoFoundation/subtensor/releases";
     sha256 = async (data) => {
@@ -3525,7 +3585,7 @@ async function comparePair(o, from, to, head) {
       throw new Error(`the changed side recorded version ${recorded} after the block, not ${to.spec}`);
     const control2 = await checkControl(e, branches.control, a.built, onStep);
     onStep?.(`v${from.spec} side: ${control2.equal} of ${control2.entries} values equal mainnet's`);
-    await loadNextBlock(f, { layer: a.built.layer, block: last.block, netuids: [] });
+    await loadNextBlock(f, { layer: a.built.layer, block: last.block });
     const fill = {
       control: await fillOfNextBlock(f, a.built, netuid),
       changed: await fillOfNextBlock(next, b.built, netuid)
@@ -3942,7 +4002,7 @@ async function startNode(o) {
     let p = Array.isArray(given) ? given : [];
     if (name === "rpc_methods")
       return { version: 1, methods: [...Object.keys(handlers), "account_nextIndex"].sort() };
-    if (name === "chain_getBlockHash" && (p[0] === 0 || p[0] === "0x0")) return genesis;
+    if (name === "chain_getBlockHash" && isZero(p[0])) return genesis;
     if (!Object.hasOwn(handlers, name)) throw rpcError(NOT_FOUND, `Method not found: ${method}`);
     if (name === "state_call" && typeof p[1] === "string" && !p[1].startsWith("0x"))
       p = [p[0], `0x${p[1]}`, ...p.slice(2)];
@@ -3957,7 +4017,10 @@ async function startNode(o) {
     // a web page can open a socket to this machine; browsers always name the page's origin
     verifyClient: ({ req }) => req.headers.origin === void 0 || origins.includes(req.headers.origin)
   });
+  sockets.on("error", () => {
+  });
   sockets.on("connection", (ws) => {
+    ws.on("error", () => ws.terminate());
     const open = /* @__PURE__ */ new Map();
     const send = (data) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(data));
     const subs = {
@@ -3996,7 +4059,12 @@ async function startNode(o) {
     });
   });
   await new Promise((done, fail) => {
-    server.once("error", fail);
+    server.once(
+      "error",
+      (e) => fail(
+        e.code === "EADDRINUSE" ? new Usage(`port ${o.port} is in use; leave out --port for any free one`) : e
+      )
+    );
     server.listen(o.port ?? 0, LOOPBACK, done);
   });
   const { port } = server.address();
@@ -4018,7 +4086,7 @@ async function startNode(o) {
     }
   };
 }
-var LOOPBACK, REAL_NODE_PORT, FUNDS, NOT_FOUND, rpcError;
+var LOOPBACK, REAL_NODE_PORT, FUNDS, NOT_FOUND, isZero, rpcError;
 var init_local_node = __esm({
   "cli/src/local-node.ts"() {
     "use strict";
@@ -4028,13 +4096,17 @@ var init_local_node = __esm({
     REAL_NODE_PORT = 9944;
     FUNDS = 1000000000000n;
     NOT_FOUND = -32601;
+    isZero = (n) => {
+      const one = Array.isArray(n) && n.length === 1 ? n[0] : n;
+      return one === 0 || typeof one === "string" && /^0x0+$/.test(one);
+    };
     rpcError = (code2, message) => Object.assign(new Error(message), { code: code2 });
   }
 });
 
 // cli/src/proof-list.ts
 import { createHash as createHash2 } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 function pickRows(list2, { row, set }) {
   if (row !== void 0) {
     const found = list2.find((r) => r.id === row.toUpperCase());
@@ -4138,14 +4210,11 @@ var init_proof_list = __esm({
     isEqual = (l) => !["different", "could not run"].includes(l.verdict);
     describeLine = (l) => `${l.row.padStart(4)}  subnet ${String(l.netuid).padStart(3)}  block ${l.block}  ${l.verdict}${l.entries === void 0 ? "" : `: ${l.equal} of ${l.entries} values, ${l.movedEqual} of ${l.moved} moved`}${l.realChange ? `; ${l.realChange.text} changed ${l.realChange.changedEntries}` : ""}${l.why ? `: ${l.why}` : ""}  (${l.seconds.toFixed(0)} s)`;
     finished = (file) => {
-      try {
-        const lines = readFileSync(file, "utf8").split("\n").filter(Boolean);
-        return new Set(
-          lines.map((l) => JSON.parse(l)).filter((l) => l.verdict !== "could not run").map((l) => l.row)
-        );
-      } catch {
-        return /* @__PURE__ */ new Set();
-      }
+      if (!existsSync(file)) return /* @__PURE__ */ new Map();
+      const lines = readFileSync(file, "utf8").split("\n").filter(Boolean);
+      return new Map(
+        lines.map((l) => JSON.parse(l)).filter((l) => l.verdict !== "could not run").map((l) => [l.row, l])
+      );
     };
     append = (file, line) => appendFileSync(file, `${JSON.stringify(line)}
 `);
@@ -4154,7 +4223,7 @@ var init_proof_list = __esm({
 
 // cli/src/run.ts
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync as mkdirSync2, mkdtempSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { homedir as homedir2, tmpdir } from "node:os";
 import { basename, delimiter, join as join3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -4168,7 +4237,7 @@ function announce(n) {
   return () => rmSync(file, { force: true });
 }
 function findRunning(port) {
-  const files = existsSync(folder()) ? readdirSync(folder()).filter((f) => f.endsWith(".json")) : [];
+  const files = existsSync2(folder()) ? readdirSync(folder()).filter((f) => f.endsWith(".json")) : [];
   const nodes = files.flatMap((f) => {
     const n = JSON.parse(readFileSync2(join3(folder(), f), "utf8"));
     if (alive(n.pid)) return [n];
@@ -4201,18 +4270,22 @@ function control(n, method, params = {}) {
   });
 }
 function checkCommand(command, url) {
-  const [program, ...args] = command;
-  if (!program)
+  if (!command[0])
     throw new Usage('run needs a command after "--", for example: dryfork run -- btcli subnets list');
-  const flag = isPython(program) && skipsStartup(args);
-  if (flag)
-    throw new Unsafe(
-      `"${program} ${flag}" skips Python's start-up files, and with them the guard that keeps this program on its fork`
-    );
-  if (!/btcli/.test(command.slice(0, 4).join(" "))) return;
-  for (let i = 0; i < args.length; i++) {
-    const [name, inline] = args[i].startsWith("--") ? args[i].split(/=(.*)/s) : [args[i], void 0];
-    const value = inline ?? args[i + 1] ?? "";
+  const shell = /^(ba|z|da|k|fi)?sh$/.test(basename(command[0]));
+  const words = shell ? command.flatMap((a) => a.split(/[\s;&|()"']+/).filter(Boolean)) : command;
+  words.forEach((word, i) => {
+    const flag = isPython(word) && skipsStartup(words.slice(i + 1));
+    if (flag)
+      throw new Unsafe(
+        `"${word} ${flag}" skips Python's start-up files, and with them the guard that keeps this program on its fork`
+      );
+  });
+  if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const [, name, inline] = /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? [word, word, void 0];
+    const value = inline ?? words[i + 1] ?? "";
     if (NETWORKS.includes(name) && value !== url)
       throw new Unsafe(`${name} ${value}: inside "dryfork run" a program may only use its fork, ${url}`);
     if (FALLBACKS.includes(name) && value !== "none")
@@ -4225,15 +4298,15 @@ function checkCommand(command, url) {
       throw new Unsafe(
         `${name} ${value}: a wallet is named here, not a path. The test wallet is "${DEV_WALLET}"`
       );
-    if (SIGNERS.includes(name) || PASSWORDS.includes(name))
+    if (REAL_KEYS.test(name))
       throw new Unsafe(
         `${name}: this signs with a real key. On the fork, use the test wallet "${DEV_WALLET}"`
       );
   }
 }
 function checkFirstLine(program) {
-  const found = program.includes("/") ? resolve(program) : (process.env.PATH ?? "").split(delimiter).map((d) => join3(d, program)).find((p) => existsSync(p));
-  if (!found || !existsSync(found)) throw new Usage(`there is no program called ${program}`);
+  const found = program.includes("/") ? resolve(program) : (process.env.PATH ?? "").split(delimiter).map((d) => join3(d, program)).find((p) => existsSync2(p));
+  if (!found || !existsSync2(found)) throw new Usage(`there is no program called ${program}`);
   const first = readFileSync2(found).subarray(0, 512).toString("latin1").split("\n")[0];
   if (!first.startsWith("#!") || !/python|pypy/.test(first)) return;
   const words = first.split(/\s+/);
@@ -4251,7 +4324,7 @@ function safeEnvironment(n, home, report, from = process.env) {
     ["PYENV_ROOT", ".pyenv"],
     ["PYTHONUSERBASE", ".local"]
   ])
-    if (!env[name] && existsSync(join3(old, at))) env[name] = join3(old, at);
+    if (!env[name] && existsSync2(join3(old, at))) env[name] = join3(old, at);
   return {
     ...env,
     HOME: home,
@@ -4279,18 +4352,19 @@ async function runGuarded(command, n) {
       child.on("error", fail);
       child.on("exit", (c) => done(c ?? 1));
     });
-    const lines = existsSync(report) ? readFileSync2(report, "utf8").split("\n").filter(Boolean) : [];
+    const lines = existsSync2(report) ? readFileSync2(report, "utf8").split("\n").filter(Boolean) : [];
     if (!lines.includes("loaded"))
       console.error(
         "dryfork: this program is not guarded: no Python guard reported in, so it was free to reach any address"
       );
-    for (const line of new Set(lines.filter((l) => l !== "loaded"))) console.error(`dryfork: ${line}`);
-    return code2;
+    const refused = new Set(lines.filter((l) => l !== "loaded"));
+    for (const line of refused) console.error(`dryfork: ${line}`);
+    return refused.size ? 5 : code2;
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 }
-var folder, alive, NETWORKS, FALLBACKS, WALLETS, NAMES, PASSWORDS, SIGNERS, isPython, skipsStartup, STARTUP;
+var folder, alive, NETWORKS, FALLBACKS, WALLETS, NAMES, REAL_KEYS, isPython, skipsStartup, STARTUP;
 var init_run = __esm({
   "cli/src/run.ts"() {
     "use strict";
@@ -4309,8 +4383,7 @@ var init_run = __esm({
     FALLBACKS = ["--fallback-endpoints", "--archive-endpoints"];
     WALLETS = ["--wallet-path", "-p"];
     NAMES = ["--wallet", "--wallet-name", "--pq-wallet-name", "--wallet-hotkey", "-w", "-H"];
-    PASSWORDS = ["--wallet-password-file", "--pq-wallet-password-stdin", "--keychain-password"];
-    SIGNERS = ["--signer", "--signer-address", "--extension-browser", "--extension-source"];
+    REAL_KEYS = /^--(signer|signer-address|ledger|ledger-.+|extension-.+|macos-password|keychain-password|wallet-password.*|pq-wallet-password.*)$/;
     isPython = (program) => /^(python|pypy)[\d.]*(\.exe)?$/.test(basename(program));
     skipsStartup = (args) => {
       for (let i = 0; i < args.length; i++) {
@@ -4323,16 +4396,16 @@ var init_run = __esm({
       }
       return void 0;
     };
-    STARTUP = ["../../python/src/dryfork/startup", "../python/src/dryfork/startup"].map((p) => fileURLToPath(new URL(p, import.meta.url))).find(existsSync);
+    STARTUP = ["../../python/src/dryfork/startup", "../python/src/dryfork/startup"].map((p) => fileURLToPath(new URL(p, import.meta.url))).find(existsSync2);
   }
 });
 
 // cli/src/snapshots.ts
-import { existsSync as existsSync2 } from "node:fs";
+import { existsSync as existsSync3 } from "node:fs";
 import { mkdir as mkdir2, readFile as readFile2, writeFile as writeFile2 } from "node:fs/promises";
 import { join as join4 } from "node:path";
 async function readSnapshot(folder2) {
-  if (!existsSync2(join4(folder2, "manifest.json"))) throw new Usage(`there is no snapshot in ${folder2}`);
+  if (!existsSync3(join4(folder2, "manifest.json"))) throw new Usage(`there is no snapshot in ${folder2}`);
   const manifest = JSON.parse(await readFile2(join4(folder2, "manifest.json"), "utf8"));
   return { manifest, snapshot: await openSnapshot(manifest, await readFile2(join4(folder2, "state.bin.gz"))) };
 }
@@ -4460,7 +4533,7 @@ __export(main_exports, {
   main: () => main,
   reportCode: () => reportCode
 });
-import { existsSync as existsSync3, readFileSync as readFileSync3 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { parseArgs } from "node:util";
 async function callAs(node, who, [call, ...args], json) {
@@ -4615,9 +4688,14 @@ async function main(argv) {
   const change2 = command === "what-if" ? parseChange(changeText(values)) : void 0;
   const versions = command === "upgrade" ? [values.from, values.to].map(release) : [];
   const block = command === "prove" && !listed || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
+  const canUseSnapshot = command === "what-if" || command === "prove" && !listed;
+  if (!canUseSnapshot && (values.offline || values.snapshot && command !== "snapshot"))
+    throw new Usage(
+      `${command}${listed ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
+    );
   const say = (text2) => console.error(`  ${text2}`);
   const folder2 = values.snapshot ?? fileURLToPath2(new URL(`snapshots/${netuid}/`, PACKAGE));
-  const kept = (command === "what-if" || command === "prove") && !listed && (values.offline || values.snapshot) ? await readSnapshot(folder2) : void 0;
+  const kept = canUseSnapshot && (values.offline || values.snapshot) ? await readSnapshot(folder2) : void 0;
   if (kept && (kept.manifest.netuid !== netuid || (block ?? kept.manifest.block) !== kept.manifest.block))
     throw new Usage(`this snapshot holds ${describeSnapshot(kept.manifest)}`);
   if (kept) say(`snapshot: ${describeSnapshot(kept.manifest)}${values.offline ? "; network off" : ""}`);
@@ -4645,7 +4723,14 @@ async function main(argv) {
     if (command === "up") return await up({ ...shared2, at: values.at, port, origins: values["allow-origin"] });
     if (change2) {
       const at = kept?.manifest.block ?? block;
-      const report = await whatIf({ ...shared2, change: change2, ...at !== void 0 && { block: at } });
+      const report = await whatIf({
+        ...shared2,
+        change: change2,
+        ...at !== void 0 && { block: at },
+        ...kept && values.offline && {
+          asOf: `As of ${kept.manifest.builtAt.slice(0, 10)}, when the snapshot was made (run it without --offline to ask again):`
+        }
+      });
       console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report));
       return reportCode(report, limit);
     }
@@ -4662,16 +4747,21 @@ async function main(argv) {
       return codes.includes(4) ? 4 : codes.includes(7) ? 7 : 0;
     }
     if (listed) {
-      const done = values.out ? finished(values.out) : /* @__PURE__ */ new Set();
+      const done = values.out ? finished(values.out) : /* @__PURE__ */ new Map();
       const { version } = JSON.parse(readFileSync3(PACKAGE, "utf8"));
-      let equal = true;
       for (const row of rows.filter((r) => !done.has(r.id))) {
         const line = await runRow(row, { ...shared2, version: process.env.DRYFORK_COMMIT ?? version });
         if (values.out) append(values.out, line);
         console.log(values.json ? JSON.stringify(line) : describeLine(line));
-        equal &&= isEqual(line);
+        done.set(line.row, line);
       }
-      return equal ? 0 : 4;
+      const all = rows.map((r) => done.get(r.id));
+      const bad2 = all.filter((l) => !isEqual(l));
+      if (rows.length > 1)
+        console.error(
+          `${all.length} rows: ${all.length - bad2.length} equal to mainnet${bad2.length ? `; not equal or could not run: ${bad2.map((l) => l.row).join(", ")}` : ""}`
+        );
+      return bad2.length ? 4 : 0;
     }
     const proof = await proveEpoch({ ...shared2, block });
     console.log(values.json ? JSON.stringify(proof, null, 2) : describeProof(proof));
@@ -4740,7 +4830,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
             5 refused for safety \xB7 6 wrong checksum, a read the snapshot lacks, or a runtime we cannot read
             7 a loss above --fail-if-loss \xB7 8 nothing to measure \xB7 9 the chain refused the change
 `;
-    PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync3(u) && JSON.parse(readFileSync3(u, "utf8")).name === "dryfork")[0];
+    PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync4(u) && JSON.parse(readFileSync3(u, "utf8")).name === "dryfork")[0];
     wholeNumber = (name, text2) => {
       if (!text2 || !/^\d+$/.test(text2)) throw new Usage(`--${name} needs a whole number`);
       return Number(text2);
@@ -4763,7 +4853,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       const kind = given[0];
       const [text2] = values[kind];
       if (kind !== "weights") return `--${kind} ${text2}`;
-      if (!existsSync3(text2)) throw new Usage(`--weights: there is no file ${text2}`);
+      if (!existsSync4(text2)) throw new Usage(`--weights: there is no file ${text2}`);
       return `--weights ${readFileSync3(text2, "utf8")}`;
     };
     lossLimit = (text2) => {

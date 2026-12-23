@@ -75,6 +75,15 @@ export interface Loaded {
   revealing: number[]
 }
 
+/** One slot of a subnet is never read alone: a miss there brings the subnet's other slots in the same request. */
+const slotsTogether =
+  ({ byPrefix, store }: Fork) =>
+  async (key: Hex): Promise<void> => {
+    const e = byPrefix.get(key.slice(0, MAP_LENGTH))
+    if (e?.parts.length === 2 && ['net', 'mech'].includes(e.parts[0]!) && e.parts[1] === 'u16')
+      await store.loadPrefix(key.slice(0, MAP_LENGTH + 4))
+  }
+
 /**
  * Loads what the next block will read, by rule, in a few dozen bulk requests: done one by one, those reads take
  * minutes. It only saves time. What it does not foresee is fetched when the runtime asks for it, so a
@@ -86,6 +95,7 @@ export async function loadNextBlock(
 ): Promise<Loaded> {
   const { store } = f
   const all = [...f.entries.values()]
+  store.onMiss ??= slotsTogether(f)
   const next = block + 1
   const at = (key: Hex): Hex | null => {
     const own = layer.changes.get(key)
@@ -368,6 +378,7 @@ export async function loadNextBlock(
 
   // 8. anything still missing brings its relatives along: a runtime that reads one of a kind reads the others
   const people = () => [...new Set([...cohorts.values()].flatMap((s) => [...s]))]
+  const _together = slotsTogether(f)
   store.onMiss = async (key) => {
     const e = f.byPrefix.get(key.slice(0, MAP_LENGTH))
     if (!e) return
@@ -427,11 +438,10 @@ export async function loadForCall(f: Fork, netuid: number): Promise<void> {
     store.loadPrefix(f.entry('NetworksAdded').prefix),
   ])
   const subnets = store.under(f.entry('NetworksAdded').prefix).map((k) => hexToU8a(`0x${k.slice(-4)}`))
+  const together = slotsTogether(f)
   store.onMiss = async (key) => {
     const e = f.byPrefix.get(key.slice(0, MAP_LENGTH))
     if (e && bySubnet(e)) await store.loadKeys(subnets.map((n) => e.key(n)))
-    // one slot of a subnet is never read alone
-    if (e?.parts.length === 2 && ['net', 'mech'].includes(e.parts[0]!) && e.parts[1] === 'u16')
-      await store.loadPrefix(key.slice(0, MAP_LENGTH + 4))
+    await together(key)
   }
 }

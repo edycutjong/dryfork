@@ -84,8 +84,9 @@ const NETWORKS = ['--network', '--networks', '--chain', '--url', '--rpc-url', '-
 const FALLBACKS = ['--fallback-endpoints', '--archive-endpoints']
 const WALLETS = ['--wallet-path', '-p']
 const NAMES = ['--wallet', '--wallet-name', '--pq-wallet-name', '--wallet-hotkey', '-w', '-H']
-const PASSWORDS = ['--wallet-password-file', '--pq-wallet-password-stdin', '--keychain-password']
-const SIGNERS = ['--signer', '--signer-address', '--extension-browser', '--extension-source']
+/** each of these signs with a key that is not the test wallet's, or opens a store of real ones */
+const REAL_KEYS =
+  /^--(signer|signer-address|ledger|ledger-.+|extension-.+|macos-password|keychain-password|wallet-password.*|pq-wallet-password.*)$/
 const isPython = (program: string) => /^(python|pypy)[\d.]*(\.exe)?$/.test(basename(program))
 /** Python flags that skip the start-up files, alone or inside a group such as -IBu */
 const skipsStartup = (args: readonly string[]): string | undefined => {
@@ -102,19 +103,26 @@ const skipsStartup = (args: readonly string[]): string | undefined => {
 
 /** Refuses a command that names another network, a wallet elsewhere or a real signer. */
 export function checkCommand(command: readonly string[], url: string): void {
-  const [program, ...args] = command
-  if (!program)
+  if (!command[0])
     throw new Usage('run needs a command after "--", for example: dryfork run -- btcli subnets list')
-  const flag = isPython(program) && skipsStartup(args)
-  if (flag)
-    throw new Unsafe(
-      `"${program} ${flag}" skips Python's start-up files, and with them the guard that keeps this program on its fork`,
-    )
+  // Python can also be started by another program, such as uv or a shell
+  const shell = /^(ba|z|da|k|fi)?sh$/.test(basename(command[0]))
+  const words = shell ? command.flatMap((a) => a.split(/[\s;&|()"']+/).filter(Boolean)) : command
+  words.forEach((word, i) => {
+    const flag = isPython(word) && skipsStartup(words.slice(i + 1))
+    if (flag)
+      throw new Unsafe(
+        `"${word} ${flag}" skips Python's start-up files, and with them the guard that keeps this program on its fork`,
+      )
+  })
   // the options of any other program are its own business: the guard and the empty home cover those
-  if (!/btcli/.test(command.slice(0, 4).join(' '))) return
-  for (let i = 0; i < args.length; i++) {
-    const [name, inline] = args[i]!.startsWith('--') ? args[i]!.split(/=(.*)/s) : [args[i]!, undefined]
-    const value = inline ?? args[i + 1] ?? ''
+  if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i]!
+    // --name=value, --name value, -n value and -nvalue are all the same to btcli
+    const [, name, inline] =
+      /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? ([word, word, undefined] as const)
+    const value = inline ?? words[i + 1] ?? ''
     if (NETWORKS.includes(name!) && value !== url)
       throw new Unsafe(`${name} ${value}: inside "dryfork run" a program may only use its fork, ${url}`)
     if (FALLBACKS.includes(name!) && value !== 'none')
@@ -127,7 +135,7 @@ export function checkCommand(command: readonly string[], url: string): void {
       throw new Unsafe(
         `${name} ${value}: a wallet is named here, not a path. The test wallet is "${DEV_WALLET}"`,
       )
-    if (SIGNERS.includes(name!) || PASSWORDS.includes(name!))
+    if (REAL_KEYS.test(name!))
       throw new Unsafe(
         `${name}: this signs with a real key. On the fork, use the test wallet "${DEV_WALLET}"`,
       )
@@ -206,8 +214,10 @@ export async function runGuarded(command: readonly string[], n: Running): Promis
       console.error(
         'dryfork: this program is not guarded: no Python guard reported in, so it was free to reach any address',
       )
-    for (const line of new Set(lines.filter((l) => l !== 'loaded'))) console.error(`dryfork: ${line}`)
-    return code
+    const refused = new Set(lines.filter((l) => l !== 'loaded'))
+    for (const line of refused) console.error(`dryfork: ${line}`)
+    // a program may catch the refusal and end well; it still tried to leave its fork
+    return refused.size ? 5 : code
   } finally {
     rmSync(home, { recursive: true, force: true })
   }

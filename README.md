@@ -21,11 +21,10 @@ Subnet 114 (bitts.io): --split owner=18,validator=41,miner=rest
 Epoch 9780113, which already happened. Not a forecast of the next one.
 
 Lose (10)
-  slot   36  miner                6.68 ->      3.83 alpha    -42.7%
-  slot   81  miner                8.91 ->      5.11 alpha    -42.7%
+  slot  180  miner               138.6 ->     79.48 alpha    -42.7%
+  slot  182  miner               39.33 ->     22.55 alpha    -42.7%
   ...
   unchanged    equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed
-  sending it   You can send this now (read at block 9785499). It is one try: after that, not again for 360 blocks, ...
 
 Next: 10 slots would lose more than 10%. Tell them before you send this.
 ```
@@ -95,7 +94,8 @@ and nothing else. That matters: the SDK's `Subtensor()` without arguments goes t
 - **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, then one
   request at a time until it is calm. What was read is kept, so a second run reads far less.
 - **It is not a sandbox.** The guard covers Python programs that load Python's start-up files. It does not cover connections
-  opened by C or Rust code, or programs that are not Python; `dryfork run` says so when no guard reported in.
+  opened by C or Rust code, a child process started with `python -I`, `-S` or `-E` or with an empty environment, or programs
+  that are not Python. `dryfork run` says so when no guard reported in at all.
 
 ## Layout
 

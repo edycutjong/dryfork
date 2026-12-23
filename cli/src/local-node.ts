@@ -67,6 +67,10 @@ export interface LocalNode {
   close(): Promise<void>
 }
 
+const isZero = (n: unknown): boolean => {
+  const one = Array.isArray(n) && n.length === 1 ? n[0] : n
+  return one === 0 || (typeof one === 'string' && /^0x0+$/.test(one))
+}
 const rpcError = (code: number, message: string) => Object.assign(new Error(message), { code })
 
 /** A chain of its own on this machine, started from mainnet's state, that btcli and the SDK take for a normal node. */
@@ -253,7 +257,7 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
     let p = Array.isArray(given) ? given : []
     if (name === 'rpc_methods')
       return { version: 1, methods: [...Object.keys(handlers), 'account_nextIndex'].sort() }
-    if (name === 'chain_getBlockHash' && (p[0] === 0 || p[0] === '0x0')) return genesis
+    if (name === 'chain_getBlockHash' && isZero(p[0])) return genesis
     if (!Object.hasOwn(handlers, name)) throw rpcError(NOT_FOUND, `Method not found: ${method}`)
     // the SDK leaves out the 0x here
     if (name === 'state_call' && typeof p[1] === 'string' && !p[1].startsWith('0x'))
@@ -271,7 +275,11 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
     verifyClient: ({ req }: { req: { headers: { origin?: string } } }) =>
       req.headers.origin === undefined || origins.includes(req.headers.origin),
   })
+  // the server's own errors come back through here; the ones of starting are answered below
+  sockets.on('error', () => {})
   sockets.on('connection', (ws) => {
+    // a frame that is not WebSocket closes that one connection, not the node
+    ws.on('error', () => ws.terminate())
     const open = new Map<string, (id: string) => void>()
     const send = (data: unknown) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(data))
     const subs = {
@@ -310,7 +318,13 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
     })
   })
   await new Promise<void>((done, fail) => {
-    server.once('error', fail)
+    server.once('error', (e: { code?: string; message: string }) =>
+      fail(
+        e.code === 'EADDRINUSE'
+          ? new Usage(`port ${o.port} is in use; leave out --port for any free one`)
+          : e,
+      ),
+    )
     server.listen(o.port ?? 0, LOOPBACK, done)
   })
   const { port } = server.address() as AddressInfo

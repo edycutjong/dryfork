@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import type { Cache, ChangeProof, ChangeRow, Guard, Proof, Steps } from '@dryfork/core'
 import { Integrity, NodeUnavailable, proveChange, proveEpoch, Usage } from '@dryfork/core'
 
@@ -158,17 +158,14 @@ export const describeLine = (l: ProofLine): string =>
   }${l.realChange ? `; ${l.realChange.text} changed ${l.realChange.changedEntries}` : ''}${l.why ? `: ${l.why}` : ''}  (${l.seconds.toFixed(0)} s)`
 
 /** rows that already have a result in the file; one that could not run is tried again */
-export const finished = (file: string): Set<string> => {
-  try {
-    const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean)
-    return new Set(
-      lines
-        .map((l) => JSON.parse(l) as ProofLine)
-        .filter((l) => l.verdict !== 'could not run')
-        .map((l) => l.row),
-    )
-  } catch {
-    return new Set()
-  }
+export const finished = (file: string): Map<string, ProofLine> => {
+  if (!existsSync(file)) return new Map()
+  const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean)
+  return new Map(
+    lines
+      .map((l) => JSON.parse(l) as ProofLine)
+      .filter((l) => l.verdict !== 'could not run')
+      .map((l) => [l.row, l]),
+  )
 }
 export const append = (file: string, line: ProofLine) => appendFileSync(file, `${JSON.stringify(line)}\n`)

@@ -6,6 +6,8 @@ import type { RealCases } from './report-types.ts'
 interface Counted {
   cases: number
   equal: number
+  /** the split only: the largest distance of a pot, in percent */
+  worstPercent?: number
 }
 const COUNTS: Record<string, Counted> = cases
 
@@ -29,8 +31,9 @@ export function realCases(change: Change): RealCases {
     if (!c?.cases) return none('no recorded split change was repeated yet')
     return {
       source: 'C20',
-      text: `${c.equal} of ${c.cases} real split changes on mainnet moved the pots as this rule says (arithmetic on mainnet's own numbers, not a fork run).`,
-      ...c,
+      text: `In ${c.equal} of ${c.cases} real split changes, mainnet's next full pots were within 1% of what this rule gives (largest difference ${(c.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
+      cases: c.cases,
+      equal: c.equal,
     }
   }
   const { name } = change.setting

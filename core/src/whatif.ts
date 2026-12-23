@@ -109,8 +109,8 @@ export async function slotReports(netuid: number, a: Side, b: Side): Promise<Slo
     const values = both(va.perSubnet, vb.perSubnet, uid)
     const mech = Array.from({ length: mechanisms }, (_, id) => ({
       id,
-      before: alpha(x.miner[id] ?? 0n),
-      after: alpha(y.miner[id] ?? 0n),
+      before: x.ownersSlot ? 0 : alpha(x.miner[id] ?? 0n),
+      after: y.ownersSlot ? 0 : alpha(y.miner[id] ?? 0n),
       values: both(va.perMechanism[id]!, vb.perMechanism[id]!, uid),
     }))
     const changed = [values, ...mech.map((m) => m.values)].some((v) =>
@@ -210,7 +210,8 @@ export async function baseReport({ e, a, b, branches, control, split, fill }: Pa
     toBig(await stored(s.built.layer, s.f.entry('SubnetAlphaOutEmission').key(sub)))
   /** the pot plus what the epoch's own block added to it before paying it out */
   const full = async (pot: bigint, share: bigint, s: Side) => pot + ((await perBlock(s)) * share) / ONE
-  const total = (await perBlock(a)) * BigInt(blocks)
+  // the pots hold every block since the last epoch; the epoch's own block joins them only while they are paid out
+  const total = (await perBlock(a)) * BigInt(blocks - 1)
   const inPots = Object.values(before).reduce((x, y) => x + y, 0n) - before.gamma
   const shares = f.has('SubnetEmissionWeights')
     ? await Promise.all([a, b].map(async (s) => (await readSplit(s.f, s.start, netuid)).split))
@@ -272,6 +273,8 @@ export interface WhatIfOptions {
   guard?: Guard
   cache?: Cache
   onStep?: Steps
+  /** in words, where the newest block comes from when it is not the node: "As of 23 December, ..." */
+  asOf?: string
   /** false: do not ask when the owner could send it (needs the newest block) */
   send?: boolean
 }
@@ -294,6 +297,7 @@ export async function whatIf(o: WhatIfOptions): Promise<Report> {
       : sendableFrom(guard, f, netuid, change).catch(
           (err): Send => ({
             status: 'unconfirmed',
+            source: 'node',
             head: last.head,
             fromBlock: null,
             wait: null,
@@ -311,7 +315,7 @@ export async function whatIf(o: WhatIfOptions): Promise<Report> {
     onStep?.(`unchanged side: ${control.equal} of ${control.entries} values equal mainnet's`)
     let fill: Pair['fill']
     if (split) {
-      await loadNextBlock(f, { layer: a.built.layer, block: last.block, netuids: [] })
+      await loadNextBlock(f, { layer: a.built.layer, block: last.block })
       fill = {
         control: await fillOfNextBlock(f, a.built, netuid),
         changed: await fillOfNextBlock(f, a.built, netuid, split.wrote),
@@ -323,7 +327,9 @@ export async function whatIf(o: WhatIfOptions): Promise<Report> {
         )
       onStep?.('the chain divides its next block in the same proportions')
     }
-    const send = await sending
+    const asked = await sending
+    const send =
+      asked && o.asOf ? { ...asked, source: 'snapshot' as const, text: `${o.asOf} ${asked.text}` } : asked
     const moves = change.kind === 'setting' ? change.setting.moves : 'miners and validators'
     const report: Report = {
       ...(await baseReport({ e, a, b, branches, control, split, fill })),

@@ -8,6 +8,7 @@ __pycache__/
 .next/
 dist/*
 !dist/dryfork.js
+!dist/core.js
 web/dist/
 coverage/
 .DS_Store

@@ -27,7 +27,8 @@ export function describeProof(p: Proof): string {
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-const amount = (n: number) => (n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4))
+const amount = (n: number) =>
+  n > 0 && n < 0.0001 ? '<0.0001' : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4)
 const change = (w: Was) => `${amount(w.before)} -> ${amount(w.after)}`
 export const percentText = (s: Pick<SlotReport, 'pct' | 'after'>): string =>
   s.pct === null
@@ -38,19 +39,25 @@ export const percentText = (s: Pick<SlotReport, 'pct' | 'after'>): string =>
       ? `x${(1 + s.pct / 100).toFixed(1)}`
       : `${s.pct > 0 ? '+' : ''}${s.pct.toFixed(1)}%`
 
+/** the most money first: a slot that goes from dust to a little more dust is not the news */
+const byAlpha = (a: SlotReport, b: SlotReport) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before)
+
 export const losers = (r: Report): SlotReport[] =>
-  r.slots.filter((s) => s.moved && s.after < s.before).sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))
+  r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha)
 export const winners = (r: Report): SlotReport[] =>
-  r.slots
-    .filter((s) => s.moved && s.after > s.before)
-    .sort(
-      (a, b) =>
-        (b.pct ?? Number.POSITIVE_INFINITY) - (a.pct ?? Number.POSITIVE_INFINITY) || b.after - a.after,
-    )
+  r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha)
+/** slots whose pay changes by less than the lists show; amounts nobody would notice are left out here too */
+export const slightly = (r: Report, way: 'down' | 'up'): SlotReport[] =>
+  r.slots.filter(
+    (s) =>
+      !s.moved &&
+      Math.max(s.before, s.after) >= MOVED_ALPHA &&
+      (way === 'down' ? s.after < s.before : s.after > s.before),
+  )
 
 /** slots that lose more than a limit in percent; pay held back from the owner's own slots does not count */
 export const overLimit = (r: Report, limit: number): SlotReport[] =>
-  losers(r).filter((s) => s.pct !== null && s.pct < -limit)
+  [...losers(r), ...slightly(r, 'down')].filter((s) => s.pct !== null && s.pct < -limit)
 
 /** pots that one more block fills differently on the two sides, by a ten-thousandth or more */
 export const potsMoved = (r: Pick<Report, 'fill'>): string[] => {
@@ -62,6 +69,16 @@ export const potsMoved = (r: Pick<Report, 'fill'>): string[] => {
   })
 }
 
+const refusedNow = (r: Report): string =>
+  r.send?.status === 'refused' ? ' But mainnet would refuse this call today: see "sending it".' : ''
+const whatToDo = (r: Report): string => {
+  if (r.kind === 'upgrade') return 'Tell them before the next release.'
+  if (r.change.sender === 'root')
+    return 'Only root can make this change: take these numbers to whoever decides it.'
+  if (r.change.sender === null) return 'Talk to them before anybody does this.'
+  return refusedNow(r).trim() || 'Tell them before you send this.'
+}
+
 /** The last line of a report is something to do. */
 export function nextStep(r: Omit<Report, 'next'>): string {
   const report = r as Report
@@ -69,10 +86,14 @@ export function nextStep(r: Omit<Report, 'next'>): string {
     return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.'
   const lost = losers(report)
   const heavy = overLimit(report, 10)
-  const what = r.kind === 'upgrade' ? 'before the next release' : 'before you send this'
-  if (heavy.length) return `${plural(heavy.length, 'slot')} would lose more than 10%. Tell them ${what}.`
-  if (lost.length) return `${plural(lost.length, 'slot')} would lose, none more than 10%. Tell them ${what}.`
-  if (winners(report).length) return 'No slot would lose pay in this epoch.'
+  const little = slightly(report, 'down')
+  const act = whatToDo(report)
+  if (heavy.length) return `${plural(heavy.length, 'slot')} would lose more than 10%. ${act}`
+  if (lost.length) return `${plural(lost.length, 'slot')} would lose, none more than 10%. ${act}`
+  if (little.length)
+    return `${plural(little.length, 'slot')} would lose, each less than ${MOVED_PERCENT}%. ${act}`
+  if (winners(report).length || slightly(report, 'up').length)
+    return `No slot would lose pay in this epoch.${refusedNow(report)}`
   if (r.kind === 'upgrade')
     return potsMoved(r).length
       ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(', ')}): the next epochs will pay other amounts.`
@@ -112,6 +133,11 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
   }
   slots('Lose', down)
   slots('Gain', up)
+  const [less, more] = [slightly(r, 'down').length, slightly(r, 'up').length]
+  if (less || more)
+    out.push(
+      `Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, 'slot')} lose and ${more} gain.`,
+    )
   out.push(
     `A slot is listed when its pay changes by ${MOVED_PERCENT}% or more and is at least ${MOVED_ALPHA} alpha. Pay is what the chain assigned to the slot.`,
     '',
@@ -125,7 +151,8 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
     `${change(t.validators)} alpha, of which ${change(t.outside)} to hotkeys without a slot here`,
   )
   line("owner's cut", `${change(t.owner)} alpha`)
-  if (t.neverPaidPercent) line('never paid', `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`)
+  if (t.neverPaidPercent && t.neverPaidPercent >= 0.01)
+    line('never paid', `${t.neverPaidPercent.toFixed(2)}% of the output reached no pot`)
   out.push('')
   line(
     'mode',

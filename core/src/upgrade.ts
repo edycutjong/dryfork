@@ -91,7 +91,7 @@ async function comparePair(
       throw new Error(`the changed side recorded version ${recorded} after the block, not ${to.spec}`)
     const control = await checkControl(e, branches.control, a.built, onStep)
     onStep?.(`v${from.spec} side: ${control.equal} of ${control.entries} values equal mainnet's`)
-    await loadNextBlock(f, { layer: a.built.layer, block: last.block, netuids: [] })
+    await loadNextBlock(f, { layer: a.built.layer, block: last.block })
     const fill: { control: Pots; changed: Pots } = {
       control: await fillOfNextBlock(f, a.built, netuid),
       changed: await fillOfNextBlock(next, b.built, netuid),

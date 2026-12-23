@@ -16,7 +16,7 @@ const env = { ...process.env, LOG_LEVEL: 'error', BT_WALLET_PATH: '/not/for/you'
 const cli = ['cli/src/bin.ts']
 const results = []
 const check = (name, ok, detail = '') => {
-  results.push({ name, ok, detail: String(detail).trim().slice(-300) })
+  results.push({ name, ok })
   console.log(`${ok ? 'ok    ' : 'FAILED'} ${name}${ok ? '' : `\n${detail}`}`)
 }
 const dryfork = (...args) => {

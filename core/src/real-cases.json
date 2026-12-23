@@ -1,1 +1,14 @@
-{}
+{
+  "activity_cutoff_factor": {
+    "cases": 2,
+    "equal": 2
+  },
+  "epoch_consensus=null": {
+    "cases": 3,
+    "equal": 3
+  },
+  "epoch_consensus=yuma": {
+    "cases": 1,
+    "equal": 1
+  }
+}

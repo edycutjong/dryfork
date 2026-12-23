@@ -16,6 +16,7 @@ import {
   toNumber,
   u16List,
   u16le,
+  u64List,
   u64le,
 } from './keys.ts'
 import type { Layer } from './layer.ts'
@@ -367,6 +368,11 @@ async function applyWeights(b: Branches, netuid: number, row: WeightRow): Promis
   for (const [uid] of list) await hotkeyOf(f, b.changed, netuid, uid)
   const text = `weights of validator ${validator}${mechanisms > 1 ? `, mechanism ${mechanism}` : ''}`
   const hidden = toNumber(await effective(f, b.changed, 'CommitRevealWeightsEnabled', u16le(netuid))) === 1
+  const permits = boolList(await stored(b.changed, f.entry('ValidatorPermit').key(u16le(netuid))))
+  if (!permits[validator])
+    throw new NothingToMeasure(
+      `slot ${validator} has no validator permit, so the epoch does not count its weights`,
+    )
   if (!hidden) {
     const version = await effective(f, b.changed, 'WeightsVersionKey', u16le(netuid))
     await b.callOnChanged(text, {
@@ -391,6 +397,15 @@ async function applyWeights(b: Branches, netuid: number, row: WeightRow): Promis
   const rowKey = f.entry('Weights').key(u16le(index), u16le(validator))
   const value = u8aToHex(
     u8aConcat(compactOf(list.length), ...list.flatMap(([uid, w]) => [u16le(uid), u16le(w)])),
+  )
+  // sending hidden weights also marks the validator as active; without that the epoch could pass over the row
+  const clock = f.entry('LastUpdate').key(u16le(index))
+  const updated = u64List(await stored(b.changed, clock))
+  updated[validator] = BigInt(f.block)
+  await b.applyToChanged(
+    `validator ${validator} active now, as after sending weights`,
+    clock,
+    u8aToHex(u8aConcat(compactOf(updated.length), ...updated.map((v) => u64le(v)))),
   )
   await b.applyToChanged(`${text}, written directly because this subnet hides weights first`, rowKey, value)
   const prefix = f.entry(TIMELOCKED).under(u16le(index))

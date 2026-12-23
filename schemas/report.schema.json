@@ -183,9 +183,12 @@
             },
             "text": {
               "type": "string"
+            },
+            "source": {
+              "enum": ["node", "snapshot"]
             }
           },
-          "required": ["status", "head", "fromBlock", "wait", "text"],
+          "required": ["status", "head", "fromBlock", "wait", "text", "source"],
           "additionalProperties": false
         },
         {

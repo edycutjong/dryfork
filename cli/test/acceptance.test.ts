@@ -25,7 +25,7 @@ import {
 import { hexToU8a } from '@polkadot/util'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
-import { exitCode } from '../src/main.ts'
+import { exitCode, reportCode } from '../src/main.ts'
 import { readSnapshot } from '../src/snapshots.ts'
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
@@ -160,6 +160,45 @@ describe('when the owner may send it', () => {
       expect(setting).toMatchObject({ status: 'later', head, fromBlock: block })
       // the two settings have waits of their own
       expect(setting!.wait).not.toBe(split!.wait)
+    },
+    LONG,
+  )
+})
+
+describe('small losses count', () => {
+  it(
+    'a loss below the list’s 1% is in the last line and in the CI check',
+    async () => {
+      const r = await ask('--split owner=18,validator=11,miner=rest')
+      const miners = r.slots.filter((s) => s.role.includes('miner') && s.after < s.before)
+      expect(miners.length).toBeGreaterThan(5)
+      expect(miners.every((s) => Math.abs(s.pct!) < 1)).toBe(true)
+      expect(r.next).toContain('less than 1%')
+      expect(describeReport(r)).toContain('Not listed, because it is less than 1%')
+      expect(reportCode(r, 0.5)).toBe(7)
+      expect(reportCode(r, 1)).toBe(0)
+    },
+    LONG,
+  )
+
+  it(
+    'what is paid adds up to what the subnet put out',
+    async () => {
+      const r = await ask('--set epoch_consensus=null')
+      const { miners, withheld, validators, owner, neverPaidPercent } = r.totals
+      // subnet 114 puts out one alpha per block and its split leaves nothing out
+      for (const side of ['before', 'after'] as const)
+        expect(miners[side] + withheld[side] + validators[side] + owner[side]).toBeCloseTo(r.pot.blocks, 2)
+      expect(neverPaidPercent).toBeCloseTo(0, 3)
+    },
+    LONG,
+  )
+
+  it(
+    'nobody is told to send what is not a call of an owner',
+    async () => {
+      expect((await ask('--silence 0')).next).not.toContain('before you send this')
+      expect((await ask('--set kappa=40000')).next).not.toContain('before you send this')
     },
     LONG,
   )

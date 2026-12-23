@@ -1,6 +1,7 @@
 import { u8aToHex } from '@polkadot/util'
 import { Integrity, Usage } from './errors.ts'
 import type { Guard } from './guard.ts'
+import { NodeUnavailable } from './guard.ts'
 import type { Hex } from './store.ts'
 
 /** where the core team publishes each runtime with the hash that was voted on */
@@ -37,7 +38,7 @@ export const parseVersion = (text: string): number => {
 async function get(url: string, what: string, fetcher: Fetch): Promise<Response> {
   const r = await fetcher(url)
   if (r.status === 404) throw new Usage(`there is no release ${what}: see ${RELEASES}`)
-  if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${what}`)
+  if (!r.ok) throw new NodeUnavailable(`GitHub answered ${r.status} for ${what}`)
   return r
 }
 

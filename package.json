@@ -20,7 +20,10 @@
     "dryfork": "dist/dryfork.js"
   },
   "exports": {
-    "./core": "./core/src/index.ts"
+    "./core": {
+      "types": "./core/src/index.ts",
+      "default": "./dist/core.js"
+    }
   },
   "scripts": {
     "lint": "biome check .",

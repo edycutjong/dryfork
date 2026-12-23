@@ -33,6 +33,7 @@ import { DiskCache } from '@dryfork/core/cache'
 import { DEV_WALLET } from './dev-wallet.ts'
 import type { AsResult } from './local-node.ts'
 import { startNode } from './local-node.ts'
+import type { ProofLine } from './proof-list.ts'
 import { append, describeLine, finished, isEqual, pickRows, proofList, runRow } from './proof-list.ts'
 import type { Running } from './run.ts'
 import { announce, control, findRunning, runGuarded } from './run.ts'
@@ -329,12 +330,14 @@ export async function main(argv: string[]): Promise<number> {
     (command === 'prove' && !listed) || values.block !== undefined
       ? wholeNumber('block', values.block)
       : undefined
+  const canUseSnapshot = command === 'what-if' || (command === 'prove' && !listed)
+  if (!canUseSnapshot && (values.offline || (values.snapshot && command !== 'snapshot')))
+    throw new Usage(
+      `${command}${listed ? ' with --row or --set' : ''} reads from the node: it has no --offline or --snapshot`,
+    )
   const say = (text: string) => console.error(`  ${text}`)
   const folder = values.snapshot ?? fileURLToPath(new URL(`snapshots/${netuid}/`, PACKAGE))
-  const kept =
-    (command === 'what-if' || command === 'prove') && !listed && (values.offline || values.snapshot)
-      ? await readSnapshot(folder)
-      : undefined
+  const kept = canUseSnapshot && (values.offline || values.snapshot) ? await readSnapshot(folder) : undefined
   if (kept && (kept.manifest.netuid !== netuid || (block ?? kept.manifest.block) !== kept.manifest.block))
     throw new Usage(`this snapshot holds ${describeSnapshot(kept.manifest)}`)
   if (kept) say(`snapshot: ${describeSnapshot(kept.manifest)}${values.offline ? '; network off' : ''}`)
@@ -362,7 +365,15 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'up') return await up({ ...shared, at: values.at, port, origins: values['allow-origin'] })
     if (change) {
       const at = kept?.manifest.block ?? block
-      const report = await whatIf({ ...shared, change, ...(at !== undefined && { block: at }) })
+      const report = await whatIf({
+        ...shared,
+        change,
+        ...(at !== undefined && { block: at }),
+        ...(kept &&
+          values.offline && {
+            asOf: `As of ${kept.manifest.builtAt.slice(0, 10)}, when the snapshot was made (run it without --offline to ask again):`,
+          }),
+      })
       console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report))
       return reportCode(report, limit)
     }
@@ -379,16 +390,22 @@ export async function main(argv: string[]): Promise<number> {
       return codes.includes(4) ? 4 : codes.includes(7) ? 7 : 0
     }
     if (listed) {
-      const done = values.out ? finished(values.out) : new Set()
+      const done: Map<string, ProofLine> = values.out ? finished(values.out) : new Map()
       const { version } = JSON.parse(readFileSync(PACKAGE, 'utf8'))
-      let equal = true
       for (const row of rows.filter((r) => !done.has(r.id))) {
         const line = await runRow(row, { ...shared, version: process.env.DRYFORK_COMMIT ?? version })
         if (values.out) append(values.out, line)
         console.log(values.json ? JSON.stringify(line) : describeLine(line))
-        equal &&= isEqual(line)
+        done.set(line.row, line)
       }
-      return equal ? 0 : 4
+      // rows that were in the file already count as well
+      const all = rows.map((r) => done.get(r.id)!)
+      const bad = all.filter((l) => !isEqual(l))
+      if (rows.length > 1)
+        console.error(
+          `${all.length} rows: ${all.length - bad.length} equal to mainnet${bad.length ? `; not equal or could not run: ${bad.map((l) => l.row).join(', ')}` : ''}`,
+        )
+      return bad.length ? 4 : 0
     }
     const proof = await proveEpoch({ ...shared, block: block! })
     console.log(values.json ? JSON.stringify(proof, null, 2) : describeProof(proof))

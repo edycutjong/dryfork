@@ -91,6 +91,24 @@ describe('the local node', () => {
     ).toEqual([])
   })
 
+  it('survives a broken frame, and says when a port is taken', async () => {
+    const { connect } = await import('node:net')
+    await new Promise<void>((done) => {
+      const s = connect(node.port, '127.0.0.1', () => {
+        s.write(
+          'GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n',
+        )
+        s.once('data', () => s.write(Buffer.from([0xff, 0xff, 0xff, 0xff])))
+      })
+      s.on('close', () => done())
+      s.on('error', () => {})
+    })
+    expect((await ask('system_chain')).result).toBeDefined()
+    const { port } = node
+    const taken = startNode({ guard: new Guard({ upstream: snapshot }), netuid, block: block - 1, port })
+    await expect(taken).rejects.toMatchObject({ name: 'Usage' })
+  }, 120_000)
+
   it('has a genesis hash of its own', async () => {
     expect((await ask('chain_getBlockHash', [0])).result).toBe(node.genesis)
     expect(node.genesis).not.toBe(MAINNET)

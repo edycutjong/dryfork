@@ -35,6 +35,8 @@ jobs:
           mkdir "$RUNNER_TEMP/clean" && cd "$RUNNER_TEMP/clean"
           npm install --silent --no-fund --no-audit ../dryfork-*.tgz
           npx dryfork what-if --netuid 114 --set epoch_consensus=null --offline
+          node --input-type=module -e "import { parseChange } from 'dryfork/core'; console.log(parseChange('--set epoch_consensus=null').kind)"
+      - run: node scripts/real-cases.mjs && git diff --exit-code --stat core/src/real-cases.json
       - run: pip install -q -e '.[dev]'
       - run: ruff check python && ruff format --check python
       - run: npm run test:python
