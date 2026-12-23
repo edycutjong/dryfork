@@ -1,0 +1,2 @@
+# the example nonce of the WebSocket standard (RFC 6455), once written out in a test; not a secret
+f5a29b54dc147629c5c0a632f6a566f422d7654a:cli/test/offline.test.ts:generic-api-key:99

@@ -1,0 +1,2611 @@
+{
+ "summary": {
+  "changes": 58,
+  "scored": 55,
+  "notScored": 3,
+  "withinOnePercent": 53,
+  "worst": {
+   "alpha": 2951.59,
+   "percent": 100
+  },
+  "median": {
+   "alpha": 1.68e-7,
+   "percent": 1.8962931256173703e-7
+  }
+ },
+ "rows": [
+  {
+   "netuid": 114,
+   "call": 9779022,
+   "oldPotsAt": 9778672,
+   "newPotsAt": 9779392,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 29.99999,
+    "miner": 52
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 10.49999,
+    "miner": 71.5
+   },
+   "miners": {
+    "ours": 256.684999999,
+    "mainnet": 256.685,
+    "alpha": -1e-9,
+    "percent": 3.8958256228451216e-10
+   },
+   "owner": {
+    "ours": 64.619999999,
+    "mainnet": 64.62,
+    "alpha": -1e-9,
+    "percent": 1.5475085112968121e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 37.695,
+    "mainnet": 37.695,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 0.581734409,
+    "mainnet": 0.592968074
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.5475085112968121e-9
+   }
+  },
+  {
+   "netuid": 111,
+   "call": 9778898,
+   "oldPotsAt": 9778675,
+   "newPotsAt": 9779395,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99999,
+    "validator": 41,
+    "miner": 32.99999
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99999,
+    "validator": 41,
+    "miner": 30.4
+   },
+   "miners": {
+    "ours": 109.136,
+    "mainnet": 109.136,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 93.339999999,
+    "mainnet": 93.34,
+    "alpha": -1e-9,
+    "percent": 1.0713520462824084e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 147.19,
+    "mainnet": 147.19,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 123.917913783,
+    "mainnet": 123.922714885
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.0713520462824084e-9
+   }
+  },
+  {
+   "netuid": 22,
+   "call": 9777646,
+   "oldPotsAt": 9777324,
+   "newPotsAt": 9778044,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 94.45999,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 5.53999,
+    "miner": 0
+   },
+   "miners": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsWithRoot": {
+    "ours": 19.888600085,
+    "mainnet": 19.8886,
+    "alpha": 8.5e-8,
+    "percent": 4.2738050761102627e-7
+   },
+   "validatorsAlone": {
+    "ours": 0.378580786,
+    "mainnet": 0.385452939
+   },
+   "worst": {
+    "alpha": 8.5e-8,
+    "percent": 4.2738050761102627e-7
+   }
+  },
+  {
+   "netuid": 31,
+   "call": 9774545,
+   "oldPotsAt": 9774435,
+   "newPotsAt": 9775155,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 40.99999,
+    "miner": 41
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 29.99999,
+    "validator": 49.99999,
+    "miner": 20
+   },
+   "miners": {
+    "ours": 71.799999999,
+    "mainnet": 71.8,
+    "alpha": -1e-9,
+    "percent": 1.3927576601671312e-9
+   },
+   "owner": {
+    "ours": 107.699999999,
+    "mainnet": 107.7,
+    "alpha": -1e-9,
+    "percent": 9.285051067780873e-10
+   },
+   "validatorsWithRoot": {
+    "ours": 179.5,
+    "mainnet": 179.5,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 140.790615,
+    "mainnet": 140.799913611
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.3927576601671312e-9
+   }
+  },
+  {
+   "netuid": 68,
+   "call": 9774145,
+   "oldPotsAt": 9774038,
+   "newPotsAt": 9774758,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 29.99999,
+    "validator": 49.99999,
+    "miner": 20
+   },
+   "miners": {
+    "ours": 71.799999999,
+    "mainnet": 71.8,
+    "alpha": -1e-9,
+    "percent": 1.3927576601671312e-9
+   },
+   "owner": {
+    "ours": 107.699999999,
+    "mainnet": 107.7,
+    "alpha": -1e-9,
+    "percent": 9.285051067780873e-10
+   },
+   "validatorsWithRoot": {
+    "ours": 179.5,
+    "mainnet": 179.5,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 159.498873238,
+    "mainnet": 159.501023328
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.3927576601671312e-9
+   }
+  },
+  {
+   "netuid": 116,
+   "call": 9771561,
+   "oldPotsAt": 9771395,
+   "newPotsAt": 9772115,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 35.99999,
+    "miner": 46
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 32.49999,
+    "miner": 49.5
+   },
+   "miners": {
+    "ours": 177.704999999,
+    "mainnet": 177.705,
+    "alpha": -1e-9,
+    "percent": 5.627303677442953e-10
+   },
+   "owner": {
+    "ours": 64.619999999,
+    "mainnet": 64.62,
+    "alpha": -1e-9,
+    "percent": 1.5475085112968121e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 116.675,
+    "mainnet": 116.675,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 34.658645982,
+    "mainnet": 34.721499354
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.5475085112968121e-9
+   }
+  },
+  {
+   "netuid": 7,
+   "call": 9770830,
+   "oldPotsAt": 9770631,
+   "newPotsAt": 9771351,
+   "old": {
+    "burn": 4.99999,
+    "recycle": 21.49999,
+    "owner": 20,
+    "validator": 33.49999,
+    "miner": 20
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 29.99999,
+    "validator": 33.49999,
+    "miner": 36.5
+   },
+   "miners": {
+    "ours": 131.034999999,
+    "mainnet": 131.035,
+    "alpha": -1e-9,
+    "percent": 7.631548822833595e-10
+   },
+   "owner": {
+    "ours": 107.699999999,
+    "mainnet": 107.7,
+    "alpha": -1e-9,
+    "percent": 9.285051067780873e-10
+   },
+   "validatorsWithRoot": {
+    "ours": 120.265,
+    "mainnet": 120.265,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 1.205266573,
+    "mainnet": 1.256206523
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 9.285051067780873e-10
+   }
+  },
+  {
+   "netuid": 3,
+   "call": 9767698,
+   "oldPotsAt": 9767623,
+   "newPotsAt": 9768343,
+   "old": {
+    "burn": 74.60849,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 5.3915,
+    "miner": 20
+   },
+   "new": {
+    "burn": 69.60849,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 5.3915,
+    "miner": 25
+   },
+   "notScored": "a pot was filled under two splits"
+  },
+  {
+   "netuid": 90,
+   "call": 9765262,
+   "oldPotsAt": 9765179,
+   "newPotsAt": 9765899,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 49.99999,
+    "miner": 32
+   },
+   "miners": {
+    "ours": 114.879999971,
+    "mainnet": 114.88,
+    "alpha": -2.9e-8,
+    "percent": 2.524373259052925e-8
+   },
+   "owner": {
+    "ours": 64.619999983,
+    "mainnet": 64.62,
+    "alpha": -1.7e-8,
+    "percent": 2.6307644692045805e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 179.500000044,
+    "mainnet": 179.5,
+    "alpha": 4.4e-8,
+    "percent": 2.451253481293286e-8
+   },
+   "validatorsAlone": {
+    "ours": 115.926169763,
+    "mainnet": 115.947821369
+   },
+   "worst": {
+    "alpha": 4.4e-8,
+    "percent": 2.6307644692045805e-8
+   }
+  },
+  {
+   "netuid": 120,
+   "call": 9764523,
+   "oldPotsAt": 9764266,
+   "newPotsAt": 9764986,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 6.99137,
+    "miner": 93.00862
+   },
+   "new": {
+    "burn": 93.00206,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 6.99793,
+    "miner": 0
+   },
+   "notScored": "root took the validators' whole share in this epoch, so its full part cannot be read from the pots"
+  },
+  {
+   "netuid": 136,
+   "call": 9762737,
+   "oldPotsAt": 9762712,
+   "newPotsAt": 9763432,
+   "old": {
+    "burn": 3.99999,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "new": {
+    "burn": 6.99999,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999999,
+    "mainnet": 118.47,
+    "alpha": -1e-9,
+    "percent": 8.440955516164431e-10
+   },
+   "owner": {
+    "ours": 64.619999999,
+    "mainnet": 64.62,
+    "alpha": -1e-9,
+    "percent": 1.5475085112968121e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 147.19,
+    "mainnet": 147.19,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 15.923761912,
+    "mainnet": 16.019751554
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.5475085112968121e-9
+   }
+  },
+  {
+   "netuid": 134,
+   "call": 9762434,
+   "oldPotsAt": 9761756,
+   "newPotsAt": 9776156,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 29.99999,
+    "validator": 49.99999,
+    "miner": 20
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 29.99999,
+    "validator": 40.99999,
+    "miner": 29
+   },
+   "miners": {
+    "ours": 0,
+    "mainnet": 2087.71,
+    "alpha": -2087.71,
+    "percent": 100
+   },
+   "owner": {
+    "ours": 0,
+    "mainnet": 2159.7,
+    "alpha": -2159.7,
+    "percent": 100
+   },
+   "validatorsWithRoot": {
+    "ours": 0,
+    "mainnet": 2951.59,
+    "alpha": -2951.59,
+    "percent": 100
+   },
+   "validatorsAlone": {
+    "ours": 0,
+    "mainnet": 123.306574006
+   },
+   "worst": {
+    "alpha": 2951.59,
+    "percent": 100
+   }
+  },
+  {
+   "netuid": 93,
+   "call": 9756908,
+   "oldPotsAt": 9756733,
+   "newPotsAt": 9757453,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 40.80022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 40.70022
+   },
+   "miners": {
+    "ours": 146.113821661,
+    "mainnet": 146.113821751,
+    "alpha": -9e-8,
+    "percent": 6.159581545500438e-8
+   },
+   "owner": {
+    "ours": 64.618356587,
+    "mainnet": 64.618356498,
+    "alpha": 8.9e-8,
+    "percent": 1.3773176029349086e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 147.190821751,
+    "mainnet": 147.190821751,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 125.296632577,
+    "mainnet": 125.287863633
+   },
+   "worst": {
+    "alpha": 9e-8,
+    "percent": 1.3773176029349086e-7
+   }
+  },
+  {
+   "netuid": 60,
+   "call": 9752676,
+   "oldPotsAt": 9752446,
+   "newPotsAt": 9753166,
+   "old": {
+    "burn": 94.19999,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 5.79999,
+    "miner": 0
+   },
+   "new": {
+    "burn": 76.19999,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 5.79999,
+    "miner": 0
+   },
+   "miners": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 0,
+    "mainnet": 64.62,
+    "alpha": -64.62,
+    "percent": 100
+   },
+   "validatorsWithRoot": {
+    "ours": 20.822,
+    "mainnet": 20.822,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 0.342485644,
+    "mainnet": 0.342943899
+   },
+   "worst": {
+    "alpha": 64.62,
+    "percent": 100
+   }
+  },
+  {
+   "netuid": 133,
+   "call": 9750894,
+   "oldPotsAt": 9750582,
+   "newPotsAt": 9751302,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 19.39977,
+    "validator": 39.6,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 39.6,
+    "miner": 27.39999
+   },
+   "miners": {
+    "ours": 98.365999999,
+    "mainnet": 98.366,
+    "alpha": -1e-9,
+    "percent": 1.0166114307789277e-9
+   },
+   "owner": {
+    "ours": 118.469999999,
+    "mainnet": 118.47,
+    "alpha": -1e-9,
+    "percent": 8.440955516164431e-10
+   },
+   "validatorsWithRoot": {
+    "ours": 142.164,
+    "mainnet": 142.164,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 13.380288841,
+    "mainnet": 13.483495185
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.0166114307789277e-9
+   }
+  },
+  {
+   "netuid": 33,
+   "call": 9750371,
+   "oldPotsAt": 9750313,
+   "newPotsAt": 9751033,
+   "old": {
+    "burn": 17,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 49.99999,
+    "miner": 0
+   },
+   "new": {
+    "burn": 7,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 49.99999,
+    "miner": 0
+   },
+   "miners": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 118.469999999,
+    "mainnet": 118.47,
+    "alpha": -1e-9,
+    "percent": 8.440955516164431e-10
+   },
+   "validatorsWithRoot": {
+    "ours": 179.5,
+    "mainnet": 179.5,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 157.963802425,
+    "mainnet": 157.963207957
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 8.440955516164431e-10
+   }
+  },
+  {
+   "netuid": 137,
+   "call": 9750321,
+   "oldPotsAt": 9750095,
+   "newPotsAt": 9750815,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 44,
+    "miner": 32.99999
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 49,
+    "miner": 32.99999
+   },
+   "miners": {
+    "ours": 118.469999999,
+    "mainnet": 118.47,
+    "alpha": -1e-9,
+    "percent": 8.440955516164431e-10
+   },
+   "owner": {
+    "ours": 64.619999999,
+    "mainnet": 64.62,
+    "alpha": -1e-9,
+    "percent": 1.5475085112968121e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 175.91,
+    "mainnet": 175.91,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsAlone": {
+    "ours": 37.280678812,
+    "mainnet": 37.371962949
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.5475085112968121e-9
+   }
+  },
+  {
+   "netuid": 29,
+   "call": 9745121,
+   "oldPotsAt": 9744917,
+   "newPotsAt": 9745637,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 29.99999,
+    "validator": 14.99999,
+    "miner": 55
+   },
+   "miners": {
+    "ours": 197.44999995,
+    "mainnet": 197.45,
+    "alpha": -5e-8,
+    "percent": 2.5322866548493288e-8
+   },
+   "owner": {
+    "ours": 107.699999972,
+    "mainnet": 107.7,
+    "alpha": -2.8e-8,
+    "percent": 2.5998142989786442e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 53.850000076,
+    "mainnet": 53.85,
+    "alpha": 7.6e-8,
+    "percent": 1.4113277603108469e-7
+   },
+   "validatorsAlone": {
+    "ours": 34.308054033,
+    "mainnet": 34.276659041
+   },
+   "worst": {
+    "alpha": 7.6e-8,
+    "percent": 1.4113277603108469e-7
+   }
+  },
+  {
+   "netuid": 139,
+   "call": 9744434,
+   "oldPotsAt": 9744396,
+   "newPotsAt": 9745116,
+   "old": {
+    "burn": 40,
+    "recycle": 0,
+    "owner": 20,
+    "validator": 40,
+    "miner": 0
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 24.99999,
+    "validator": 38.99999,
+    "miner": 36
+   },
+   "miners": {
+    "ours": 129.24,
+    "mainnet": 129.24,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 89.749999999,
+    "mainnet": 89.75,
+    "alpha": -1e-9,
+    "percent": 1.114206128133705e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 140.009999999,
+    "mainnet": 140.01,
+    "alpha": -1e-9,
+    "percent": 7.142346975216057e-10
+   },
+   "validatorsAlone": {
+    "ours": 0.061350791,
+    "mainnet": 0.146475306
+   },
+   "worst": {
+    "alpha": 1e-9,
+    "percent": 1.114206128133705e-9
+   }
+  },
+  {
+   "netuid": 113,
+   "call": 9743478,
+   "oldPotsAt": 9743168,
+   "newPotsAt": 9743888,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 33.49999,
+    "miner": 33.5
+   },
+   "miners": {
+    "ours": 120.264999969,
+    "mainnet": 120.265,
+    "alpha": -3.1e-8,
+    "percent": 2.5776410426973765e-8
+   },
+   "owner": {
+    "ours": 118.46999997,
+    "mainnet": 118.47,
+    "alpha": -3e-8,
+    "percent": 2.5322866548493288e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 120.265000059,
+    "mainnet": 120.265,
+    "alpha": 5.9e-8,
+    "percent": 4.9058329498237714e-8
+   },
+   "validatorsAlone": {
+    "ours": 7.201469207,
+    "mainnet": 7.330078581
+   },
+   "worst": {
+    "alpha": 5.9e-8,
+    "percent": 4.9058329498237714e-8
+   }
+  },
+  {
+   "netuid": 69,
+   "call": 9742823,
+   "oldPotsAt": 9742717,
+   "newPotsAt": 9743437,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 16.99999,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 49.99999,
+    "miner": 0
+   },
+   "miners": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 118.46999997,
+    "mainnet": 118.47,
+    "alpha": -3e-8,
+    "percent": 2.5322866548493288e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 179.500000044,
+    "mainnet": 179.5,
+    "alpha": 4.4e-8,
+    "percent": 2.451253481293286e-8
+   },
+   "validatorsAlone": {
+    "ours": 137.320522694,
+    "mainnet": 137.316143477
+   },
+   "worst": {
+    "alpha": 4.4e-8,
+    "percent": 2.5322866548493288e-8
+   }
+  },
+  {
+   "netuid": 43,
+   "call": 9740572,
+   "oldPotsAt": 9740223,
+   "newPotsAt": 9740943,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 33.49999,
+    "miner": 33.5
+   },
+   "miners": {
+    "ours": 120.264999969,
+    "mainnet": 120.265,
+    "alpha": -3.1e-8,
+    "percent": 2.5776410426973765e-8
+   },
+   "owner": {
+    "ours": 118.46999997,
+    "mainnet": 118.47,
+    "alpha": -3e-8,
+    "percent": 2.5322866548493288e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 120.265000059,
+    "mainnet": 120.265,
+    "alpha": 5.9e-8,
+    "percent": 4.9058329498237714e-8
+   },
+   "validatorsAlone": {
+    "ours": 100.767819709,
+    "mainnet": 100.765127223
+   },
+   "worst": {
+    "alpha": 5.9e-8,
+    "percent": 4.9058329498237714e-8
+   }
+  },
+  {
+   "netuid": 76,
+   "call": 9735074,
+   "oldPotsAt": 9734927,
+   "newPotsAt": 9735647,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41,
+    "miner": 33.00045
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 20.99999,
+    "owner": 32.99999,
+    "validator": 28,
+    "miner": 9.99999
+   },
+   "miners": {
+    "ours": 35.899999929,
+    "mainnet": 35.899999641,
+    "alpha": 2.88e-7,
+    "percent": 8.022284138428472e-7
+   },
+   "owner": {
+    "ours": 118.469999767,
+    "mainnet": 118.469999641,
+    "alpha": 1.26e-7,
+    "percent": 1.0635603971284677e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 100.519999707,
+    "mainnet": 100.519999557,
+    "alpha": 1.5e-7,
+    "percent": 1.492240354528715e-7
+   },
+   "validatorsAlone": {
+    "ours": 14.243174156,
+    "mainnet": 14.185052176
+   },
+   "worst": {
+    "alpha": 2.88e-7,
+    "percent": 8.022284138428472e-7
+   }
+  },
+  {
+   "netuid": 49,
+   "call": 9732796,
+   "oldPotsAt": 9732657,
+   "newPotsAt": 9733377,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 33.49999,
+    "miner": 33.5
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 9.09999,
+    "miner": 57.9
+   },
+   "miners": {
+    "ours": 207.860999374,
+    "mainnet": 207.860999641,
+    "alpha": -2.67e-7,
+    "percent": 1.2845122483830052e-7
+   },
+   "owner": {
+    "ours": 118.469999643,
+    "mainnet": 118.469999641,
+    "alpha": 2e-9,
+    "percent": 1.6881911083201169e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 32.66899989,
+    "mainnet": 32.668999564,
+    "alpha": 3.26e-7,
+    "percent": 9.978879093258952e-7
+   },
+   "validatorsAlone": {
+    "ours": 0.00592984,
+    "mainnet": 0.013140167
+   },
+   "worst": {
+    "alpha": 3.26e-7,
+    "percent": 9.978879093258952e-7
+   }
+  },
+  {
+   "netuid": 131,
+   "call": 9732591,
+   "oldPotsAt": 9732270,
+   "newPotsAt": 9732990,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 26.99999,
+    "validator": 39.90666,
+    "miner": 33.09333
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 30.75999,
+    "validator": 36.23999,
+    "miner": 33
+   },
+   "notScored": "the validators' new share would not cover root's part, and the chain refuses that"
+  },
+  {
+   "netuid": 44,
+   "call": 9730837,
+   "oldPotsAt": 9730502,
+   "newPotsAt": 9731222,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 11.99999,
+    "validator": 43.99999,
+    "miner": 44
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 15.2,
+    "validator": 40,
+    "miner": 44
+   },
+   "miners": {
+    "ours": 157.959999435,
+    "mainnet": 157.959999641,
+    "alpha": -2.06e-7,
+    "percent": 1.3041276302113308e-7
+   },
+   "owner": {
+    "ours": 54.567999804,
+    "mainnet": 54.567999641,
+    "alpha": 1.63e-7,
+    "percent": 2.987098676613974e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 143.599999671,
+    "mainnet": 143.599999606,
+    "alpha": 6.5e-8,
+    "percent": 4.526462405913691e-8
+   },
+   "validatorsAlone": {
+    "ours": 124.105075561,
+    "mainnet": 124.07393784
+   },
+   "worst": {
+    "alpha": 2.06e-7,
+    "percent": 2.987098676613974e-7
+   }
+  },
+  {
+   "netuid": 66,
+   "call": 9730591,
+   "oldPotsAt": 9730480,
+   "newPotsAt": 9731200,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 94.38017,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 5.61982,
+    "miner": 0
+   },
+   "miners": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "owner": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsWithRoot": {
+    "ours": 20.175156276,
+    "mainnet": 20.175156108,
+    "alpha": 1.68e-7,
+    "percent": 8.327073044774862e-7
+   },
+   "validatorsAlone": {
+    "ours": 0.040289273,
+    "mainnet": 0.005115634
+   },
+   "worst": {
+    "alpha": 1.68e-7,
+    "percent": 8.327073044774862e-7
+   }
+  },
+  {
+   "netuid": 117,
+   "call": 9721092,
+   "oldPotsAt": 9721069,
+   "newPotsAt": 9721789,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 33.99999,
+    "miner": 33
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 28.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.46999964,
+    "mainnet": 118.469999641,
+    "alpha": -1e-9,
+    "percent": 8.440955541743084e-10
+   },
+   "owner": {
+    "ours": 118.46999964,
+    "mainnet": 118.469999641,
+    "alpha": -1e-9,
+    "percent": 8.440955541743084e-10
+   },
+   "validatorsWithRoot": {
+    "ours": 104.109999643,
+    "mainnet": 104.109999567,
+    "alpha": 7.6e-8,
+    "percent": 7.299971209356353e-8
+   },
+   "validatorsAlone": {
+    "ours": 70.935177044,
+    "mainnet": 70.932133884
+   },
+   "worst": {
+    "alpha": 7.6e-8,
+    "percent": 7.299971209356353e-8
+   }
+  },
+  {
+   "netuid": 47,
+   "call": 9718133,
+   "oldPotsAt": 9718032,
+   "newPotsAt": 9718752,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 93.339999818,
+    "mainnet": 93.339999641,
+    "alpha": 1.77e-7,
+    "percent": 1.8962931256173703e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 147.189999554,
+    "mainnet": 147.189999615,
+    "alpha": -6.1e-8,
+    "percent": 4.1443032923130426e-8
+   },
+   "validatorsAlone": {
+    "ours": 27.968284698,
+    "mainnet": 28.035266765
+   },
+   "worst": {
+    "alpha": 1.77e-7,
+    "percent": 1.8962931256173703e-7
+   }
+  },
+  {
+   "netuid": 78,
+   "call": 9693296,
+   "oldPotsAt": 9693165,
+   "newPotsAt": 9693885,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 26.99999,
+    "validator": 40,
+    "miner": 33
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 28.99999,
+    "validator": 37.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999604,
+    "mainnet": 118.469999641,
+    "alpha": -3.7e-8,
+    "percent": 3.1231535504449405e-8
+   },
+   "owner": {
+    "ours": 104.109999652,
+    "mainnet": 104.109999641,
+    "alpha": 1.1e-8,
+    "percent": 1.0565747802102393e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 136.419999635,
+    "mainnet": 136.419999592,
+    "alpha": 4.3e-8,
+    "percent": 3.152030502495903e-8
+   },
+   "validatorsAlone": {
+    "ours": 1.424433855,
+    "mainnet": 1.51231899
+   },
+   "worst": {
+    "alpha": 4.3e-8,
+    "percent": 3.152030502495903e-8
+   }
+  },
+  {
+   "netuid": 41,
+   "call": 9688863,
+   "oldPotsAt": 9688745,
+   "newPotsAt": 9689465,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 9.99999,
+    "validator": 40,
+    "miner": 50
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 14.99999,
+    "validator": 34.99999,
+    "miner": 50
+   },
+   "miners": {
+    "ours": 179.4999997,
+    "mainnet": 179.5,
+    "alpha": -3e-7,
+    "percent": 1.671309192200557e-7
+   },
+   "owner": {
+    "ours": 53.84999991,
+    "mainnet": 53.849999641,
+    "alpha": 2.69e-7,
+    "percent": 4.995357482814896e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 125.649999642,
+    "mainnet": 125.649999601,
+    "alpha": 4.1e-8,
+    "percent": 3.263032241688544e-8
+   },
+   "validatorsAlone": {
+    "ours": 105.61703937,
+    "mainnet": 105.616818976
+   },
+   "worst": {
+    "alpha": 3e-7,
+    "percent": 4.995357482814896e-7
+   }
+  },
+  {
+   "netuid": 51,
+   "call": 9685277,
+   "oldPotsAt": 9685135,
+   "newPotsAt": 9685855,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 8.99999,
+    "validator": 40.00022,
+    "miner": 49.99977
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 8.99999,
+    "validator": 30.99999,
+    "miner": 60
+   },
+   "miners": {
+    "ours": 215.399999581,
+    "mainnet": 215.399999641,
+    "alpha": -6e-8,
+    "percent": 2.785515324976787e-8
+   },
+   "owner": {
+    "ours": 32.309999937,
+    "mainnet": 32.309999641,
+    "alpha": 2.96e-7,
+    "percent": 9.161250404740291e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 111.289999622,
+    "mainnet": 111.289999577,
+    "alpha": 4.5e-8,
+    "percent": 4.043489994864222e-8
+   },
+   "validatorsAlone": {
+    "ours": 91.68164542,
+    "mainnet": 91.682119006
+   },
+   "worst": {
+    "alpha": 2.96e-7,
+    "percent": 9.161250404740291e-7
+   }
+  },
+  {
+   "netuid": 96,
+   "call": 9683815,
+   "oldPotsAt": 9683650,
+   "newPotsAt": 9684370,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 34,
+    "miner": 32.99999
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 122.059999628,
+    "mainnet": 122.05999959,
+    "alpha": 3.8e-8,
+    "percent": 3.1132230145675814e-8
+   },
+   "validatorsAlone": {
+    "ours": 71.746159861,
+    "mainnet": 71.759990979
+   },
+   "worst": {
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   }
+  },
+  {
+   "netuid": 130,
+   "call": 9683527,
+   "oldPotsAt": 9683488,
+   "newPotsAt": 9684208,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 30.13999,
+    "validator": 36.85999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 108.202599789,
+    "mainnet": 108.202599641,
+    "alpha": 1.48e-7,
+    "percent": 1.3678044731698383e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 132.327399595,
+    "mainnet": 132.327399618,
+    "alpha": -2.3e-8,
+    "percent": 1.7381132000172243e-8
+   },
+   "validatorsAlone": {
+    "ours": 0.001911675,
+    "mainnet": 0.086940453
+   },
+   "worst": {
+    "alpha": 1.48e-7,
+    "percent": 1.3678044731698383e-7
+   }
+  },
+  {
+   "netuid": 23,
+   "call": 9669363,
+   "oldPotsAt": 9669323,
+   "newPotsAt": 9670043,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 7.99999,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 147.189999567,
+    "mainnet": 147.189999612,
+    "alpha": -4.5e-8,
+    "percent": 3.0572729206211145e-8
+   },
+   "validatorsAlone": {
+    "ours": 127.640090328,
+    "mainnet": 127.641221754
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 50,
+   "call": 9644234,
+   "oldPotsAt": 9644096,
+   "newPotsAt": 9644816,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 49.99999,
+    "miner": 50
+   },
+   "miners": {
+    "ours": 179.499999651,
+    "mainnet": 179.5,
+    "alpha": -3.49e-7,
+    "percent": 1.944289693593315e-7
+   },
+   "owner": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsWithRoot": {
+    "ours": 179.4999995,
+    "mainnet": 179.499999565,
+    "alpha": -6.5e-8,
+    "percent": 3.6211699252100775e-8
+   },
+   "validatorsAlone": {
+    "ours": 159.129435262,
+    "mainnet": 159.130220962
+   },
+   "worst": {
+    "alpha": 3.49e-7,
+    "percent": 1.944289693593315e-7
+   }
+  },
+  {
+   "netuid": 99,
+   "call": 9634742,
+   "oldPotsAt": 9634680,
+   "newPotsAt": 9635400,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 33.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999598,
+    "mainnet": 118.469999641,
+    "alpha": -4.3e-8,
+    "percent": 3.629610882949526e-8
+   },
+   "owner": {
+    "ours": 118.469999598,
+    "mainnet": 118.469999641,
+    "alpha": -4.3e-8,
+    "percent": 3.629610882949526e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 122.059999698,
+    "mainnet": 122.059999597,
+    "alpha": 1.01e-7,
+    "percent": 8.274619060289488e-8
+   },
+   "validatorsAlone": {
+    "ours": 4.256223811,
+    "mainnet": 4.364815316
+   },
+   "worst": {
+    "alpha": 1.01e-7,
+    "percent": 8.274619060289488e-8
+   }
+  },
+  {
+   "netuid": 72,
+   "call": 9629725,
+   "oldPotsAt": 9629674,
+   "newPotsAt": 9630394,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 14.99999,
+    "miner": 52
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 20,
+    "validator": 46.999,
+    "miner": 33.00099
+   },
+   "miners": {
+    "ours": 118.473589721,
+    "mainnet": 118.473589641,
+    "alpha": 8e-8,
+    "percent": 6.752559805809584e-8
+   },
+   "owner": {
+    "ours": 71.799999831,
+    "mainnet": 71.799999641,
+    "alpha": 1.9e-7,
+    "percent": 2.646239560546163e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 168.726409341,
+    "mainnet": 168.726409605,
+    "alpha": -2.64e-7,
+    "percent": 1.5646631764288824e-7
+   },
+   "validatorsAlone": {
+    "ours": 147.373925611,
+    "mainnet": 147.374060426
+   },
+   "worst": {
+    "alpha": 2.64e-7,
+    "percent": 2.646239560546163e-7
+   }
+  },
+  {
+   "netuid": 81,
+   "call": 9619123,
+   "oldPotsAt": 9618865,
+   "newPotsAt": 9619585,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 147.18999956,
+    "mainnet": 147.189999603,
+    "alpha": -4.3e-8,
+    "percent": 2.921394124327696e-8
+   },
+   "validatorsAlone": {
+    "ours": 126.027138631,
+    "mainnet": 126.026261909
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 97,
+   "call": 9592269,
+   "oldPotsAt": 9592209,
+   "newPotsAt": 9592929,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 40.99999,
+    "miner": 36
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 38.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999561,
+    "mainnet": 118.469999641,
+    "alpha": -8e-8,
+    "percent": 6.752764433394466e-8
+   },
+   "owner": {
+    "ours": 64.61999976,
+    "mainnet": 64.619999641,
+    "alpha": 1.19e-7,
+    "percent": 1.8415351352827055e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 140.009999645,
+    "mainnet": 140.009999587,
+    "alpha": 5.8e-8,
+    "percent": 4.142561256128915e-8
+   },
+   "validatorsAlone": {
+    "ours": 96.401473656,
+    "mainnet": 96.405119892
+   },
+   "worst": {
+    "alpha": 1.19e-7,
+    "percent": 1.8415351352827055e-7
+   }
+  },
+  {
+   "netuid": 103,
+   "call": 9591285,
+   "oldPotsAt": 9591125,
+   "newPotsAt": 9591845,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 24.99999,
+    "validator": 29.99999,
+    "miner": 45
+   },
+   "miners": {
+    "ours": 161.549999685,
+    "mainnet": 161.549999641,
+    "alpha": 4.4e-8,
+    "percent": 2.7236149851930592e-8
+   },
+   "owner": {
+    "ours": 89.749999825,
+    "mainnet": 89.749999641,
+    "alpha": 1.84e-7,
+    "percent": 2.0501392797635027e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 107.699999644,
+    "mainnet": 107.699999559,
+    "alpha": 8.5e-8,
+    "percent": 7.892293433701545e-8
+   },
+   "validatorsAlone": {
+    "ours": 1.475318677,
+    "mainnet": 1.532942459
+   },
+   "worst": {
+    "alpha": 1.84e-7,
+    "percent": 2.0501392797635027e-7
+   }
+  },
+  {
+   "netuid": 24,
+   "call": 9587431,
+   "oldPotsAt": 9587242,
+   "newPotsAt": 9587962,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 48.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 175.909999509,
+    "mainnet": 175.909999639,
+    "alpha": -1.3e-7,
+    "percent": 7.390142701767048e-8
+   },
+   "validatorsAlone": {
+    "ours": 156.127774382,
+    "mainnet": 156.130549257
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 115,
+   "call": 9580999,
+   "oldPotsAt": 9580671,
+   "newPotsAt": 9581391,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 29.99999,
+    "miner": 37
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 9.39999,
+    "miner": 57.6
+   },
+   "miners": {
+    "ours": 206.783999409,
+    "mainnet": 206.783999641,
+    "alpha": -2.32e-7,
+    "percent": 1.1219436726380077e-7
+   },
+   "owner": {
+    "ours": 118.469999661,
+    "mainnet": 118.469999641,
+    "alpha": 2e-8,
+    "percent": 1.6881911080636177e-8
+   },
+   "validatorsWithRoot": {
+    "ours": 33.745999778,
+    "mainnet": 33.745999575,
+    "alpha": 2.03e-7,
+    "percent": 6.015527805827273e-7
+   },
+   "validatorsAlone": {
+    "ours": 1.593618576,
+    "mainnet": 1.58548805
+   },
+   "worst": {
+    "alpha": 2.32e-7,
+    "percent": 6.015527805827273e-7
+   }
+  },
+  {
+   "netuid": 91,
+   "call": 9568784,
+   "oldPotsAt": 9568455,
+   "newPotsAt": 9569175,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 16.99999,
+    "validator": 40,
+    "miner": 40
+   },
+   "miners": {
+    "ours": 143.59999972,
+    "mainnet": 143.599999641,
+    "alpha": 7.9e-8,
+    "percent": 5.501392768387117e-8
+   },
+   "owner": {
+    "ours": 61.029999881,
+    "mainnet": 61.029999641,
+    "alpha": 2.4e-7,
+    "percent": 3.932492224610299e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 143.599999573,
+    "mainnet": 143.599999609,
+    "alpha": -3.6e-8,
+    "percent": 2.5069637951269e-8
+   },
+   "validatorsAlone": {
+    "ours": 98.116568035,
+    "mainnet": 98.129401635
+   },
+   "worst": {
+    "alpha": 2.4e-7,
+    "percent": 3.932492224610299e-7
+   }
+  },
+  {
+   "netuid": 119,
+   "call": 9539736,
+   "oldPotsAt": 9539627,
+   "newPotsAt": 9540347,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 9.39999,
+    "miner": 57.6
+   },
+   "miners": {
+    "ours": 206.783999597,
+    "mainnet": 206.783999641,
+    "alpha": -4.4e-8,
+    "percent": 2.1278242067272556e-8
+   },
+   "owner": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 33.745999769,
+    "mainnet": 33.745999572,
+    "alpha": 1.97e-7,
+    "percent": 5.837728955980424e-7
+   },
+   "validatorsAlone": {
+    "ours": 0.090212369,
+    "mainnet": 0.095577916
+   },
+   "worst": {
+    "alpha": 1.97e-7,
+    "percent": 5.837728955980424e-7
+   }
+  },
+  {
+   "netuid": 87,
+   "call": 9505951,
+   "oldPotsAt": 9505819,
+   "newPotsAt": 9506539,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 48.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 175.909999506,
+    "mainnet": 175.909999637,
+    "alpha": -1.31e-7,
+    "percent": 7.446989953403771e-8
+   },
+   "validatorsAlone": {
+    "ours": 135.515070633,
+    "mainnet": 135.522888641
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 42,
+   "call": 9490975,
+   "oldPotsAt": 9490744,
+   "newPotsAt": 9491464,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99999,
+    "validator": 40.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 93.339999818,
+    "mainnet": 93.339999641,
+    "alpha": 1.77e-7,
+    "percent": 1.8962931256173703e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 147.189999579,
+    "mainnet": 147.18999961,
+    "alpha": -3.1e-8,
+    "percent": 2.1061213453453858e-8
+   },
+   "validatorsAlone": {
+    "ours": 126.608843071,
+    "mainnet": 126.606067115
+   },
+   "worst": {
+    "alpha": 1.77e-7,
+    "percent": 1.8962931256173703e-7
+   }
+  },
+  {
+   "netuid": 59,
+   "call": 9476692,
+   "oldPotsAt": 9476551,
+   "newPotsAt": 9477271,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 31.96959,
+    "validator": 35.03039,
+    "miner": 33
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 31.98999,
+    "miner": 35.01
+   },
+   "miners": {
+    "ours": 125.685899612,
+    "mainnet": 125.685899641,
+    "alpha": -2.9e-8,
+    "percent": 2.3073391751050416e-8
+   },
+   "owner": {
+    "ours": 118.469999635,
+    "mainnet": 118.469999641,
+    "alpha": -6e-9,
+    "percent": 5.064573325045849e-9
+   },
+   "validatorsWithRoot": {
+    "ours": 114.844099617,
+    "mainnet": 114.844099539,
+    "alpha": 7.8e-8,
+    "percent": 6.791816058476366e-8
+   },
+   "validatorsAlone": {
+    "ours": 0.008031473,
+    "mainnet": 0.085956234
+   },
+   "worst": {
+    "alpha": 7.8e-8,
+    "percent": 6.791816058476366e-8
+   }
+  },
+  {
+   "netuid": 124,
+   "call": 9476454,
+   "oldPotsAt": 9476262,
+   "newPotsAt": 9476982,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 48.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 175.909999504,
+    "mainnet": 175.909999636,
+    "alpha": -1.32e-7,
+    "percent": 7.503837204999128e-8
+   },
+   "validatorsAlone": {
+    "ours": 152.41604266,
+    "mainnet": 152.41081677
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 106,
+   "call": 9419475,
+   "oldPotsAt": 9419400,
+   "newPotsAt": 9420120,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 29.99999,
+    "miner": 37
+   },
+   "miners": {
+    "ours": 132.829999741,
+    "mainnet": 132.829999641,
+    "alpha": 1e-7,
+    "percent": 7.528419799366564e-8
+   },
+   "owner": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 107.699999639,
+    "mainnet": 107.699999578,
+    "alpha": 6.1e-8,
+    "percent": 5.6638811703311154e-8
+   },
+   "validatorsAlone": {
+    "ours": 84.220637248,
+    "mainnet": 84.22517286
+   },
+   "worst": {
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   }
+  },
+  {
+   "netuid": 118,
+   "call": 9412610,
+   "oldPotsAt": 9412548,
+   "newPotsAt": 9413268,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 48.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 175.909999506,
+    "mainnet": 175.909999639,
+    "alpha": -1.33e-7,
+    "percent": 7.560684456423211e-8
+   },
+   "validatorsAlone": {
+    "ours": 142.753279638,
+    "mainnet": 142.756421954
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 92,
+   "call": 9399960,
+   "oldPotsAt": 9399647,
+   "newPotsAt": 9400367,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 25.99977,
+    "validator": 41.00022,
+    "miner": 32.99999
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 93.33917812,
+    "mainnet": 93.339178249,
+    "alpha": -1.29e-7,
+    "percent": 1.3820563071154108e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 147.190821264,
+    "mainnet": 147.190821265,
+    "alpha": -1e-9,
+    "percent": 6.793901898268616e-10
+   },
+   "validatorsAlone": {
+    "ours": 39.127684585,
+    "mainnet": 39.201583809
+   },
+   "worst": {
+    "alpha": 1.29e-7,
+    "percent": 1.3820563071154108e-7
+   }
+  },
+  {
+   "netuid": 20,
+   "call": 9378110,
+   "oldPotsAt": 9378086,
+   "newPotsAt": 9378806,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 6.99999,
+    "miner": 60
+   },
+   "miners": {
+    "ours": 215.399999581,
+    "mainnet": 215.399999641,
+    "alpha": -6e-8,
+    "percent": 2.785515324976787e-8
+   },
+   "owner": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 25.12999979,
+    "mainnet": 25.129999578,
+    "alpha": 2.12e-7,
+    "percent": 8.436132183509262e-7
+   },
+   "validatorsAlone": {
+    "ours": 5.007712766,
+    "mainnet": 5.006340392
+   },
+   "worst": {
+    "alpha": 2.12e-7,
+    "percent": 8.436132183509262e-7
+   }
+  },
+  {
+   "netuid": 54,
+   "call": 9376080,
+   "oldPotsAt": 9375892,
+   "newPotsAt": 9376612,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99999,
+    "validator": 48.99999,
+    "miner": 33
+   },
+   "miners": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 175.909999498,
+    "mainnet": 175.909999636,
+    "alpha": -1.38e-7,
+    "percent": 7.844920714317271e-8
+   },
+   "validatorsAlone": {
+    "ours": 155.724881567,
+    "mainnet": 155.726410694
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  },
+  {
+   "netuid": 73,
+   "call": 9372736,
+   "oldPotsAt": 9372633,
+   "newPotsAt": 9373353,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 5.99999,
+    "miner": 61
+   },
+   "miners": {
+    "ours": 218.989999574,
+    "mainnet": 218.989999641,
+    "alpha": -6.7e-8,
+    "percent": 3.059500438825338e-8
+   },
+   "owner": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 21.539999812,
+    "mainnet": 21.539999565,
+    "alpha": 2.47e-7,
+    "percent": 0.000001146703816879309
+   },
+   "validatorsAlone": {
+    "ours": 0.7268573,
+    "mainnet": 0.727630645
+   },
+   "worst": {
+    "alpha": 2.47e-7,
+    "percent": 0.000001146703816879309
+   }
+  },
+  {
+   "netuid": 98,
+   "call": 9371009,
+   "oldPotsAt": 9370808,
+   "newPotsAt": 9371528,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 32.99999,
+    "validator": 6.99999,
+    "miner": 60
+   },
+   "miners": {
+    "ours": 215.399999581,
+    "mainnet": 215.399999641,
+    "alpha": -6e-8,
+    "percent": 2.785515324976787e-8
+   },
+   "owner": {
+    "ours": 118.469999769,
+    "mainnet": 118.469999641,
+    "alpha": 1.28e-7,
+    "percent": 1.0804423081757592e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 25.129999809,
+    "mainnet": 25.129999581,
+    "alpha": 2.28e-7,
+    "percent": 9.072821398046514e-7
+   },
+   "validatorsAlone": {
+    "ours": 1.451242212,
+    "mainnet": 1.454087089
+   },
+   "worst": {
+    "alpha": 2.28e-7,
+    "percent": 9.072821398046514e-7
+   }
+  },
+  {
+   "netuid": 8,
+   "call": 9321052,
+   "oldPotsAt": 9320858,
+   "newPotsAt": 9321578,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 0,
+    "validator": 49.99999,
+    "miner": 50
+   },
+   "miners": {
+    "ours": 179.499999651,
+    "mainnet": 179.5,
+    "alpha": -3.49e-7,
+    "percent": 1.944289693593315e-7
+   },
+   "owner": {
+    "ours": 0,
+    "mainnet": 0,
+    "alpha": 0,
+    "percent": 0
+   },
+   "validatorsWithRoot": {
+    "ours": 179.499999498,
+    "mainnet": 179.499999557,
+    "alpha": -5.9e-8,
+    "percent": 3.286908086106409e-8
+   },
+   "validatorsAlone": {
+    "ours": 159.751876129,
+    "mainnet": 159.752654099
+   },
+   "worst": {
+    "alpha": 3.49e-7,
+    "percent": 1.944289693593315e-7
+   }
+  },
+  {
+   "netuid": 122,
+   "call": 9319434,
+   "oldPotsAt": 9319304,
+   "newPotsAt": 9320024,
+   "old": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 17.99954,
+    "validator": 41.00022,
+    "miner": 41.00022
+   },
+   "new": {
+    "burn": 0,
+    "recycle": 0,
+    "owner": 18,
+    "validator": 18,
+    "miner": 63.99999
+   },
+   "miners": {
+    "ours": 229.759999553,
+    "mainnet": 229.759999641,
+    "alpha": -8.8e-8,
+    "percent": 3.8300835714441146e-8
+   },
+   "owner": {
+    "ours": 64.619999874,
+    "mainnet": 64.619999641,
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   },
+   "validatorsWithRoot": {
+    "ours": 64.619999744,
+    "mainnet": 64.619999621,
+    "alpha": 1.23e-7,
+    "percent": 1.9034354764357706e-7
+   },
+   "validatorsAlone": {
+    "ours": 1.398952346,
+    "mainnet": 1.417922384
+   },
+   "worst": {
+    "alpha": 2.33e-7,
+    "percent": 3.605694838352175e-7
+   }
+  }
+ ]
+}

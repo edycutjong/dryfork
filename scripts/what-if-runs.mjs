@@ -40,6 +40,6 @@ for (const text of await offeredChanges(e)) {
 const lead = runs.find((r) => !r.text.startsWith('--split') && r.movedSlots >= 3)
 const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
 const out = { netuid, block, runtime: e.f.spec, dryfork: commit, lead: lead?.text ?? null, runs }
-writeFileSync(`evidence/what-if-${netuid}.json`, `${JSON.stringify(out)}\n`)
+writeFileSync(`evidence/what-if-${netuid}.json`, `${JSON.stringify(out, null, 1)}\n`)
 console.log(`\nlead: ${out.lead}`)
 process.exit(0)
