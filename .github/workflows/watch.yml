@@ -1,0 +1,40 @@
+# Is there a new runtime release? Compare it with the one before and publish what it changes, with the delay.
+name: watch
+on:
+  schedule:
+    # every three hours while the repository is private, every hour once it is public. GitHub often starts
+    # scheduled runs late; the report states the delay that really was
+    - cron: "41 */3 * * *"
+    - cron: "11 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: github.event.repository.private == false || github.event.schedule != '11 * * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: scripts/publish-data.sh fetch "$RUNNER_TEMP/data"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/watch.ts --out "$RUNNER_TEMP/data" | tee "$RUNNER_TEMP/watch.log"
+          tail -1 "$RUNNER_TEMP/watch.log" >> "$GITHUB_STEP_SUMMARY"
+          grep -q ': recorded' "$RUNNER_TEMP/watch.log" && echo 'new=true' >> "$GITHUB_OUTPUT" || true
+      - if: steps.watch.outputs.new == 'true'
+        run: scripts/publish-data.sh push "$RUNNER_TEMP/data"
+        env:
+          GH_TOKEN: ${{ github.token }}

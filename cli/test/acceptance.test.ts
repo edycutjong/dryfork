@@ -34,6 +34,7 @@ import {
 import { hexToU8a, u8aToHex } from '@polkadot/util'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
+import { reportDocument } from '../../core/src/view/index.ts'
 import { payOff } from '../../scripts/pay-off.ts'
 import { exitCode, reportCode } from '../src/main.ts'
 import { readSnapshot } from '../src/snapshots.ts'
@@ -474,6 +475,13 @@ describe('answers that must be refused', () => {
 
 describe('what a report says', () => {
   const [first] = json('evidence/upgrade-pairs.json') as Report[]
+
+  it('shows markup in text from the chain as text, not as markup', () => {
+    const hostile = '<img src=x onerror=alert(1)>"\'&'
+    const html = reportDocument({ ...first!, subnetName: hostile })
+    expect(html).toContain('&#60;img src=x onerror=alert(1)&#62;')
+    expect(html).not.toContain('<img')
+  })
   const real: Report[] = readdirSync(at('evidence'))
     .filter((f) => f.startsWith('what-if-'))
     .flatMap((f) => json(`evidence/${f}`).runs.flatMap((x: any) => (x.report ? [x.report as Report] : [])))

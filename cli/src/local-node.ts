@@ -55,6 +55,23 @@ export interface AsResult {
   error: string | null
 }
 
+/** where the subnet stands before a jump, and what was done to bring its epoch nearer */
+export interface JumpStart {
+  netuid: number
+  head: number
+  tempo: number
+  /** the subnet hides weights until they are revealed, so the chain will not run its epoch early */
+  hidden: boolean
+  /** `trigger`: the owner asked for an epoch; `wait`: blocks are built until the subnet's own next one */
+  route: 'trigger' | 'wait'
+  /** why the chain refused the owner's `trigger_epoch`, when it did */
+  refused: string | null
+  /** blocks still to build, by the chain's own rule for when an epoch is due */
+  blocksLeft: number
+  /** block of the newest epoch already run; a jump is over when this changes */
+  lastEpoch: number
+}
+
 export interface LocalNode {
   url: string
   port: number
@@ -171,6 +188,25 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
     }
   }
 
+  /** the chain's rule for when a subnet's epoch is due, read from its own state */
+  const standing = async () => {
+    const sub = u16le(netuid)
+    const read = async (name: string) => toNumber(await effective(f, now, name, sub))
+    const [tempo, last, asked, since, hides, ran] = await Promise.all(
+      [
+        'Tempo',
+        'LastEpochBlock',
+        'PendingEpochAt',
+        'BlocksSinceLastStep',
+        'CommitRevealWeightsEnabled',
+        'LastMechansimStepBlock',
+      ].map(read),
+    )
+    const head = chain.head.number
+    const due = Math.min(last! + tempo!, asked! > 0 ? asked! : Infinity, head + tempo! + 1 - since!)
+    return { head, tempo: tempo!, hidden: hides !== 0, blocksLeft: Math.max(1, due - head), lastEpoch: ran! }
+  }
+
   const control: Record<string, (p: any) => Promise<unknown>> = {
     dryfork_info: async () => ({ netuid, forkedAt: block, head: chain.head.number, genesis, edits }),
     /** one call as any key: no private key exists, only this fork's engine takes the placeholder signature */
@@ -207,6 +243,34 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
         call,
         at < 0 ? (dropped.get(tx) ?? 'the block did not take the transaction') : refusalIn(f, events, at),
       )
+    },
+    /**
+     * Bring the next epoch nearer by the chain's own means only: where weights are not hidden, the owner's
+     * `trigger_epoch`, which fires after the chain's freeze window. Never a write to the schedule.
+     */
+    dryfork_jump: async (): Promise<JumpStart> => {
+      await ready
+      const before = await standing()
+      const freeze = toNumber(await effective(f, now, 'AdminFreezeWindow'))
+      let refused: string | null = null
+      let route: JumpStart['route'] = 'wait'
+      // with a few blocks left anyway, asking would only be refused
+      if (!before.hidden && before.blocksLeft > freeze + 1) {
+        const asked = (await control.dryfork_as!({
+          from: 'owner',
+          call: 'subtensorModule.triggerEpoch',
+          args: [netuid],
+        })) as AsResult
+        refused = asked.error
+        if (!refused) route = 'trigger'
+      }
+      // the newest epoch is the one from before: the call's own block may not have run one
+      return { netuid, ...(await standing()), route, refused }
+    },
+    /** one more block, with nobody's transaction but those already waiting */
+    dryfork_block: async () => {
+      await inTurn(newBlock)
+      return standing()
     },
     /** let the published test key //Alice act for the owner, or set a validator's weights, by the chain's own means */
     dryfork_delegate: async ({ role }: { role: string }) => {

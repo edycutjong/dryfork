@@ -1,0 +1,32 @@
+name: nightly
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  nightly:
+    runs-on: ubuntu-24.04
+    # a private repository has few minutes a month; a public one has no such limit
+    timeout-minutes: ${{ github.event.repository.private && 10 || 45 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: scripts/publish-data.sh fetch "$RUNNER_TEMP/data"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node scripts/nightly.ts --out "$RUNNER_TEMP/data" --minutes "$MINUTES"
+        env:
+          MINUTES: ${{ github.event.repository.private && 7 || 40 }}
+      - if: always()
+        run: scripts/publish-data.sh push "$RUNNER_TEMP/data"
+        env:
+          GH_TOKEN: ${{ github.token }}

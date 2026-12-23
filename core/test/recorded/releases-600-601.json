@@ -1,0 +1,16 @@
+{
+  "600": {
+    "spec_version": 600,
+    "wasm_sha256": "0x628afc39f74e0974718b16c4c6b21cca50e5d9f7b80ba6fa786f74bbb55ed6a0",
+    "proposal": {
+      "blockHeight": 9751532
+    }
+  },
+  "601": {
+    "spec_version": 601,
+    "wasm_sha256": "0x8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
+    "proposal": {
+      "blockHeight": 9773817
+    }
+  }
+}

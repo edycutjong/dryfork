@@ -44,8 +44,8 @@ const hex = (bytes: Uint8Array) => {
   for (const b of bytes) out += b.toString(16).padStart(2, '0')
   return out as `0x${string}`
 }
-const get = async (path: string): Promise<Response> => {
-  const r = await fetch(new URL(path, base))
+const get = async (path: string, from: URL | string = base): Promise<Response> => {
+  const r = await fetch(new URL(path, from))
   if (!r.ok) throw new Error(`${path} answered ${r.status}`)
   return r
 }
@@ -53,22 +53,23 @@ const unzip = async (r: Response) =>
   new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
 
 const runtimes = new Map<number, Promise<`0x${string}`>>()
-const snapshots = new Map<number, Promise<{ manifest: SnapshotManifest; snapshot: Snapshot } | null>>()
+const snapshots = new Map<string, Promise<{ manifest: SnapshotManifest; snapshot: Snapshot } | null>>()
 
-function bundled(netuid: number, id: number) {
-  let s = snapshots.get(netuid)
+function bundled(netuid: number, id: number, from: string = base.href) {
+  const at = `${from}${netuid}`
+  let s = snapshots.get(at)
   if (!s) {
     s = (async () => {
-      const r = await fetch(new URL(`${netuid}/manifest.json`, base))
+      const r = await fetch(new URL(`${netuid}/manifest.json`, from))
       if (!r.ok) return null
       const manifest: SnapshotManifest = await r.json()
       post({ type: 'step', id, text: `loading the state of block ${manifest.block - 1}` })
       let code = runtimes.get(manifest.spec)
       if (!code) {
-        code = get(`runtime-${manifest.spec}.wasm.gz`).then(unzip).then(hex)
+        code = get(`runtime-${manifest.spec}.wasm.gz`, from).then(unzip).then(hex)
         runtimes.set(manifest.spec, code)
       }
-      const file = new Uint8Array(await (await get(`${netuid}/state.bin.gz`)).arrayBuffer())
+      const file = new Uint8Array(await (await get(`${netuid}/state.bin.gz`, from)).arrayBuffer())
       const snapshot = await openSnapshot(manifest, file)
       // the runtime is one file for every subnet; here it goes back where the chain keeps it
       const wasm = await code
@@ -81,8 +82,8 @@ function bundled(netuid: number, id: number) {
       })
       return { manifest, snapshot }
     })()
-    s.catch(() => snapshots.delete(netuid))
-    snapshots.set(netuid, s)
+    s.catch(() => snapshots.delete(at))
+    snapshots.set(at, s)
   }
   return s
 }
@@ -102,7 +103,7 @@ async function run(a: Extract<Ask, { type: 'run' }>) {
   const done = (report: Awaited<ReturnType<typeof whatIf>>, from: 'snapshot' | 'node' | 'both') =>
     post({ type: 'done', id: a.id, report, seconds: (performance.now() - started) / 1000, from })
 
-  const file = a.live ? null : await bundled(a.netuid, a.id)
+  const file = a.live ? null : await bundled(a.netuid, a.id, a.data)
   if (file) {
     const { manifest, snapshot } = file
     snapshot.partial = true

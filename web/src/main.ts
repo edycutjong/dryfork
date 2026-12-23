@@ -19,6 +19,11 @@ import type { Answer, Ask } from './protocol.ts'
 
 const BUNDLED = [114, 44, 80, 13]
 const DATA = new URL('/data/', location.href)
+/**
+ * The same folders, read again every night by the repository's own workflow (.github/workflows/nightly.yml). Until the
+ * repository is public this answers 404, and the page keeps the files it was built with.
+ */
+const FRESH = new URL('https://raw.githubusercontent.com/edycutjong/dryfork/data/data/')
 
 interface Run {
   text: string
@@ -36,6 +41,8 @@ interface Subnet {
   offered: string[]
   /** null for a subnet the page has no file for */
   built: { reports: Reports; block: number; builtAt: string } | null
+  /** where the files came from, when not the page's own */
+  data?: string
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -58,8 +65,8 @@ const ago = (iso: string) => {
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-const json = async <T>(path: string): Promise<T> => {
-  const r = await fetch(new URL(path, DATA))
+const json = async <T>(path: string, from: URL = DATA): Promise<T> => {
+  const r = await fetch(new URL(path, from))
   if (!r.ok) throw new Error(`${path}: ${r.status}`)
   return r.json()
 }
@@ -81,13 +88,14 @@ const send = (a: Ask) => {
 
 // ---- reading a subnet
 
-async function bundledSubnet(netuid: number): Promise<Subnet> {
+async function bundledSubnet(netuid: number, from: URL = DATA): Promise<Subnet> {
   const [facts, reports, manifest] = await Promise.all([
-    json<SubnetFacts>(`${netuid}/facts.json`),
-    json<Reports>(`${netuid}/reports.json`),
-    json<{ block: number; builtAt: string }>(`${netuid}/manifest.json`),
+    json<SubnetFacts>(`${netuid}/facts.json`, from),
+    json<Reports>(`${netuid}/reports.json`, from),
+    json<{ block: number; builtAt: string }>(`${netuid}/manifest.json`, from),
   ])
   return {
+    ...(from !== DATA && { data: from.href }),
     netuid,
     facts,
     offered: reports.runs.map((r) => r.text),
@@ -299,7 +307,14 @@ function run(push = true) {
   busy(true)
   step(live ? 'reading from the public node' : 'starting the engine in your browser')
   for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.add('stale')
-  send({ type: 'run', id: pending.id, netuid: subnet.netuid, change, live })
+  send({
+    type: 'run',
+    id: pending.id,
+    netuid: subnet.netuid,
+    change,
+    live,
+    ...(subnet.data && { data: subnet.data }),
+  })
   if (push) remember(change, live)
 }
 
@@ -401,9 +416,40 @@ function load(netuid: number) {
   send({ type: 'load', id: loading, netuid })
 }
 
+/** what the nightly job read, per subnet; empty when there is none, or it does not answer soon */
+const nightly: Promise<Record<string, { builtAt: string }>> = fetch(new URL('index.json', FRESH), {
+  signal: AbortSignal.timeout(2500),
+})
+  .then((r) => (r.ok ? r.json() : {}))
+  .catch(() => ({}))
+/** set once the visitor has chosen or asked something: the page no longer changes under them */
+let touched = false
+for (const kind of ['pointerdown', 'keydown'])
+  addEventListener(kind, () => (touched = true), { capture: true, once: true })
+
+/** show the nightly file in place of the page's own when it is newer and the visitor has not started */
+async function freshen(netuid: number, change: string) {
+  const there = (await nightly)[netuid]
+  if (!there || !subnet.built || subnet.netuid !== netuid || there.builtAt <= subnet.built.builtAt) return
+  if (touched || pending || loading) return
+  const read = await bundledSubnet(netuid, FRESH).catch(() => null)
+  if (!read || touched || subnet.netuid !== netuid) return
+  subnet = read
+  fillControls()
+  showAge()
+  if (read.offered.includes(change)) {
+    $<HTMLSelectElement>('change').value = change
+    showKind()
+    showBuilt(change)
+  }
+}
+
 async function choose(netuid: number, change?: string) {
   try {
+    const there = (await Promise.race([nightly, new Promise<undefined>((r) => setTimeout(r, 300))]))?.[netuid]
     subnet = await bundledSubnet(netuid)
+    if (there && there.builtAt > subnet.built!.builtAt)
+      subnet = await bundledSubnet(netuid, FRESH).catch(() => subnet)
   } catch (e) {
     return notice(
       `Could not load subnet ${netuid}: ${escapeText((e as Error).message)}. Reload the page.`,
@@ -423,6 +469,7 @@ async function choose(netuid: number, change?: string) {
     run(false)
   }
   remember(wanted, false)
+  void freshen(netuid, wanted)
 }
 
 /** the form, filled from a change somebody shared in the address */

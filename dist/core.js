@@ -3683,7 +3683,7 @@ async function whatIfTempo(o) {
 }
 
 // core/src/upgrade.ts
-import { hexToU8a as hexToU8a10 } from "@polkadot/util";
+import { hexToU8a as hexToU8a10, u8aToHex as u8aToHex9 } from "@polkadot/util";
 var isPassedOver = (r) => "skipped" in r;
 async function recordedVersion(f, layer) {
   const raw = await stored2(layer, f.entry("System.LastRuntimeUpgrade").key());
@@ -3697,60 +3697,77 @@ async function migrationsRunning(f, layer) {
 async function comparePair(o, from, to, head) {
   const started = Date.now();
   const { netuid, guard, cache, onStep } = o;
-  const live = await liveSince(guard, to, head);
+  const release = "spec" in to ? to : null;
+  const live = release ? await liveSince(guard, release, head) : null;
   const last = await lastEpoch(guard, netuid, live ?? head);
-  if (await versionAt(guard, last.block - 1) !== from.spec)
+  if (from && release && await versionAt(guard, last.block - 1) !== from.spec)
     return {
       from: from.spec,
-      to: to.spec,
+      to: release.spec,
       skipped: `subnet ${netuid} had no epoch while v${from.spec} was live`
     };
-  onStep?.(`v${to.spec} ${live ? `went live after block ${live}` : "is not live yet"}`);
+  if (release) onStep?.(`v${release.spec} ${live ? `went live after block ${live}` : "is not live yet"}`);
   const e = await openEpoch({ netuid, block: last.block, guard, cache }, onStep);
   const { f } = e;
   try {
     const chain = await codeHash(f);
-    if (chain !== from.sha256)
+    if (from && chain !== from.sha256)
       throw new Integrity(`mainnet ran ${chain} as v${from.spec}, not the released ${from.sha256}`);
-    const next = await withRuntime(f, to.code);
-    if (next.spec !== to.spec) throw new Integrity(`release v${to.spec} calls itself ${next.spec}`);
+    const before = from?.spec ?? f.spec;
+    const next = await withRuntime(f, release ? release.code : u8aToHex9(to.code));
+    if (release && next.spec !== release.spec)
+      throw new Integrity(`release v${release.spec} calls itself ${next.spec}`);
+    const higher = next.spec > before;
+    const given = release ? release.sha256 : await sha256(to.code);
+    const runs = await codeHash(next);
+    if (runs !== given) throw new Integrity(`the changed side holds runtime ${runs}, not ${given}`);
+    if (!release) {
+      if (!higher && !o.noMigrations)
+        throw new Usage(
+          `${to.name} calls itself version ${next.spec}, not higher than the chain's ${before}: the chain would skip its migrations. Raise spec_version, or pass --no-migrations to run it as it is`
+        );
+      if (higher && o.noMigrations)
+        throw new Usage(
+          `${to.name} has a higher version, ${next.spec}: the chain runs its migrations whatever we say, so leave out --no-migrations`
+        );
+    }
     checkNames(next, READ_NAMES);
     await loadNextBlock(next);
     const branches = new Branches(f);
     const a = await runEpoch(e, f, branches.control);
     const b = await runEpoch(e, next, next.layer);
-    onStep?.(`ran the epoch of block ${last.block} under v${from.spec} and v${to.spec}`);
+    const theirs = release ? `v${next.spec}` : `your build (v${next.spec})`;
+    onStep?.(`ran the epoch of block ${last.block} under v${before} and ${theirs}`);
     const recorded = await recordedVersion(next, b.built.layer);
-    if (recorded !== to.spec)
-      throw new Error(`the changed side recorded version ${recorded} after the block, not ${to.spec}`);
+    if (higher && recorded !== next.spec)
+      throw new Error(`the changed side recorded version ${recorded} after the block, not ${next.spec}`);
     const control = await checkControl(e, branches.control, a.built, onStep);
-    onStep?.(`v${from.spec} side: ${control.equal} of ${control.entries} values equal mainnet's`);
+    onStep?.(`v${before} side: ${control.equal} of ${control.entries} values equal mainnet's`);
     await loadNextBlock(f, { layer: a.built.layer, block: last.block });
     const fill = {
       control: await fillOfNextBlock(f, a.built, netuid),
       changed: await fillOfNextBlock(next, b.built, netuid)
     };
     const running = await migrationsRunning(next, b.built.layer);
-    const side = (r, migrations) => ({
-      spec: r.spec,
-      sha256: r.sha256,
-      source: "release",
-      migrations
-    });
     const report = {
       ...await baseReport({ e, a, b, branches, control, fill }),
       kind: "upgrade",
-      runtime: side(from, "none"),
-      upgradedTo: side(to, running.length ? "still running" : "run"),
+      runtime: { spec: before, sha256: chain, source: from ? "release" : "chain", migrations: "none" },
+      upgradedTo: {
+        spec: next.spec,
+        sha256: runs,
+        source: release ? "release" : "file",
+        migrations: !higher ? "skipped" : running.length ? "still running" : "run"
+      },
       change: {
         kind: "runtime",
-        text: `runtime v${from.spec} -> v${to.spec}`,
+        text: release ? `runtime v${before} -> v${next.spec}` : `runtime v${before} -> your build, not a release (v${next.spec})`,
         moves: "miners and validators",
         sender: null,
         wrote: [],
         realCase: {
           source: "none",
-          text: `Mainnet never ran this epoch under v${to.spec}, so only the v${from.spec} side is checked.`,
+          text: release ? `Mainnet never ran this epoch under v${next.spec}, so only the v${before} side is checked.` : `Your build, not a release: there is no manifest to check it against, and only the v${before} side is checked.`,
           cases: 0,
           equal: 0
         }
@@ -3770,6 +3787,13 @@ async function comparePair(o, from, to, head) {
 }
 async function upgrade(o) {
   const guard = o.guard ?? new Guard();
+  if (o.wasm) {
+    if (o.from !== void 0 || o.to !== void 0)
+      throw new Usage("--wasm takes the place of --from and --to: the control runs the block's own runtime");
+    const head2 = o.block ?? (await finalizedHead(guard)).number;
+    return [await comparePair({ ...o, guard }, null, o.wasm, head2)];
+  }
+  if (o.from === void 0 || o.to === void 0) throw new Usage("upgrade needs --from and --to, or --wasm");
   const options = { ...o.codes && { cache: o.codes }, ...o.fetcher && { fetcher: o.fetcher } };
   const versions = await releasesBetween(o.from, o.to, o.fetcher);
   const head = (await finalizedHead(guard)).number;
@@ -3829,7 +3853,12 @@ var plural2 = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
 var pct = (s) => percentText(s).replace("-", "\u2212").replace(/^x/, "\xD7");
 var paid = (x) => x === 0 ? "0" : amount(x);
 var signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
-var command = (r) => `npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+var command = (r) => {
+  const run = "npx github:edycutjong/dryfork";
+  if (r.kind !== "upgrade")
+    return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+  return r.upgradedTo?.source === "file" ? `${run} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === "skipped" ? " --no-migrations" : ""}` : `${run} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`;
+};
 var STORED = {
   incentive: "incentive",
   consensus: "consensus",
@@ -3914,7 +3943,7 @@ function plainChange(r) {
   const c = r.change;
   const value2 = c.text.replace(/^--\S+\s+/, "");
   if (c.kind === "runtime")
-    return `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`;
+    return r.upgradedTo?.source === "file" ? `A runtime build of your own (version ${r.upgradedTo.spec}), not a release, replaces v${r.runtime.spec}.` : `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`;
   if (c.kind === "split" && r.pot.split) {
     const names = {
       miner: "miners",

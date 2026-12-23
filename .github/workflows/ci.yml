@@ -41,6 +41,19 @@ jobs:
       - run: ruff check python && ruff format --check python
       # the fixture's own tests run in the clients job, which has the time for them
       - run: python -m pytest python/tests/test_guard.py -q
+  page-data:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: every change the page offers, from the page's own files, network off
+        run: node scripts/verify-offline.mjs
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

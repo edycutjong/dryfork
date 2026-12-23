@@ -12,8 +12,14 @@ const pct = (s: SlotReport) => percentText(s).replace('-', '−').replace(/^x/, 
 const paid = (x: number) => (x === 0 ? '0' : amount(x))
 const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${amount(Math.abs(x))}`
 
-export const command = (r: Report) =>
-  `npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`
+export const command = (r: Report) => {
+  const run = 'npx github:edycutjong/dryfork'
+  if (r.kind !== 'upgrade')
+    return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`
+  return r.upgradedTo?.source === 'file'
+    ? `${run} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === 'skipped' ? ' --no-migrations' : ''}`
+    : `${run} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`
+}
 
 const STORED: Record<string, string> = {
   incentive: 'incentive',
@@ -147,7 +153,9 @@ export function plainChange(r: Report): string {
   const c = r.change
   const value = c.text.replace(/^--\S+\s+/, '')
   if (c.kind === 'runtime')
-    return `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`
+    return r.upgradedTo?.source === 'file'
+      ? `A runtime build of your own (version ${r.upgradedTo.spec}), not a release, replaces v${r.runtime.spec}.`
+      : `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`
   if (c.kind === 'split' && r.pot.split) {
     const names: Record<string, string> = {
       miner: 'miners',

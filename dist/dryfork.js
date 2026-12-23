@@ -3906,7 +3906,7 @@ var init_tempo = __esm({
 });
 
 // core/src/upgrade.ts
-import { hexToU8a as hexToU8a10 } from "@polkadot/util";
+import { hexToU8a as hexToU8a10, u8aToHex as u8aToHex9 } from "@polkadot/util";
 async function recordedVersion(f, layer) {
   const raw = await stored2(layer, f.entry("System.LastRuntimeUpgrade").key());
   return raw ? compactAt(hexToU8a10(raw), 0)[1] : 0;
@@ -3919,60 +3919,77 @@ async function migrationsRunning(f, layer) {
 async function comparePair(o, from, to, head) {
   const started = Date.now();
   const { netuid, guard, cache, onStep } = o;
-  const live = await liveSince(guard, to, head);
+  const release2 = "spec" in to ? to : null;
+  const live = release2 ? await liveSince(guard, release2, head) : null;
   const last = await lastEpoch(guard, netuid, live ?? head);
-  if (await versionAt(guard, last.block - 1) !== from.spec)
+  if (from && release2 && await versionAt(guard, last.block - 1) !== from.spec)
     return {
       from: from.spec,
-      to: to.spec,
+      to: release2.spec,
       skipped: `subnet ${netuid} had no epoch while v${from.spec} was live`
     };
-  onStep?.(`v${to.spec} ${live ? `went live after block ${live}` : "is not live yet"}`);
+  if (release2) onStep?.(`v${release2.spec} ${live ? `went live after block ${live}` : "is not live yet"}`);
   const e = await openEpoch({ netuid, block: last.block, guard, cache }, onStep);
   const { f } = e;
   try {
     const chain = await codeHash(f);
-    if (chain !== from.sha256)
+    if (from && chain !== from.sha256)
       throw new Integrity(`mainnet ran ${chain} as v${from.spec}, not the released ${from.sha256}`);
-    const next = await withRuntime(f, to.code);
-    if (next.spec !== to.spec) throw new Integrity(`release v${to.spec} calls itself ${next.spec}`);
+    const before = from?.spec ?? f.spec;
+    const next = await withRuntime(f, release2 ? release2.code : u8aToHex9(to.code));
+    if (release2 && next.spec !== release2.spec)
+      throw new Integrity(`release v${release2.spec} calls itself ${next.spec}`);
+    const higher = next.spec > before;
+    const given = release2 ? release2.sha256 : await sha256(to.code);
+    const runs = await codeHash(next);
+    if (runs !== given) throw new Integrity(`the changed side holds runtime ${runs}, not ${given}`);
+    if (!release2) {
+      if (!higher && !o.noMigrations)
+        throw new Usage(
+          `${to.name} calls itself version ${next.spec}, not higher than the chain's ${before}: the chain would skip its migrations. Raise spec_version, or pass --no-migrations to run it as it is`
+        );
+      if (higher && o.noMigrations)
+        throw new Usage(
+          `${to.name} has a higher version, ${next.spec}: the chain runs its migrations whatever we say, so leave out --no-migrations`
+        );
+    }
     checkNames(next, READ_NAMES);
     await loadNextBlock(next);
     const branches = new Branches(f);
     const a = await runEpoch(e, f, branches.control);
     const b = await runEpoch(e, next, next.layer);
-    onStep?.(`ran the epoch of block ${last.block} under v${from.spec} and v${to.spec}`);
+    const theirs = release2 ? `v${next.spec}` : `your build (v${next.spec})`;
+    onStep?.(`ran the epoch of block ${last.block} under v${before} and ${theirs}`);
     const recorded = await recordedVersion(next, b.built.layer);
-    if (recorded !== to.spec)
-      throw new Error(`the changed side recorded version ${recorded} after the block, not ${to.spec}`);
+    if (higher && recorded !== next.spec)
+      throw new Error(`the changed side recorded version ${recorded} after the block, not ${next.spec}`);
     const control2 = await checkControl(e, branches.control, a.built, onStep);
-    onStep?.(`v${from.spec} side: ${control2.equal} of ${control2.entries} values equal mainnet's`);
+    onStep?.(`v${before} side: ${control2.equal} of ${control2.entries} values equal mainnet's`);
     await loadNextBlock(f, { layer: a.built.layer, block: last.block });
     const fill = {
       control: await fillOfNextBlock(f, a.built, netuid),
       changed: await fillOfNextBlock(next, b.built, netuid)
     };
     const running = await migrationsRunning(next, b.built.layer);
-    const side = (r, migrations) => ({
-      spec: r.spec,
-      sha256: r.sha256,
-      source: "release",
-      migrations
-    });
     const report = {
       ...await baseReport({ e, a, b, branches, control: control2, fill }),
       kind: "upgrade",
-      runtime: side(from, "none"),
-      upgradedTo: side(to, running.length ? "still running" : "run"),
+      runtime: { spec: before, sha256: chain, source: from ? "release" : "chain", migrations: "none" },
+      upgradedTo: {
+        spec: next.spec,
+        sha256: runs,
+        source: release2 ? "release" : "file",
+        migrations: !higher ? "skipped" : running.length ? "still running" : "run"
+      },
       change: {
         kind: "runtime",
-        text: `runtime v${from.spec} -> v${to.spec}`,
+        text: release2 ? `runtime v${before} -> v${next.spec}` : `runtime v${before} -> your build, not a release (v${next.spec})`,
         moves: "miners and validators",
         sender: null,
         wrote: [],
         realCase: {
           source: "none",
-          text: `Mainnet never ran this epoch under v${to.spec}, so only the v${from.spec} side is checked.`,
+          text: release2 ? `Mainnet never ran this epoch under v${next.spec}, so only the v${before} side is checked.` : `Your build, not a release: there is no manifest to check it against, and only the v${before} side is checked.`,
           cases: 0,
           equal: 0
         }
@@ -3992,6 +4009,13 @@ async function comparePair(o, from, to, head) {
 }
 async function upgrade(o) {
   const guard = o.guard ?? new Guard();
+  if (o.wasm) {
+    if (o.from !== void 0 || o.to !== void 0)
+      throw new Usage("--wasm takes the place of --from and --to: the control runs the block's own runtime");
+    const head2 = o.block ?? (await finalizedHead(guard)).number;
+    return [await comparePair({ ...o, guard }, null, o.wasm, head2)];
+  }
+  if (o.from === void 0 || o.to === void 0) throw new Usage("upgrade needs --from and --to, or --wasm");
   const options = { ...o.codes && { cache: o.codes }, ...o.fetcher && { fetcher: o.fetcher } };
   const versions = await releasesBetween(o.from, o.to, o.fetcher);
   const head = (await finalizedHead(guard)).number;
@@ -4104,7 +4128,7 @@ function plainChange(r) {
   const c = r.change;
   const value2 = c.text.replace(/^--\S+\s+/, "");
   if (c.kind === "runtime")
-    return `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`;
+    return r.upgradedTo?.source === "file" ? `A runtime build of your own (version ${r.upgradedTo.spec}), not a release, replaces v${r.runtime.spec}.` : `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`;
   if (c.kind === "split" && r.pot.split) {
     const names = {
       miner: "miners",
@@ -4143,7 +4167,12 @@ var init_report2 = __esm({
     pct = (s) => percentText(s).replace("-", "\u2212").replace(/^x/, "\xD7");
     paid = (x) => x === 0 ? "0" : amount(x);
     signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
-    command = (r) => `npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+    command = (r) => {
+      const run = "npx github:edycutjong/dryfork";
+      if (r.kind !== "upgrade")
+        return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+      return r.upgradedTo?.source === "file" ? `${run} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === "skipped" ? " --no-migrations" : ""}` : `${run} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`;
+    };
     STORED = {
       incentive: "incentive",
       consensus: "consensus",
@@ -4605,7 +4634,7 @@ var init_cache = __esm({
 // cli/src/dev-wallet.ts
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join as join2 } from "node:path";
-import { hexToU8a as hexToU8a11, u8aToHex as u8aToHex9 } from "@polkadot/util";
+import { hexToU8a as hexToU8a11, u8aToHex as u8aToHex10 } from "@polkadot/util";
 import {
   cryptoWaitReady,
   encodeAddress,
@@ -4622,14 +4651,14 @@ async function devKey(name2) {
 async function writeDevWallet(home) {
   const { publicKey, secretKey } = await devKey("Alice");
   const open = {
-    accountId: u8aToHex9(publicKey),
-    publicKey: u8aToHex9(publicKey),
+    accountId: u8aToHex10(publicKey),
+    publicKey: u8aToHex10(publicKey),
     ss58Address: address(publicKey),
     cryptoType: 1,
     accountType: "standard",
     signingScheme: "sr25519"
   };
-  const secret = { ...open, privateKey: u8aToHex9(asBtcliKey(secretKey)) };
+  const secret = { ...open, privateKey: u8aToHex10(asBtcliKey(secretKey)) };
   const folder2 = join2(home, ".bittensor", "wallets", DEV_WALLET);
   mkdirSync(join2(folder2, "hotkeys"), { recursive: true, mode: 448 });
   const put = (name2, value2) => writeFileSync(join2(folder2, name2), JSON.stringify(value2), { mode: 384 });
@@ -4652,6 +4681,91 @@ var init_dev_wallet = __esm({
       const out = secret.slice();
       for (let i = 0; i < 32; i++, scalar >>= 8n) out[i] = Number(scalar & 255n);
       return out;
+    };
+  }
+});
+
+// cli/src/doctor.ts
+import { statfs } from "node:fs/promises";
+import { homedir as homedir2 } from "node:os";
+async function diagnose(o) {
+  const version = o.node ?? process.versions.node;
+  const checks = [
+    atLeast(version, NODE_NEEDED) ? { name: "Node", status: "ok", found: version } : {
+      name: "Node",
+      status: "fail",
+      found: `${version}, older than ${NODE_NEEDED}`,
+      next: `install Node ${NODE_NEEDED} or newer (for example: nvm install 22)`
+    }
+  ];
+  const disk = async () => {
+    const s = await statfs(homedir2());
+    return s.bavail * s.bsize;
+  };
+  const free = o.freeBytes ?? await disk();
+  checks.push(
+    free >= DISK_NEEDED ? { name: "free disk", status: "ok", found: gb(free) } : {
+      name: "free disk",
+      status: "warn",
+      found: `${gb(free)}, the cache of a few subnets needs about ${gb(DISK_NEEDED)}`,
+      next: "free some space, or run with --no-cache (every run then reads everything again)"
+    }
+  );
+  const started = Date.now();
+  let timer;
+  try {
+    const head = await Promise.race([
+      finalizedHead(o.guard),
+      new Promise((_, fail) => {
+        timer = setTimeout(() => fail(new Error("no answer in time")), o.within ?? 2e4);
+      })
+    ]);
+    const seconds = (Date.now() - started) / 1e3;
+    checks.push(
+      o.waits.length ? {
+        name: "public node",
+        status: "warn",
+        found: `throttling us: asked to wait ${o.waits.length} time${o.waits.length === 1 ? "" : "s"} (${o.waits.at(-1)})`,
+        next: "wait a few minutes, or use the bundled snapshot: dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline"
+      } : {
+        name: "public node",
+        status: "ok",
+        found: `${o.guard.endpoint} answered in ${seconds.toFixed(1)} s, finalized block ${head.number}`
+      }
+    );
+  } catch (e) {
+    checks.push({
+      name: "public node",
+      status: "fail",
+      found: `${o.guard.endpoint}: ${e.message}`,
+      next: "check the network, or use --endpoint <another archive node>, or --offline with the bundled snapshot"
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  return checks;
+}
+var NODE_NEEDED, DISK_NEEDED, atLeast, gb, describeChecks, doctorCode;
+var init_doctor = __esm({
+  "cli/src/doctor.ts"() {
+    "use strict";
+    init_src();
+    NODE_NEEDED = "22.18.0";
+    DISK_NEEDED = 2 * 1024 ** 3;
+    atLeast = (have, need) => {
+      const [a, b] = [have, need].map((v) => v.replace(/^v/, "").split(".").map(Number));
+      for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return (a[i] ?? 0) > (b[i] ?? 0);
+      return true;
+    };
+    gb = (bytes) => `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+    describeChecks = (checks) => checks.map(
+      (c) => `${c.status === "ok" ? "ok  " : c.status === "warn" ? "warn" : "FAIL"}  ${c.name}: ${c.found}${c.next ? `
+      -> ${c.next}` : ""}`
+    ).join("\n");
+    doctorCode = (checks) => {
+      const failed = checks.filter((c) => c.status === "fail");
+      if (!failed.length) return 0;
+      return failed.every((c) => c.name === "public node") ? 3 : 1;
     };
   }
 });
@@ -4690,7 +4804,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { APPLY_EXTRINSIC_ERROR, BuildBlockMode, inherentProviders } from "@acala-network/chopsticks-core";
 import substrate from "@acala-network/chopsticks-core/rpc/substrate/index";
-import { hexToU8a as hexToU8a12, stringCamelCase, stringToU8a as stringToU8a4, u8aConcat as u8aConcat5, u8aToHex as u8aToHex10 } from "@polkadot/util";
+import { hexToU8a as hexToU8a12, stringCamelCase, stringToU8a as stringToU8a4, u8aConcat as u8aConcat5, u8aToHex as u8aToHex11 } from "@polkadot/util";
 import { blake2AsU8a as blake2AsU8a2, decodeAddress } from "@polkadot/util-crypto";
 import { WebSocketServer } from "ws";
 async function startNode(o) {
@@ -4707,7 +4821,7 @@ async function startNode(o) {
   const { chain } = f;
   onStep?.(`forked mainnet after block ${block}, runtime ${f.spec}`);
   const token = randomBytes(24).toString("hex");
-  const genesis = u8aToHex10(blake2AsU8a2(u8aConcat5(stringToU8a4("dryfork"), hexToU8a12(f.hash)), 256));
+  const genesis = u8aToHex11(blake2AsU8a2(u8aConcat5(stringToU8a4("dryfork"), hexToU8a12(f.hash)), 256));
   const now = f.layer;
   const edits = [];
   const edit = async (label, key2, value2) => {
@@ -4774,10 +4888,27 @@ async function startNode(o) {
       return await stored2(now, f.entry("Owner").key(hexToU8a12(hotkey))) ?? hotkey;
     }
     try {
-      return u8aToHex10(decodeAddress(name2));
+      return u8aToHex11(decodeAddress(name2));
     } catch {
       throw new Usage(`"${name2}" is not owner, uid:<slot>, coldkey:<slot> or an address`);
     }
+  };
+  const standing = async () => {
+    const sub = u16le(netuid);
+    const read2 = async (name2) => toNumber(await effective(f, now, name2, sub));
+    const [tempo, last, asked, since, hides, ran] = await Promise.all(
+      [
+        "Tempo",
+        "LastEpochBlock",
+        "PendingEpochAt",
+        "BlocksSinceLastStep",
+        "CommitRevealWeightsEnabled",
+        "LastMechansimStepBlock"
+      ].map(read2)
+    );
+    const head = chain.head.number;
+    const due = Math.min(last + tempo, asked > 0 ? asked : Infinity, head + tempo + 1 - since);
+    return { head, tempo, hidden: hides !== 0, blocksLeft: Math.max(1, due - head), lastEpoch: ran };
   };
   const control2 = {
     dryfork_info: async () => ({ netuid, forkedAt: block, head: chain.head.number, genesis, edits }),
@@ -4816,6 +4947,32 @@ async function startNode(o) {
         at2 < 0 ? dropped.get(tx) ?? "the block did not take the transaction" : refusalIn(f, events, at2)
       );
     },
+    /**
+     * Bring the next epoch nearer by the chain's own means only: where weights are not hidden, the owner's
+     * `trigger_epoch`, which fires after the chain's freeze window. Never a write to the schedule.
+     */
+    dryfork_jump: async () => {
+      await ready;
+      const before = await standing();
+      const freeze = toNumber(await effective(f, now, "AdminFreezeWindow"));
+      let refused = null;
+      let route = "wait";
+      if (!before.hidden && before.blocksLeft > freeze + 1) {
+        const asked = await control2.dryfork_as({
+          from: "owner",
+          call: "subtensorModule.triggerEpoch",
+          args: [netuid]
+        });
+        refused = asked.error;
+        if (!refused) route = "trigger";
+      }
+      return { netuid, ...await standing(), route, refused };
+    },
+    /** one more block, with nobody's transaction but those already waiting */
+    dryfork_block: async () => {
+      await inTurn(newBlock);
+      return standing();
+    },
     /** let the published test key //Alice act for the owner, or set a validator's weights, by the chain's own means */
     dryfork_delegate: async ({ role }) => {
       const before = edits.length;
@@ -4839,10 +4996,10 @@ async function startNode(o) {
         as.uid = uid === "" ? await largestValidator(f, now, netuid) : Number(uid);
         as.account = await who(`uid:${as.uid}`);
         const key2 = f.entry("MechWeightDelegate").key(u16le(netuid), hexToU8a12(as.account));
-        await edit(`Alice may set the weights of slot ${as.uid}`, key2, u8aToHex10(alice.publicKey));
+        await edit(`Alice may set the weights of slot ${as.uid}`, key2, u8aToHex11(alice.publicKey));
         const wait = f.entry("WeightsSetRateLimit").key(u16le(netuid));
         if (toNumber(await effective(f, now, "WeightsSetRateLimit", u16le(netuid))))
-          await edit("no wait between two sets of weights", wait, u8aToHex10(u64le(0)));
+          await edit("no wait between two sets of weights", wait, u8aToHex11(u64le(0)));
       }
       return {
         ...as,
@@ -4876,6 +5033,11 @@ async function startNode(o) {
     if (name2 === "state_call" && typeof p[1] === "string" && !p[1].startsWith("0x"))
       p = [p[0], `0x${p[1]}`, ...p.slice(2)];
     const out = await handlers[name2]({ chain }, p, subs);
+    if (name2 === "state_getRuntimeVersion" && p[0] && !out)
+      throw rpcError(
+        UNCOVERED,
+        `nothing is known here about block ${p[0]}. Offline, the snapshot holds nothing from before the fork: make one call on the fork first, or start it without --offline`
+      );
     if (name2.startsWith("author_submit")) void produce();
     return out ?? null;
   };
@@ -4913,7 +5075,7 @@ async function startNode(o) {
         if (typeof q?.method !== "string") throw rpcError(-32600, "Invalid request");
         return { jsonrpc: "2.0", id, result: await answer(q.method, q.params, subs) };
       } catch (e) {
-        const code2 = typeof e.code === "number" ? e.code : e instanceof Usage ? -32602 : 1;
+        const code2 = typeof e.code === "number" ? e.code : e instanceof Usage ? -32602 : e instanceof OfflineRead ? UNCOVERED : 1;
         return { jsonrpc: "2.0", id, error: { code: code2, message: String(e.message), data: e.data } };
       }
     };
@@ -4955,7 +5117,7 @@ async function startNode(o) {
     }
   };
 }
-var LOOPBACK, REAL_NODE_PORT, FUNDS, NOT_FOUND, isZero, rpcError;
+var LOOPBACK, REAL_NODE_PORT, FUNDS, NOT_FOUND, UNCOVERED, isZero, rpcError;
 var init_local_node = __esm({
   "cli/src/local-node.ts"() {
     "use strict";
@@ -4965,6 +5127,7 @@ var init_local_node = __esm({
     REAL_NODE_PORT = 9944;
     FUNDS = 1000000000000n;
     NOT_FOUND = -32601;
+    UNCOVERED = -32001;
     isZero = (n2) => {
       const one = Array.isArray(n2) && n2.length === 1 ? n2[0] : n2;
       return one === 0 || typeof one === "string" && /^0x0+$/.test(one);
@@ -5094,7 +5257,7 @@ var init_proof_list = __esm({
 // cli/src/run.ts
 import { spawn } from "node:child_process";
 import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
-import { homedir as homedir2, tmpdir } from "node:os";
+import { homedir as homedir3, tmpdir } from "node:os";
 import { basename, delimiter, join as join3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
@@ -5133,7 +5296,10 @@ function control(n2, method, params = {}) {
     ws.on("close", () => fail(new Error("the local node closed the connection")));
     ws.on("message", (raw) => {
       const { result, error } = JSON.parse(String(raw));
-      if (error) fail(error.code === -32602 ? new Usage(error.message) : new Error(error.message));
+      if (error)
+        fail(
+          error.code === -32602 ? new Usage(error.message) : error.code === UNCOVERED ? new OfflineRead(error.message) : new Error(error.message)
+        );
       else done(result);
       ws.terminate();
     });
@@ -5190,7 +5356,7 @@ function checkFirstLine(program) {
 function safeEnvironment(n2, home, report, from = process.env) {
   const env = {};
   for (const [k, v] of Object.entries(from)) if (v !== void 0 && !/^(BT_|DRYFORK_)/i.test(k)) env[k] = v;
-  const old = from.HOME ?? homedir2();
+  const old = from.HOME ?? homedir3();
   for (const [name2, at2] of [
     ["PYENV_ROOT", ".pyenv"],
     ["PYTHONUSERBASE", ".local"]
@@ -5244,7 +5410,8 @@ var init_run = __esm({
     "use strict";
     init_src();
     init_dev_wallet();
-    folder = () => process.env.DRYFORK_RUN ?? join3(homedir2(), ".cache", "dryfork", "run");
+    init_local_node();
+    folder = () => process.env.DRYFORK_RUN ?? join3(homedir3(), ".cache", "dryfork", "run");
     alive = (pid) => {
       try {
         process.kill(pid, 0);
@@ -5409,6 +5576,7 @@ __export(main_exports, {
   reportCode: () => reportCode
 });
 import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
+import { basename as basename2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { parseArgs } from "node:util";
 async function callAs(node, who, [call, ...args], json) {
@@ -5426,6 +5594,41 @@ async function callAs(node, who, [call, ...args], json) {
   if (!json) console.log(`${r.call} from ${r.from} went through in block ${r.block} of the fork.`);
   return 0;
 }
+async function jump(node, json) {
+  const start = await control(node, "dryfork_jump");
+  const say = (text2) => console.error(`  ${text2}`);
+  if (start.route === "trigger")
+    say(`the owner asked for an epoch (trigger_epoch): the chain runs it after its freeze window`);
+  else if (start.hidden)
+    say(
+      `subnet ${start.netuid} hides weights until they are revealed, so the chain will not run its epoch early`
+    );
+  else if (start.refused) say(`the chain refused to run an epoch early: ${start.refused}`);
+  say(`${start.blocksLeft} block${start.blocksLeft === 1 ? "" : "s"} to build; each takes seconds`);
+  if (start.blocksLeft > 30) say(`"dryfork what-if" answers on the last real epoch without this wait`);
+  let at2 = start;
+  for (let built = 1; at2.lastEpoch === start.lastEpoch; built++) {
+    if (built > start.blocksLeft + PUT_OFF2)
+      throw new NoEpoch(`the epoch of subnet ${start.netuid} did not run by block ${at2.head}`);
+    at2 = await control(node, "dryfork_block");
+    say(`block ${at2.head} (${built} of ${start.blocksLeft})`);
+  }
+  const done = { netuid: start.netuid, epochBlock: at2.lastEpoch, head: at2.head, route: start.route };
+  if (json) console.log(JSON.stringify(done, null, 2));
+  else console.log(`The epoch of subnet ${done.netuid} ran in block ${done.epochBlock} of the fork.`);
+  return 0;
+}
+async function doctor(endpoint, json) {
+  const waits = [];
+  const guard = new Guard({ ...endpoint && { endpoint }, onWait: (_, why) => waits.push(why) });
+  try {
+    const checks = await diagnose({ guard, waits });
+    console.log(json ? JSON.stringify(checks, null, 2) : describeChecks(checks));
+    return doctorCode(checks);
+  } finally {
+    await guard.close();
+  }
+}
 async function delegate(node, role, json) {
   const r = await control(node, "dryfork_delegate", {
     role
@@ -5442,9 +5645,18 @@ Now the test wallet can act for ${r.account}:
   return 0;
 }
 async function up(o) {
-  const { at: at2 = "latest", ...rest } = o;
-  const last = await lastEpoch(o.guard, o.netuid);
-  const block = at2 === "latest" ? last.head : at2 === "last-epoch" ? last.block - 1 : wholeNumber("at", at2);
+  const { at: at2 = o.keptEpoch === void 0 ? "latest" : "last-epoch", keptEpoch, ...rest } = o;
+  let block;
+  if (keptEpoch !== void 0) {
+    if (at2 !== "last-epoch" && at2 !== String(keptEpoch - 1))
+      throw new Usage(
+        `offline, the snapshot forks only just before its epoch: leave out --at, or use --at ${keptEpoch - 1}`
+      );
+    block = keptEpoch - 1;
+  } else {
+    const last = await lastEpoch(o.guard, o.netuid);
+    block = at2 === "latest" ? last.head : at2 === "last-epoch" ? last.block - 1 : wholeNumber("at", at2);
+  }
   const node = await startNode({ ...rest, block });
   const forget = announce(node);
   console.log(`Local node ready: ${node.url}
@@ -5510,6 +5722,8 @@ async function main(argv) {
       "fail-if-loss": { type: "string" },
       from: { type: "string" },
       to: { type: "string" },
+      wasm: { type: "string" },
+      "no-migrations": { type: "boolean" },
       row: { type: "string" },
       out: { type: "string" },
       at: { type: "string" },
@@ -5518,6 +5732,7 @@ async function main(argv) {
       offline: { type: "boolean" },
       "local-node": { type: "boolean" },
       "allow-origin": { type: "string", multiple: true },
+      "wallet-home": { type: "string" },
       endpoint: { type: "string" },
       json: { type: "boolean" },
       html: { type: "string" },
@@ -5539,6 +5754,8 @@ async function main(argv) {
     snapshot: 1,
     as: 1,
     delegate: 1,
+    jump: 0,
+    doctor: 0,
     up: 0,
     run: 0,
     prove: 0,
@@ -5555,6 +5772,8 @@ async function main(argv) {
   if (foreign.length) throw new Usage(`${command2} has no option ${foreign.map((k) => `--${k}`).join(", ")}`);
   const port = values.port === void 0 ? void 0 : wholeNumber("port", values.port);
   if (command2 === "run") return runGuarded(theirs, findRunning(port));
+  if (command2 === "jump") return jump(findRunning(port), values.json);
+  if (command2 === "doctor") return doctor(values.endpoint, values.json);
   if (command2 === "as" || command2 === "delegate") {
     const node2 = findRunning(port);
     return command2 === "as" ? callAs(node2, second, theirs, values.json) : delegate(node2, second, values.json);
@@ -5567,7 +5786,11 @@ async function main(argv) {
   const netuid = listed ? 0 : wholeNumber("netuid", values.netuid);
   const limit = lossLimit(values["fail-if-loss"]);
   const change2 = command2 === "what-if" ? parseChange(changeText(values)) : void 0;
-  const versions = command2 === "upgrade" ? [values.from, values.to].map(release) : [];
+  const build = command2 === "upgrade" && values.wasm !== void 0 ? localBuild(values.wasm) : void 0;
+  if (build && (values.from !== void 0 || values.to !== void 0))
+    throw new Usage("--wasm takes the place of --from and --to: the control runs the block's own runtime");
+  if (values["no-migrations"] && !build) throw new Usage("--no-migrations needs --wasm");
+  const versions = command2 === "upgrade" && !build ? [values.from, values.to].map(release) : [];
   const block = command2 === "prove" && !listed || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
   if (values.mode !== void 0 && values.mode !== "tempo" && values.mode !== "rewind")
     throw new Usage(`--mode is rewind or tempo, not "${values.mode}"`);
@@ -5576,7 +5799,7 @@ async function main(argv) {
   if (tempo && (values.offline || values.snapshot))
     throw new Usage("--mode tempo reads what other subnets need too: no snapshot holds that");
   const blocks = values.blocks === void 0 ? void 0 : wholeNumber("blocks", values.blocks);
-  const canUseSnapshot = command2 === "what-if" || command2 === "prove" && !listed;
+  const canUseSnapshot = command2 === "what-if" || command2 === "up" || command2 === "prove" && !listed;
   if (!canUseSnapshot && (values.offline || values.snapshot && command2 !== "snapshot"))
     throw new Usage(
       `${command2}${listed ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
@@ -5604,7 +5827,15 @@ async function main(argv) {
         localNode: values["local-node"],
         ...shared2
       });
-    if (command2 === "up") return await up({ ...shared2, at: values.at, port, origins: values["allow-origin"] });
+    if (command2 === "up" && values["wallet-home"] !== void 0) await writeDevWallet(values["wallet-home"]);
+    if (command2 === "up")
+      return await up({
+        ...shared2,
+        at: values.at,
+        port,
+        origins: values["allow-origin"],
+        ...kept && values.offline && { keptEpoch: kept.manifest.block }
+      });
     if (change2) {
       const at2 = kept?.manifest.block ?? block;
       const question = { ...shared2, change: change2, ...at2 !== void 0 && { block: at2 } };
@@ -5627,8 +5858,7 @@ async function main(argv) {
     if (command2 === "upgrade") {
       const reports = await upgrade({
         ...shared2,
-        from: versions[0],
-        to: versions[1],
+        ...build ? { wasm: build, noMigrations: values["no-migrations"] === true } : { from: versions[0], to: versions[1] },
         ...cache && { codes: cache.codes }
       });
       for (const r of reports)
@@ -5667,13 +5897,14 @@ async function main(argv) {
     await node.close();
   }
 }
-var HELP, PACKAGE, keepHtml, wholeNumber, exitCode, CHANGES, READ, OPTIONS, changeText, lossLimit, reportCode, release, describePair;
+var HELP, PACKAGE, keepHtml, wholeNumber, exitCode, CHANGES, READ, OPTIONS, changeText, lossLimit, reportCode, localBuild, release, describePair, PUT_OFF2;
 var init_main = __esm({
   "cli/src/main.ts"() {
     "use strict";
     init_src();
     init_cache();
     init_dev_wallet();
+    init_doctor();
     init_html();
     init_local_node();
     init_proof_list();
@@ -5685,6 +5916,8 @@ Usage
   dryfork what-if --netuid <n> <change>    run the subnet's last epoch with and without one change
   dryfork upgrade --netuid <n> --from <v> --to <v>
                                            run the last epoch before the newer release under both
+  dryfork upgrade --netuid <n> --wasm <file> [--no-migrations]
+                                           the same against a runtime you built yourself
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
@@ -5693,6 +5926,8 @@ Usage
   dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
   dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
   dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
+  dryfork jump                             build blocks on the local node until the subnet's next epoch has run
+  dryfork doctor                           check the Node version, free disk and what the public node says
 
   dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
   dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
@@ -5710,15 +5945,17 @@ Options
   --mode tempo          what-if: build new blocks after that epoch and run the next one, instead of that epoch again
   --blocks <k>          with --mode tempo: how many (default 36, about 20 s each the first time; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
-  --json                what-if, upgrade, prove, as, delegate: print the result as JSON
+  --json                what-if, upgrade, prove, as, delegate, jump, doctor: print the result as JSON
   --html <file>         what-if, upgrade: also write the report as one HTML file that needs no network
   --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
-  --offline             what-if, prove: use the snapshot that came with dryfork, and no network
+  --offline             what-if, prove, up: use the snapshot that came with dryfork, and no network
+                        (up then forks just before its epoch and holds what the first 4 blocks read)
   --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
   --local-node          snapshot build: also keep what a local node reads in its first blocks
   --at <block>          up: fork after this block, latest, or last-epoch (the epoch is then the first new block)
   --port <n>            up, run, as, delegate: port of the local node (up: any free one)
   --allow-origin <url>  up: let web pages of this address connect
+  --wallet-home <dir>   up: also write the public test wallet "alice" under this folder, for a script of yours
   --endpoint <url>      archive node to read from (default ${ARCHIVE})
   --no-cache            read everything from the chain again
   -h, --help            show this text
@@ -5755,13 +5992,23 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
     READ = ["netuid", "endpoint", "no-cache", "json"];
     OPTIONS = {
       "what-if": [...READ, ...CHANGES, "block", "mode", "blocks", "fail-if-loss", "offline", "snapshot", "html"],
-      upgrade: [...READ, "from", "to", "fail-if-loss", "offline", "snapshot", "html"],
+      upgrade: [...READ, "from", "to", "wasm", "no-migrations", "fail-if-loss", "offline", "snapshot", "html"],
       prove: [...READ, "block", "row", "set", "out", "offline", "snapshot"],
-      up: [...READ.filter((o) => o !== "json"), "at", "port", "allow-origin", "offline", "snapshot"],
+      up: [
+        ...READ.filter((o) => o !== "json"),
+        "at",
+        "port",
+        "allow-origin",
+        "offline",
+        "snapshot",
+        "wallet-home"
+      ],
       snapshot: [...READ.filter((o) => o !== "json"), "block", "from", "snapshot", "local-node", "offline"],
       run: ["port"],
       as: ["port", "json"],
-      delegate: ["port", "json"]
+      delegate: ["port", "json"],
+      jump: ["port", "json"],
+      doctor: ["endpoint", "json"]
     };
     changeText = (values) => {
       const given = CHANGES.filter((k) => values[k] !== void 0);
@@ -5784,12 +6031,21 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       if (r.control.misses.length) return 4;
       return limit !== void 0 && overLimit(r, limit).length ? 7 : 0;
     };
+    localBuild = (file) => {
+      if (!existsSync4(file)) throw new Usage(`--wasm: there is no file ${file}`);
+      const code2 = new Uint8Array(readFileSync3(file));
+      const magic = Buffer.from(code2.subarray(0, 8)).toString("hex");
+      if (!magic.startsWith("0061736d") && !magic.startsWith("52bc537646db8e05"))
+        throw new Usage(`--wasm: ${file} is not a runtime: neither WebAssembly nor a compressed one`);
+      return { code: code2, name: basename2(file) };
+    };
     release = (text2, i) => {
       if (text2 === void 0)
         throw new Usage(`upgrade needs --${i ? "to" : "from"}, for example --from v600 --to v601`);
       return parseVersion(text2);
     };
     describePair = (r) => isPassedOver(r) ? `Runtime v${r.from} -> v${r.to}: passed over, ${r.skipped}` : describeReport(r);
+    PUT_OFF2 = 10;
   }
 });
 

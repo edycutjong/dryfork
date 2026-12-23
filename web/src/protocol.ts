@@ -2,7 +2,8 @@ import type { Report, SubnetFacts } from '@dryfork/core'
 
 /** What the page asks its worker, and what comes back. */
 export type Ask =
-  | { type: 'run'; id: number; netuid: number; change: string; live: boolean }
+  /** `data`: the folder the subnet's file is read from, when the nightly one is newer than the page's own */
+  | { type: 'run'; id: number; netuid: number; change: string; live: boolean; data?: string }
   | { type: 'load'; id: number; netuid: number }
 
 export type Answer =

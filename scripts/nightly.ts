@@ -1,0 +1,87 @@
+/**
+ * The nightly job's work (.github/workflows/nightly.yml). Into --out, which holds what the `data` branch had:
+ *   1. the newest finished epoch of the page's subnets and of two others, run again and compared with mainnet;
+ *      one line each in nightly.jsonl, red rows kept;
+ *   2. fresh page files (the same as web/public/data), for as many subnets as the minutes allow, oldest first.
+ *
+ *   node scripts/nightly.ts --out fresh --minutes 8
+ */
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
+import { Guard, lastEpoch, proveEpoch } from '../core/src/index.ts'
+
+const PAGE = [114, 44, 80, 13]
+/** two more each night, a different pair every day of a month */
+const OTHERS = [
+  1, 2, 3, 4, 5, 8, 9, 11, 17, 19, 21, 23, 24, 25, 27, 28, 32, 34, 37, 39, 41, 46, 51, 52, 56, 59, 62, 64, 68,
+  75,
+]
+
+const { values } = parseArgs({
+  options: { out: { type: 'string', default: 'fresh' }, minutes: { type: 'string', default: '8' } },
+})
+const out = values.out!
+const deadline = Date.now() + Number(values.minutes) * 60_000
+const left = () => deadline - Date.now()
+mkdirSync(`${out}/data`, { recursive: true })
+
+const read = <T>(path: string, fallback: T): T =>
+  existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : fallback
+type Index = Record<string, { block: number; builtAt: string }>
+const index = read<Index>(`${out}/data/index.json`, {})
+
+// 1. proof rows. Half of the minutes at most, so that the page's files get their turn
+const day = Math.floor(Date.now() / 86_400_000)
+const extra = [0, 1].map((i) => OTHERS[(day * 2 + i) % OTHERS.length]!)
+const proveUntil = Date.now() + left() / 2
+for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
+  if (Date.now() > proveUntil) break
+  const started = Date.now()
+  const guard = new Guard({ onWait: (s, why) => console.error(`waiting ${s} s: ${why}`) })
+  const row: Record<string, unknown> = { at: new Date().toISOString(), netuid }
+  try {
+    const { block } = await lastEpoch(guard, netuid)
+    const p = await proveEpoch({ netuid, block, guard })
+    Object.assign(row, {
+      block,
+      blockHash: p.mainnetHash,
+      spec: p.spec,
+      verdict: p.verdict,
+      entries: p.entries,
+      equal: p.equal,
+      moved: p.moved,
+      movedEqual: p.movedEqual,
+    })
+  } catch (e) {
+    Object.assign(row, { verdict: 'could not run', error: String((e as Error).message).slice(0, 300) })
+  } finally {
+    await guard.close()
+  }
+  row.seconds = Math.round((Date.now() - started) / 1000)
+  console.log(JSON.stringify(row))
+  appendFileSync(`${out}/nightly.jsonl`, `${JSON.stringify(row)}\n`)
+}
+if (existsSync(`${out}/nightly.jsonl`)) {
+  const lines = readFileSync(`${out}/nightly.jsonl`, 'utf8').split('\n').filter(Boolean)
+  writeFileSync(`${out}/nightly.jsonl`, `${lines.slice(-300).join('\n')}\n`)
+}
+
+// 2. page files, the oldest first; a subnet that fails keeps the file it had
+const oldest = [...PAGE].sort((a, b) => (index[a]?.builtAt ?? '').localeCompare(index[b]?.builtAt ?? ''))
+for (const netuid of oldest) {
+  if (left() < 90_000) break
+  const r = spawnSync(
+    process.execPath,
+    ['scripts/page-data.ts', '--netuid', String(netuid), '--live', '--out', `${out}/data`],
+    { stdio: 'inherit', timeout: left() },
+  )
+  if (r.status !== 0) {
+    console.error(`subnet ${netuid}: page files not renewed (exit ${r.status ?? r.signal})`)
+    continue
+  }
+  const m = read(`${out}/data/${netuid}/manifest.json`, { block: 0, builtAt: '' })
+  index[netuid] = { block: m.block, builtAt: m.builtAt }
+  writeFileSync(`${out}/data/index.json`, `${JSON.stringify(index)}\n`)
+}
+process.exit(0)

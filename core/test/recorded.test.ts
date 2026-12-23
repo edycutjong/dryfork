@@ -5,6 +5,7 @@ import { losers, overLimit } from '../src/report.ts'
 import { openSnapshot } from '../src/snapshot.ts'
 import { AFTER, opening, realChange, twoBlocks } from './recorded/cases.ts'
 import { add } from './recorded/extra.ts'
+import { EPOCH, localBuild } from './recorded/local-build.ts'
 
 // The node's answers for these were kept by scripts/record-cases.mjs, so they run with the network off.
 const open = async (manifest: string, file: string) =>
@@ -73,3 +74,19 @@ describe.skipIf(lacking)('two new blocks after the last real epoch (--mode tempo
     expect(silence.tempo!.silent.changed.validators).toBe(1)
   }, 600_000)
 })
+
+describe.skipIf(lacking)(
+  'a runtime build of one’s own (--wasm), on the v600 -> v601 pair of subnet 114',
+  () => {
+    it('gives what release v601 gives when the file is release v601, and the changed side runs that very file', async () => {
+      const { release, local, manifest } = await localBuild(await recorded('local-build'))
+      const results = ({ slots, fill, control, pot }: typeof release) => ({ slots, fill, control, pot })
+      expect(release.epochBlock).toBe(EPOCH)
+      expect(results(local)).toEqual(results(release))
+      expect(local.control.equal).toBe(local.control.entries)
+      expect([local.upgradedTo?.sha256, release.upgradedTo?.sha256]).toEqual([manifest, manifest])
+      expect(local.upgradedTo).toMatchObject({ source: 'file', migrations: 'run', spec: 601 })
+      expect(local.change.text).toContain('your build, not a release')
+    }, 600_000)
+  },
+)

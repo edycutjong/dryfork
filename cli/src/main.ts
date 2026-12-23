@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import type { Edit, PassedOver, Report } from '@dryfork/core'
@@ -32,8 +33,9 @@ import {
 } from '@dryfork/core'
 import { DiskCache } from '@dryfork/core/cache'
 import { DEV_WALLET, writeDevWallet } from './dev-wallet.ts'
+import { describeChecks, diagnose, doctorCode } from './doctor.ts'
 import { writeHtml } from './html.ts'
-import type { AsResult } from './local-node.ts'
+import type { AsResult, JumpStart } from './local-node.ts'
 import { startNode } from './local-node.ts'
 import type { ProofLine } from './proof-list.ts'
 import { append, describeLine, finished, isEqual, pickRows, proofList, runRow } from './proof-list.ts'
@@ -47,6 +49,8 @@ Usage
   dryfork what-if --netuid <n> <change>    run the subnet's last epoch with and without one change
   dryfork upgrade --netuid <n> --from <v> --to <v>
                                            run the last epoch before the newer release under both
+  dryfork upgrade --netuid <n> --wasm <file> [--no-migrations]
+                                           the same against a runtime you built yourself
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
@@ -55,6 +59,8 @@ Usage
   dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
   dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
   dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
+  dryfork jump                             build blocks on the local node until the subnet's next epoch has run
+  dryfork doctor                           check the Node version, free disk and what the public node says
 
   dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
   dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
@@ -72,7 +78,7 @@ Options
   --mode tempo          what-if: build new blocks after that epoch and run the next one, instead of that epoch again
   --blocks <k>          with --mode tempo: how many (default 36, about 20 s each the first time; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
-  --json                what-if, upgrade, prove, as, delegate: print the result as JSON
+  --json                what-if, upgrade, prove, as, delegate, jump, doctor: print the result as JSON
   --html <file>         what-if, upgrade: also write the report as one HTML file that needs no network
   --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
   --offline             what-if, prove, up: use the snapshot that came with dryfork, and no network
@@ -129,7 +135,7 @@ const READ = ['netuid', 'endpoint', 'no-cache', 'json']
 /** which options each command takes: one that would be passed over in silence is a mistake to be told about */
 const OPTIONS: Record<string, readonly string[]> = {
   'what-if': [...READ, ...CHANGES, 'block', 'mode', 'blocks', 'fail-if-loss', 'offline', 'snapshot', 'html'],
-  upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot', 'html'],
+  upgrade: [...READ, 'from', 'to', 'wasm', 'no-migrations', 'fail-if-loss', 'offline', 'snapshot', 'html'],
   prove: [...READ, 'block', 'row', 'set', 'out', 'offline', 'snapshot'],
   up: [
     ...READ.filter((o) => o !== 'json'),
@@ -144,6 +150,8 @@ const OPTIONS: Record<string, readonly string[]> = {
   run: ['port'],
   as: ['port', 'json'],
   delegate: ['port', 'json'],
+  jump: ['port', 'json'],
+  doctor: ['endpoint', 'json'],
 }
 
 /** the one change on the command line, as the text the core's own parser takes */
@@ -170,6 +178,17 @@ const lossLimit = (text: string | undefined): number | undefined => {
 export const reportCode = (r: Report, limit?: number): number => {
   if (r.control.misses.length) return 4
   return limit !== undefined && overLimit(r, limit).length ? 7 : 0
+}
+
+/** a runtime of the user's own: read at once, so that a wrong path does not cost a minute */
+const localBuild = (file: string) => {
+  if (!existsSync(file)) throw new Usage(`--wasm: there is no file ${file}`)
+  const code = new Uint8Array(readFileSync(file))
+  // a plain module starts with "\0asm", a compressed one, as released, with the chain's own mark
+  const magic = Buffer.from(code.subarray(0, 8)).toString('hex')
+  if (!magic.startsWith('0061736d') && !magic.startsWith('52bc537646db8e05'))
+    throw new Usage(`--wasm: ${file} is not a runtime: neither WebAssembly nor a compressed one`)
+  return { code, name: basename(file) }
 }
 
 const release = (text: string | undefined, i: number): number => {
@@ -200,6 +219,47 @@ async function callAs(
   if (r.error) throw new ChainRefused(`${r.call} from ${r.from}`, r.error)
   if (!json) console.log(`${r.call} from ${r.from} went through in block ${r.block} of the fork.`)
   return 0
+}
+
+/** blocks past the due one that we still wait: a block runs two epochs at most, the rest are put off */
+const PUT_OFF = 10
+
+async function jump(node: Running, json?: boolean): Promise<number> {
+  const start = await control<JumpStart>(node, 'dryfork_jump')
+  const say = (text: string) => console.error(`  ${text}`)
+  if (start.route === 'trigger')
+    say(`the owner asked for an epoch (trigger_epoch): the chain runs it after its freeze window`)
+  else if (start.hidden)
+    say(
+      `subnet ${start.netuid} hides weights until they are revealed, so the chain will not run its epoch early`,
+    )
+  else if (start.refused) say(`the chain refused to run an epoch early: ${start.refused}`)
+  say(`${start.blocksLeft} block${start.blocksLeft === 1 ? '' : 's'} to build; each takes seconds`)
+  if (start.blocksLeft > 30) say(`"dryfork what-if" answers on the last real epoch without this wait`)
+
+  let at: Pick<JumpStart, 'head' | 'lastEpoch' | 'blocksLeft'> = start
+  for (let built = 1; at.lastEpoch === start.lastEpoch; built++) {
+    if (built > start.blocksLeft + PUT_OFF)
+      throw new NoEpoch(`the epoch of subnet ${start.netuid} did not run by block ${at.head}`)
+    at = await control<JumpStart>(node, 'dryfork_block')
+    say(`block ${at.head} (${built} of ${start.blocksLeft})`)
+  }
+  const done = { netuid: start.netuid, epochBlock: at.lastEpoch, head: at.head, route: start.route }
+  if (json) console.log(JSON.stringify(done, null, 2))
+  else console.log(`The epoch of subnet ${done.netuid} ran in block ${done.epochBlock} of the fork.`)
+  return 0
+}
+
+async function doctor(endpoint?: string, json?: boolean): Promise<number> {
+  const waits: string[] = []
+  const guard = new Guard({ ...(endpoint && { endpoint }), onWait: (_, why) => waits.push(why) })
+  try {
+    const checks = await diagnose({ guard, waits })
+    console.log(json ? JSON.stringify(checks, null, 2) : describeChecks(checks))
+    return doctorCode(checks)
+  } finally {
+    await guard.close()
+  }
 }
 
 async function delegate(node: Running, role: string, json?: boolean): Promise<number> {
@@ -318,6 +378,8 @@ export async function main(argv: string[]): Promise<number> {
       'fail-if-loss': { type: 'string' },
       from: { type: 'string' },
       to: { type: 'string' },
+      wasm: { type: 'string' },
+      'no-migrations': { type: 'boolean' },
       row: { type: 'string' },
       out: { type: 'string' },
       at: { type: 'string' },
@@ -348,6 +410,8 @@ export async function main(argv: string[]): Promise<number> {
     snapshot: 1,
     as: 1,
     delegate: 1,
+    jump: 0,
+    doctor: 0,
     up: 0,
     run: 0,
     prove: 0,
@@ -366,6 +430,8 @@ export async function main(argv: string[]): Promise<number> {
 
   const port = values.port === undefined ? undefined : wholeNumber('port', values.port)
   if (command === 'run') return runGuarded(theirs, findRunning(port))
+  if (command === 'jump') return jump(findRunning(port), values.json)
+  if (command === 'doctor') return doctor(values.endpoint, values.json)
   if (command === 'as' || command === 'delegate') {
     const node = findRunning(port)
     return command === 'as'
@@ -384,7 +450,11 @@ export async function main(argv: string[]): Promise<number> {
   const netuid = listed ? 0 : wholeNumber('netuid', values.netuid)
   const limit = lossLimit(values['fail-if-loss'])
   const change = command === 'what-if' ? parseChange(changeText(values)) : undefined
-  const versions = command === 'upgrade' ? ([values.from, values.to] as const).map(release) : []
+  const build = command === 'upgrade' && values.wasm !== undefined ? localBuild(values.wasm) : undefined
+  if (build && (values.from !== undefined || values.to !== undefined))
+    throw new Usage("--wasm takes the place of --from and --to: the control runs the block's own runtime")
+  if (values['no-migrations'] && !build) throw new Usage('--no-migrations needs --wasm')
+  const versions = command === 'upgrade' && !build ? ([values.from, values.to] as const).map(release) : []
   const block =
     (command === 'prove' && !listed) || values.block !== undefined
       ? wholeNumber('block', values.block)
@@ -456,8 +526,9 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'upgrade') {
       const reports = await upgrade({
         ...shared,
-        from: versions[0]!,
-        to: versions[1]!,
+        ...(build
+          ? { wasm: build, noMigrations: values['no-migrations'] === true }
+          : { from: versions[0]!, to: versions[1]! }),
         ...(cache && { codes: cache.codes }),
       })
       for (const r of reports)
