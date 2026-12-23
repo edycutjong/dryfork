@@ -1,0 +1,87 @@
+{
+ "bittensor": "11.3.16",
+ "date": "2026-12-23T16:00:11.948Z",
+ "note": "every address outside the fork was answered by a recorder on this machine",
+ "results": [
+  {
+   "name": "SDK script with a bare Subtensor()",
+   "ok": true,
+   "asItIs": {
+    "connections": 3,
+    "hosts": [
+     "entrypoint-finney.opentensor.ai",
+     "lite.chain.opentensor.ai",
+     "lite.sub.latent.to"
+    ],
+    "exit": 1,
+    "finished": false
+   },
+   "underDryforkRun": {
+    "connections": 0,
+    "hosts": [],
+    "exit": 5,
+    "finished": false,
+    "guardReportedIn": true
+   }
+  },
+  {
+   "name": "SDK script with a public fallback, its node dies half way",
+   "ok": true,
+   "asItIs": {
+    "connections": 1,
+    "hosts": [
+     "lite.chain.opentensor.ai"
+    ],
+    "exit": 1,
+    "killed": true,
+    "finished": false
+   },
+   "underDryforkRun": {
+    "connections": 0,
+    "hosts": [],
+    "exit": 5,
+    "killed": true,
+    "finished": false,
+    "guardReportedIn": true
+   }
+  },
+  {
+   "name": "SDK script, its node dies half way",
+   "ok": true,
+   "asItIs": {
+    "connections": 0,
+    "hosts": [],
+    "exit": 1,
+    "killed": true,
+    "finished": false
+   },
+   "underDryforkRun": {
+    "connections": 0,
+    "hosts": [],
+    "exit": 1,
+    "killed": true,
+    "finished": false,
+    "guardReportedIn": true
+   }
+  },
+  {
+   "name": "btcli, its node dies half way",
+   "ok": true,
+   "asItIs": {
+    "connections": 0,
+    "hosts": [],
+    "exit": 1,
+    "killed": true,
+    "finished": false
+   },
+   "underDryforkRun": {
+    "connections": 0,
+    "hosts": [],
+    "exit": 1,
+    "killed": true,
+    "finished": false,
+    "guardReportedIn": true
+   }
+  }
+ ]
+}

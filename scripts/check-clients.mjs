@@ -166,7 +166,7 @@ try {
     r.all,
   )
 
-  // the node dies in the middle of a program: the client has fallbacks of its own, and none may be reached
+  // the node dies in the middle of a program; where each would go then is in check-escape.mjs
   for (const [name, ...command] of [
     ['btcli', btcli, 'subnets', 'list'],
     [

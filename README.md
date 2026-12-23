@@ -110,7 +110,9 @@ dryfork as owner -- adminUtils.sudoSetTempo 114 360
 address but this fork's. That matters: in the version we checked, 11.3.16, the SDK's `Subtensor()` without arguments ignores the
 `BT_*` network variables and goes to mainnet. [`scripts/check-clients.mjs`](scripts/check-clients.mjs) runs the published
 `btcli` and SDK on a local fork: a transfer, an owner's setting changed and read back, weights, a bare `Subtensor()`, and a
-node killed half way.
+node killed half way. [`scripts/check-escape.mjs`](scripts/check-escape.mjs) puts recording servers in the place of every address
+outside the fork and runs each program with and without the guard. Without it, a bare `Subtensor()` asks three public hosts;
+with it, none ([`evidence/escape.json`](evidence/escape.json)).
 
 ## What it will not do
 

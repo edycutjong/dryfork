@@ -91,6 +91,7 @@ jobs:
           python-version: "3.12"
       - run: npm ci --no-fund --no-audit
       - run: python -m venv .venv && .venv/bin/pip install -q bittensor==11.3.16
+      - run: node scripts/check-escape.mjs .venv/bin
       - run: node scripts/check-clients.mjs .venv/bin
   live-proof:
     needs: check
