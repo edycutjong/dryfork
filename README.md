@@ -32,7 +32,8 @@ Next: 10 slots would lose more than 10%. Tell them before you send this.
 
 Once installed, `--split miner=33,validator=rest` was answered from the snapshot in 16.6 to 16.8 seconds in 5 runs on an M1 Max
 laptop ([`evidence/bench.json`](evidence/bench.json)). Without `--offline` dryfork takes the subnet's newest finished epoch from a
-public archive node, and has to read its state first.
+public archive node, and has to read its state first: 57.1 to 60.5 seconds for the same question from an empty cache, in 5 runs
+in which the node never asked us to slow down. When it does, the same can take many minutes.
 
 | Change                           | Example                           |
 | -------------------------------- | --------------------------------- |

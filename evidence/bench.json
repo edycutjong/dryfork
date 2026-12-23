@@ -43,5 +43,50 @@
   "failed": 0,
   "middle": 16.7,
   "slowest": 16.8
+ },
+ "node": {
+  "command": "dryfork what-if --netuid 114 --block 9780113 --split miner=33,validator=rest --json",
+  "date": "2026-12-23",
+  "machine": "Apple M1 Max, darwin arm64, node v22.22.0",
+  "runs": [
+   {
+    "seconds": 60.5,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 57.3,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 57.5,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 57.6,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   },
+   {
+    "seconds": 57.1,
+    "equal": 440,
+    "of": 440,
+    "requests": 255,
+    "throttled": 0
+   }
+  ],
+  "failed": 0,
+  "middle": 57.5,
+  "slowest": 60.5
  }
 }
