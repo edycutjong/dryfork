@@ -12,7 +12,14 @@ vi.mock('../src/engine.ts', async (real) => ({
   buildBlock: vi.fn(),
 }))
 vi.mock('../src/loader.ts', () => ({ loadNextBlock: vi.fn() }))
-vi.mock('../src/results.ts', () => ({ compareEpoch: vi.fn() }))
+vi.mock('../src/results.ts', () => ({ compareEpoch: vi.fn(), READ_NAMES: [] }))
+vi.mock('../src/names.ts', () => ({ checkNames: () => [] }))
+vi.mock('../src/pay.ts', () => ({
+  readPay: async () => ({}),
+  sumsOff: async () => null,
+  epochMode: async () => 'yuma',
+  totalPaid: () => 1,
+}))
 
 const same: Comparison = {
   netuid: 7,
@@ -80,7 +87,7 @@ describe('the verdict', () => {
       inBlock: 2,
       applied: 1,
       notApplied: ['drand.writePulse: cannot run here'],
-      differentWithout: 1,
+      differWithout: 1,
     })
   })
 

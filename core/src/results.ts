@@ -1,7 +1,8 @@
 import { hexToU8a } from '@polkadot/util'
 import type { Built, Fork } from './engine.ts'
 import type { Guard } from './guard.ts'
-import { mechanismIndexes, toNumber, u16le } from './keys.ts'
+import { mechanismIndexes, RUNTIME_CODE, toNumber, u16le } from './keys.ts'
+import { checkNames } from './names.ts'
 import type { Hex } from './store.ts'
 import { answered, MAP_LENGTH } from './store.ts'
 
@@ -34,8 +35,18 @@ export const RESULT_SET = {
     'PendingGammaEmission',
   ],
 } as const
+const COMPARED: readonly string[] = [
+  ...Object.values(RESULT_SET).flat(),
+  ...['TotalHotkeyAlpha', 'SubnetOwnerHotkey', 'SubnetworkN', 'Keys', 'MechanismCountCurrent'],
+]
+/** every storage entry a report or a proof reads by name */
+export const READ_NAMES: readonly string[] = [
+  ...COMPARED,
+  ...['SubnetOwner', 'Owner', 'Delegates', 'Tempo', 'SubnetAlphaOutEmission', 'SubnetEmissionWeights'],
+  ...['SubnetGammaEmission', 'SubnetEpochConsensus', 'ActivityCutoffFactorMilli', 'PendingEpochAt'],
+  ...['CommitRevealWeightsEnabled', 'LastRateLimitedBlock', 'AdminFreezeWindow', 'TransactionKeyLastBlock'],
+]
 const MINER_PAY = 'event IncentiveAlphaEmittedToMiners'
-const RUNTIME_CODE = '0x3a636f6465'
 
 export interface Difference {
   name: string
@@ -127,15 +138,12 @@ export async function compareEpoch(
   const single = async (name: string) => (f.has(name) ? before.get(f.entry(name).key(sub)) : null)
   const mechanisms = toNumber(await single('MechanismCountCurrent')) || 1
   const list: { name: string; key: Hex; clock: boolean }[] = []
-  const absent: string[] = []
+  const absent = checkNames(f, COMPARED, { event: false })
   const hotkeys = new Set<Hex>()
   const each = (names: readonly string[], fn: (name: string, index: number) => void | Promise<void>) =>
     Promise.all(
       names.flatMap((name) => {
-        if (!f.has(name)) {
-          absent.push(name)
-          return []
-        }
+        if (!f.has(name)) return []
         const indexes = f.entry(name).parts[0] === 'mech' ? mechanismIndexes(netuid, mechanisms) : [netuid]
         return indexes.map((i) => fn(name, i))
       }),
@@ -193,7 +201,7 @@ export async function compareEpoch(
     moved: 0,
     movedEqual: 0,
     differences: [],
-    absent: absent.sort(),
+    absent,
     epochRan: toNumber(after.get(sinceEpoch)) === 0,
     wholeBlock: { keys: 0, equal: 0, differing: {} },
   }

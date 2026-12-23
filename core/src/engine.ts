@@ -2,7 +2,7 @@ import { Api, Block, Blockchain } from '@acala-network/chopsticks-core'
 import { stringToU8a, u8aConcat, u8aToHex } from '@polkadot/util'
 import { Guard } from './guard.ts'
 import type { Entries, Entry } from './keys.ts'
-import { readEntries, toNumber, u64le } from './keys.ts'
+import { RUNTIME_CODE, readEntries, toNumber, u64le } from './keys.ts'
 import { Layer } from './layer.ts'
 import type { Hex } from './store.ts'
 import { Store } from './store.ts'
@@ -73,14 +73,21 @@ export interface OpenOptions {
   block: number
   guard?: Guard
   cache?: Cache
+  /** another fork of the same chain: its runtime is used again if the version is the same */
+  sibling?: Fork
 }
 
 /** Fork mainnet as it was after `block`, with that block's own runtime. */
-export async function openFork({ block, guard = new Guard(), cache }: OpenOptions): Promise<Fork> {
+export async function openFork({ block, guard = new Guard(), cache, sibling }: OpenOptions): Promise<Fork> {
   const hash: Hex | null = await guard.send('chain_getBlockHash', [block])
   if (!hash) throw new NoBlock(`block ${block} does not exist yet`)
   const store = new Store(guard, hash)
   await cache?.load(store)
+  if (sibling && !store.kv.has(RUNTIME_CODE)) {
+    // a runtime never changes without a new version number, so the same version is the same binary
+    const { specVersion } = await guard.send('state_getRuntimeVersion', [hash])
+    if (specVersion === sibling.spec) store.kv.set(RUNTIME_CODE, await sibling.store.get(RUNTIME_CODE))
+  }
   const chain = new Blockchain({
     api: new Api(new StoreProvider(guard, store) as any),
     buildBlockMode: 'Manual' as any,
@@ -92,27 +99,7 @@ export async function openFork({ block, guard = new Guard(), cache }: OpenOption
     registeredTypes: {},
   })
   const base = chain.head
-  const registry: any = await base.registry
-  const entries = readEntries(registry)
-  return {
-    guard,
-    store,
-    chain,
-    base,
-    layer: new Layer(store),
-    block,
-    hash,
-    spec: (await base.runtimeVersion).specVersion,
-    registry,
-    entries,
-    byPrefix: new Map([...entries.values()].map((e) => [e.prefix, e])),
-    has: (name) => entries.has(name.includes('.') ? name : `SubtensorModule.${name}`),
-    entry: (name) => {
-      const e = entries.get(name.includes('.') ? name : `SubtensorModule.${name}`)
-      if (!e) throw new Error(`this runtime has no storage called ${name}`)
-      return e
-    },
-  }
+  return { guard, store, chain, base, layer: new Layer(store), block, hash, ...(await describe(base)) }
 }
 
 export async function mainnetBlock(guard: Guard, number: number): Promise<MainnetBlock> {
@@ -138,6 +125,45 @@ export interface Built {
   diff: Map<Hex, Hex | null>
   /** outcome of each transaction: the runtime's answer, or why it could not run here */
   outcomes: string[]
+}
+
+/** what a layer holds under a key; null when nothing is stored */
+export const stored = async (layer: Layer, key: Hex): Promise<Hex | null> => {
+  const v = await layer.get(key)
+  return !v || v === 'Deleted' ? null : v
+}
+/** the same, but where nothing is stored: what the runtime reads instead */
+export const effective = async (f: Fork, layer: Layer, name: string, ...parts: Uint8Array[]) => {
+  const e = f.entry(name)
+  return (await stored(layer, e.key(...parts))) ?? e.fallback
+}
+
+/** The same fork seen through another runtime: names, types and calls come from the new binary. */
+export async function withRuntime(f: Fork, code: Hex): Promise<Fork> {
+  const layer = f.layer.fork([[RUNTIME_CODE, code]])
+  const base = new Block(f.chain, f.block, f.hash as `0x${string}`, undefined, {
+    header: undefined as any,
+    extrinsics: [],
+    storage: layer as any,
+  })
+  return { ...f, base, layer, ...(await describe(base)) }
+}
+
+async function describe(base: Block) {
+  const registry: any = await base.registry
+  const entries = readEntries(registry)
+  return {
+    spec: (await base.runtimeVersion).specVersion,
+    registry,
+    entries,
+    byPrefix: new Map([...entries.values()].map((e) => [e.prefix, e])),
+    has: (name: string) => entries.has(name.includes('.') ? name : `SubtensorModule.${name}`),
+    entry: (name: string) => {
+      const e = entries.get(name.includes('.') ? name : `SubtensorModule.${name}`)
+      if (!e) throw new Error(`this runtime has no storage called ${name}`)
+      return e
+    },
+  }
 }
 
 const placeholderHash = (n: number): Hex => `0x${n.toString(16).padStart(64, '0')}`

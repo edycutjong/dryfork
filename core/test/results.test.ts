@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Built, Fork } from '../src/engine.ts'
+import { Integrity } from '../src/errors.ts'
 import { Guard } from '../src/guard.ts'
 import type { Part } from '../src/keys.ts'
 import { makeEntry, u16le } from '../src/keys.ts'
@@ -49,7 +50,7 @@ const EPOCH: State = {
 }
 
 /** the fork wrote `ours`, mainnet has `theirs` */
-function compare(ours: State, theirs: State, without: string[] = []) {
+function compare(ours: State, theirs: State, without: string[] = [], spec = 601) {
   const known = new Map([...entries].filter(([n]) => !without.includes(n)))
   const before = new Store(new Guard({ upstream: new FakeNode(BEFORE) }), '0xbefore')
   const f = {
@@ -60,6 +61,7 @@ function compare(ours: State, theirs: State, without: string[] = []) {
     has: (n: string) => known.has(full(n)),
     entry: (n: string) => known.get(full(n))!,
     registry: { createType: () => [] },
+    spec,
   } as unknown as Fork
   const names = new Set([...Object.keys(BEFORE), ...Object.keys(ours)])
   const diff = new Map([...names].filter((k) => ours[k] !== BEFORE[k]).map((k) => [k, ours[k] ?? null]))
@@ -100,9 +102,15 @@ describe('comparing an epoch with mainnet', () => {
     expect(r.epochRan).toBe(false)
   })
 
-  it('names what this runtime does not have instead of leaving it out in silence', async () => {
-    const r = await compare(EPOCH, EPOCH, ['SubtensorModule.StakeWeight'])
-    expect(r.absent).toEqual(['StakeWeight'])
+  it('stops when a name we read is gone, and leaves one out only where old runtimes lacked it', async () => {
+    const gamma = ['SubtensorModule.PendingGammaEmission']
+    await expect(async () => compare(EPOCH, EPOCH, ['SubtensorModule.StakeWeight'])).rejects.toThrow(
+      /runtime 601 changed what we read: it has no StakeWeight/,
+    )
+    await expect(async () => compare(EPOCH, EPOCH, gamma)).rejects.toThrow(Integrity)
+    const old = await compare(EPOCH, EPOCH, gamma, 486)
+    expect(old.absent).toEqual(['PendingGammaEmission'])
+    expect(old.entries).toBe((await compare(EPOCH, EPOCH)).entries - 1)
   })
 })
 

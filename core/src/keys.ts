@@ -1,7 +1,9 @@
 import type { TypeRegistry } from '@polkadot/types'
-import { compactStripLength, stringToU8a, u8aConcat, u8aToHex } from '@polkadot/util'
+import { compactStripLength, hexToU8a, stringToU8a, u8aConcat, u8aToHex } from '@polkadot/util'
 import { blake2AsU8a, xxhashAsU8a } from '@polkadot/util-crypto'
 import type { Hex } from './store.ts'
+
+export const RUNTIME_CODE = '0x3a636f6465'
 
 const HASHERS: Record<string, (b: Uint8Array) => Uint8Array> = {
   Identity: (b) => b,
@@ -38,6 +40,32 @@ export const compactAt = (u: Uint8Array, o: number): [number, number] => {
   if (mode === 2) return [o + 4, (b(0) | (b(1) << 8) | (b(2) << 16) | (b(3) * 2 ** 24)) >>> 2]
   throw new Error('compact number too large')
 }
+const stored = (raw: Hex | null | undefined) => {
+  const u = hexToU8a(raw ?? '0x00')
+  const [start, count] = compactAt(u, 0)
+  return { view: new DataView(u.buffer, u.byteOffset, u.length), start, count }
+}
+const listOf =
+  <T>(size: number, read: (view: DataView, at: number) => T) =>
+  (raw: Hex | null | undefined): T[] => {
+    const { view, start, count } = stored(raw)
+    return Array.from({ length: count }, (_, i) => read(view, start + size * i))
+  }
+/** stored lists: one number per slot in most of them */
+export const u16List = listOf(2, (v, at) => v.getUint16(at, true))
+export const u64List = listOf(8, (v, at) => v.getBigUint64(at, true))
+export const boolList = listOf(1, (v, at) => v.getUint8(at) === 1)
+/** little-endian amount behind a stored value, without rounding; an absent value counts as 0 */
+export const toBig = (h: Hex | null | undefined): bigint =>
+  !h || h.length <= 2 ? 0n : BigInt(`0x${h.slice(2).match(/../g)!.reverse().join('')}`)
+/** SCALE compact number, as it stands in front of a list */
+export const compactOf = (n: number): Uint8Array =>
+  n < 64
+    ? new Uint8Array([n << 2])
+    : n < 16_384
+      ? new Uint8Array([((n << 2) | 1) & 255, n >> 6])
+      : u32le(n * 4 + 2)
+
 /** bytes stored with a length in front, without it */
 export const stripLength = (u: Uint8Array): Hex => u8aToHex(compactStripLength(u)[1])
 
@@ -57,6 +85,9 @@ export interface Entry {
   parts: Part[]
   prefix: Hex
   keyTypeId: any
+  valueTypeId: any
+  /** what the runtime reads when nothing is stored; null when it reads "nothing" */
+  fallback: Hex | null
   /** full key from its encoded parts */
   key(...parts: Uint8Array[]): Hex
   /** beginning of the keys that share these first parts */
@@ -73,7 +104,7 @@ export function makeEntry(
   name: string,
   parts: Part[],
   hashers: string[],
-  keyTypeId: any = null,
+  { keyTypeId = null, valueTypeId = null, fallback = null }: Partial<Entry> = {},
 ): Entry {
   const base = mapPrefix(pallet, name)
   const under = (...values: Uint8Array[]) =>
@@ -85,6 +116,8 @@ export function makeEntry(
     parts,
     prefix: u8aToHex(base),
     keyTypeId,
+    valueTypeId,
+    fallback,
     under,
     key: (...values) => {
       if (values.length !== parts.length) throw new Error(`${pallet}.${name} takes ${parts.length} key parts`)
@@ -122,7 +155,11 @@ export function readEntries(registry: TypeRegistry): Entries {
         hashers = map.hashers.map((h: any) => h.type)
         parts = hashers.length > 1 ? registry.lookup.getSiType(id).def.asTuple.map(meaning) : [meaning(id)]
       }
-      const e = makeEntry(storage.prefix.toString(), item.name.toString(), parts, hashers, id)
+      const e = makeEntry(storage.prefix.toString(), item.name.toString(), parts, hashers, {
+        keyTypeId: id,
+        valueTypeId: item.type.isMap ? item.type.asMap.value : item.type.asPlain,
+        fallback: item.modifier.isOptional ? null : item.fallback.toHex(),
+      })
       out.set(e.full, e)
     }
   }
