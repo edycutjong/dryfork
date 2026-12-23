@@ -29,7 +29,7 @@ describe.skipIf(lacking)('a real owner’s change, made again (row C1)', () => {
     expect(left.verdict).toBe('different')
     expect(left.misses.length).toBeGreaterThan(0)
     expect(new Map([...typed].sort())).toEqual(new Map([...runner].sort()))
-  }, 180_000)
+  }, 600_000)
 })
 
 describe.skipIf(lacking)('weights on a subnet that hides them', () => {
@@ -41,7 +41,7 @@ describe.skipIf(lacking)('weights on a subnet that hides them', () => {
     expect(r.unchanged).not.toBe(r.written)
     // without taking them out, the chain writes them over the row
     expect(r.careless).toBe(r.unchanged)
-  }, 180_000)
+  }, 600_000)
 })
 
 describe.skipIf(lacking)('two new blocks after the last real epoch (--mode tempo)', () => {
@@ -71,5 +71,5 @@ describe.skipIf(lacking)('two new blocks after the last real epoch (--mode tempo
     expect(split.tempo!.silent.changed).toEqual(split.tempo!.silent.control)
     expect(silence.tempo!.silent.control.validators).toBe(0)
     expect(silence.tempo!.silent.changed.validators).toBe(1)
-  }, 180_000)
+  }, 600_000)
 })

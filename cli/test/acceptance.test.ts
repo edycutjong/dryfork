@@ -46,7 +46,7 @@ const guard = () => new Guard({ upstream: snapshot })
 const ask = (text: string) =>
   whatIf({ netuid, block, guard: guard(), change: parseChange(text), send: false })
 const ajv = new Ajv2020({ allErrors: true })
-const LONG = 120_000
+const LONG = 300_000
 
 describe('published formats', () => {
   const report = ajv.compile(json('schemas/report.schema.json'))

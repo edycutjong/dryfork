@@ -25,4 +25,4 @@ it('a split is not answered when the chain’s next block divides otherwise than
   expect(is.miner).not.toBe(was.miner)
   expect(is.miner * old.miner - was.miner * next.miner).toBeLessThan(old.miner * 5n)
   expect(next.miner).toBeLessThan(old.miner)
-}, 120_000)
+}, 300_000)

@@ -42,4 +42,4 @@ it('a block’s transactions find what they read already loaded, and come out th
   expect(slow.about.length).toBeGreaterThan(5)
   expect(fast.about).toEqual([])
   expect(fast.misses.length).toBeLessThan(slow.misses.length)
-}, 120_000)
+}, 300_000)

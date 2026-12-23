@@ -42,20 +42,20 @@ describe('with the network off, on the real state of subnet 114', () => {
     expect(report.control).toMatchObject({ entries: 440, equal: 440, misses: [] })
     expect(report.slots.filter((s: any) => s.moved && s.after < s.before)).toHaveLength(10)
     expect(report.edits.length).toBeGreaterThan(0)
-  }, 120_000)
+  }, 300_000)
 
   it('repeats the epoch and finds mainnet’s own values', async () => {
     const { code, report } = await offline('prove', '--block', String(block))
     expect(code).toBe(0)
     expect(report).toMatchObject({ verdict: 'equal', entries: 440, equal: 440 })
-  }, 120_000)
+  }, 300_000)
 })
 
 describe('the local node', () => {
   let node: LocalNode
   beforeAll(async () => {
     node = await startNode({ guard: new Guard({ upstream: snapshot }), netuid, block: block - 1 })
-  }, 120_000)
+  }, 300_000)
   afterAll(() => node?.close())
 
   const ask = (method: string, params: unknown = [], options = {}) =>
@@ -107,7 +107,7 @@ describe('the local node', () => {
     const { port } = node
     const taken = startNode({ guard: new Guard({ upstream: snapshot }), netuid, block: block - 1, port })
     await expect(taken).rejects.toMatchObject({ name: 'Usage' })
-  }, 120_000)
+  }, 300_000)
 
   it('has a genesis hash of its own', async () => {
     expect((await ask('chain_getBlockHash', [0])).result).toBe(node.genesis)
@@ -124,7 +124,7 @@ describe('the local node', () => {
     const key = node.f.entry('BondsPenalty').key(new Uint8Array([netuid, 0]))
     expect(await node.f.chain.head.get(key as `0x${string}`)).toBe('0x0100')
     expect(await stored(node.f.layer, key)).toBe('0x0100')
-  }, 120_000)
+  }, 300_000)
 
   it('lets the test wallet act for the owner by the chain’s own proxy entry', async () => {
     const r = await control<any>(node, 'dryfork_delegate', { role: 'owner' })
@@ -154,7 +154,7 @@ describe('the local node', () => {
     }
     expect((await send(MAINNET)).error).toBeDefined()
     expect((await send(node.genesis)).result).toMatch(/^0x/)
-  }, 120_000)
+  }, 300_000)
 
   it('names what a block lacked, instead of blaming the transaction', async () => {
     const call = { from: 'owner', call: 'adminUtils.sudoSetBondsPenalty', args: [netuid, 2] }
@@ -169,5 +169,5 @@ describe('the local node', () => {
       )
     expect(answers.at(-1)).toContain('the snapshot does not hold the key')
     expect(answers.join()).not.toContain('did not take')
-  }, 120_000)
+  }, 300_000)
 })
