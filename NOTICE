@@ -1,0 +1,15 @@
+dryfork
+Copyright (c) 2026 Edy Cu
+Licensed under the MIT License, see LICENSE.
+
+The engine is Chopsticks by Acala (https://github.com/AcalaNetwork/chopsticks),
+packages @acala-network/chopsticks-core and @acala-network/chopsticks-executor,
+licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+dryfork uses these packages unmodified, as dependencies.
+
+Storage keys and types are read with polkadot-js (@polkadot/*), Apache License,
+Version 2.0.
+
+The runtime that runs in a fork is Bittensor's own (https://github.com/RaoFoundation/subtensor).
+dryfork reads it from the chain and does not include it.
