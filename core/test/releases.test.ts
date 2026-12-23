@@ -54,7 +54,7 @@ describe('a released runtime', () => {
     await expect(releasesBetween(602, 509, fetcher)).rejects.toThrow(/older/)
   })
 
-  it('is the binary mainnet ran: one hash in the snapshot’s manifest, the proof and the comparison', () => {
+  it('is the binary mainnet ran: one hash in the proof and in the comparison', () => {
     const json = (path: string) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'))
     const released = new Map<number, string>()
     for (const { runtime, upgradedTo } of json('evidence/upgrade-pairs.json'))

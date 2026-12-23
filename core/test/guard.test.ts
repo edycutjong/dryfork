@@ -8,6 +8,7 @@ const WRITES = [
   'author_submitAndWatchExtrinsic',
   'author_insertKey',
   'author_rotateKeys',
+  'author_rotateKeysWithOwner',
   'author_removeExtrinsic',
   'author_unwatchExtrinsic',
   'author_unwatchExtrinsicUpdate',

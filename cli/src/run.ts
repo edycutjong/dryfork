@@ -142,8 +142,9 @@ export function checkCommand(command: readonly string[], url: string): void {
   }
 }
 
+const PYTHON = /(^|\/)(python|pypy)[\d.]*$/
 /** a script started through its first line can carry the same flags */
-function checkFirstLine(program: string): void {
+function checkFirstLine(program: string): { python: boolean } {
   const found = program.includes('/')
     ? resolve(program)
     : (process.env.PATH ?? '')
@@ -152,13 +153,14 @@ function checkFirstLine(program: string): void {
         .find((p) => existsSync(p))
   if (!found || !existsSync(found)) throw new Usage(`there is no program called ${program}`)
   const first = readFileSync(found).subarray(0, 512).toString('latin1').split('\n')[0]!
-  if (!first.startsWith('#!') || !/python|pypy/.test(first)) return
+  if (!first.startsWith('#!') || !/python|pypy/.test(first)) return { python: PYTHON.test(program) }
   const words = first.split(/\s+/)
   const flag = skipsStartup(words.slice(words.findIndex((w) => /(python|pypy)[\d.]*$/.test(w)) + 1))
   if (flag)
     throw new Unsafe(
       `${found} starts Python with ${flag}, which skips the guard. Run it as: dryfork run -- python ${found}`,
     )
+  return { python: true }
 }
 
 const STARTUP = ['../../python/src/dryfork/startup', '../python/src/dryfork/startup']
@@ -195,10 +197,16 @@ export function safeEnvironment(
   }
 }
 
-/** Start a program that can reach its fork and nothing else, with a home of its own and a test wallet in it. */
+/**
+ * Start a program with a home of its own and a test wallet in it. Python programs, and the Python programs they start in
+ * the usual way, can reach their fork and nothing else; for any other program this is said before it starts.
+ */
 export async function runGuarded(command: readonly string[], n: Running): Promise<number> {
   checkCommand(command, n.url)
-  checkFirstLine(command[0]!)
+  if (!checkFirstLine(command[0]!).python)
+    console.error(
+      `dryfork: ${command[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`,
+    )
   const home = mkdtempSync(join(tmpdir(), 'dryfork-home-'))
   try {
     await writeDevWallet(home)

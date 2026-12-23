@@ -320,6 +320,8 @@ var Store = class {
   guard;
   hash;
   kv = /* @__PURE__ */ new Map();
+  /** reads that failed, kept because the engine passes on their text only */
+  failures = [];
   /** reads the loader did not foresee; each one costs a round trip */
   misses = [];
   /** called before a missed key is fetched, so that its relatives can come along in the same request */
@@ -394,8 +396,13 @@ var Store = class {
     if (known !== void 0) return known;
     if (this.covering(key2)) return null;
     this.misses.push({ kind: "get", key: key2 });
-    await this.onMiss?.(key2);
-    await this.loadKeys([key2]);
+    try {
+      await this.onMiss?.(key2);
+      await this.loadKeys([key2]);
+    } catch (e) {
+      this.failures.push(e);
+      throw e;
+    }
     return this.kv.get(key2) ?? null;
   }
   /**
@@ -549,6 +556,14 @@ var StoreProvider = class {
   async disconnect() {
   }
   async send(method, p) {
+    try {
+      return await this.#answer(method, p);
+    } catch (e) {
+      this.store.failures.push(e);
+      throw e;
+    }
+  }
+  async #answer(method, p) {
     const { store } = this;
     if (method === "state_getStorage" && p[1] === store.hash) return store.get(p[0]);
     if (method === "state_getKeysPaged" && p[3] === store.hash) return store.page(p[0], p[1], p[2] ?? p[0]);
@@ -601,6 +616,17 @@ var blockOn = (f, layer, number = f.block, hash = f.hash) => new Block(f.chain, 
   extrinsics: [],
   storage: layer
 });
+async function ask(f, block, method, args) {
+  try {
+    return await block.call(method, args);
+  } catch (e) {
+    throw readFailure(f, e) ?? e;
+  }
+}
+var readFailure = (f, e) => {
+  const text2 = String(e?.message ?? e);
+  return f.store.failures.findLast((x) => x === e || x.message !== "" && text2.includes(x.message));
+};
 var stored2 = async (layer, key2) => {
   const v = await layer.get(key2);
   return !v || v === "Deleted" ? null : v;
@@ -674,22 +700,23 @@ async function buildBlock(f, parent, { like, transactions = [] } = {}) {
     }
   );
   const keep = (diff2) => work.pushStorageLayer().setAll(diff2);
-  keep((await work.call("Core_initialize_block", [header.toHex()])).storageDiff);
-  const inherent = await work.call("BlockBuilder_apply_extrinsic", [timestamp]);
+  keep((await ask(f, work, "Core_initialize_block", [header.toHex()])).storageDiff);
+  const inherent = await ask(f, work, "BlockBuilder_apply_extrinsic", [timestamp]);
   if (!inherent.result.startsWith("0x0000"))
     throw new Error(`the runtime refused the timestamp: ${inherent.result}`);
   keep(inherent.storageDiff);
   const outcomes = [];
   for (const tx of transactions) {
     try {
-      const r = await work.call("BlockBuilder_apply_extrinsic", [tx]);
+      const r = await ask(f, work, "BlockBuilder_apply_extrinsic", [tx]);
       outcomes.push(r.result);
       if (applied(r.result)) keep(r.storageDiff);
     } catch (e) {
+      if (readFailure(f, e)) throw e;
       outcomes.push(`cannot run here: ${String(e.message).slice(0, 160)}`);
     }
   }
-  keep((await work.call("BlockBuilder_finalize_block", [])).storageDiff);
+  keep((await ask(f, work, "BlockBuilder_finalize_block", [])).storageDiff);
   const diff = new Map(Object.entries(await work.storageDiff()));
   return { number, layer: parent.layer.fork(diff), diff, outcomes };
 }
@@ -751,7 +778,7 @@ async function impersonate(f, layer, from, call) {
 async function applyCall(f, layer, { from, call, lift = [] }) {
   const during = layer.fork(lift);
   const tx = await impersonate(f, during, from, call);
-  const r = await blockOn(f, during).call("BlockBuilder_apply_extrinsic", [tx]);
+  const r = await ask(f, blockOn(f, during), "BlockBuilder_apply_extrinsic", [tx]);
   const error = refusal(f, r.result) ?? sudoRefusal(f, r.storageDiff);
   const system = f.entry("System.Number").prefix.slice(0, 34);
   const accounts = f.entry("System.Account").prefix;
@@ -1135,6 +1162,7 @@ var Branches = class {
     return kept;
   }
 };
+var changesNothing = (f, wrote) => wrote.filter((w) => w.name.startsWith("SubtensorModule.") && !w.name.endsWith("LastRateLimitedBlock")).every((w) => (w.before ?? f.entries.get(w.name)?.fallback ?? null) === w.after);
 var enumKey = (f, netuid, name) => {
   const e = f.entry("LastRateLimitedBlock");
   const type = f.registry.createLookupType(e.keyTypeId);
@@ -1313,9 +1341,7 @@ async function applyStake(b, netuid, change2) {
   const cold = await stored2(b.changed, f.entry("Owner").key(hexToU8a3(hotkey)));
   if (!cold) throw new Usage(`slot ${change2.uid} has no coldkey`);
   const price = toBig(
-    (await blockOn(f, b.changed).call("SwapRuntimeApi_current_alpha_price", [
-      u8aToHex3(u16le(netuid))
-    ])).result
+    (await ask(f, blockOn(f, b.changed), "SwapRuntimeApi_current_alpha_price", [u8aToHex3(u16le(netuid))])).result
   );
   if (price === 0n) throw new NothingToMeasure(`subnet ${netuid} has no price for its alpha`);
   await b.callOnChanged(
@@ -1434,7 +1460,7 @@ async function lastEpoch(guard, netuid, at) {
   return { block, head };
 }
 var plainText = (text2, max = 60) => {
-  const clean = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replaceAll("::", ": :").trim();
+  const clean = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replace(/:(?=:)/g, ": ").trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}\u2026` : clean;
 };
 
@@ -2268,6 +2294,15 @@ var real_cases_default = {
   "epoch_consensus=yuma": {
     cases: 1,
     equal: 1
+  },
+  liquid_alpha_enabled: {
+    cases: 1,
+    equal: 1
+  },
+  split: {
+    cases: 54,
+    equal: 54,
+    worstPercent: 1146703816879309e-21
   }
 };
 
@@ -2310,6 +2345,7 @@ import { hexToU8a as hexToU8a7 } from "@polkadot/util";
 // core/src/report-types.ts
 var MOVED_PERCENT = 1;
 var MOVED_ALPHA = 1e-3;
+var DUST = 1e-6;
 
 // core/src/report.ts
 function describeProof(p) {
@@ -2342,7 +2378,7 @@ var byAlpha = (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.befo
 var losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
 var winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha);
 var slightly = (r, way) => r.slots.filter(
-  (s) => !s.moved && Math.max(s.before, s.after) >= MOVED_ALPHA && (way === "down" ? s.after < s.before : s.after > s.before)
+  (s) => !s.moved && Math.max(s.before, s.after) >= MOVED_ALPHA && (way === "down" ? s.before - s.after : s.after - s.before) > DUST
 );
 var overLimit = (r, limit) => [...losers(r), ...slightly(r, "down")].filter((s) => s.pct !== null && s.pct < -limit);
 var potsMoved = (r) => {
@@ -2365,6 +2401,7 @@ function nextStep(r) {
   const report = r;
   if (r.control.misses.length)
     return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.';
+  if (r.change.inForce) return "This is already in force: sending it changes nothing.";
   const lost = losers(report);
   const heavy = overLimit(report, 10);
   const little = slightly(report, "down");
@@ -2386,7 +2423,14 @@ function controlText(c) {
   if (!t) return `equal to mainnet: ${counts}`;
   return `equal to mainnet only with that block's own ${plural(t.inBlock, "transaction")} (${t.applied} applied): ${counts}. ${plural(t.differWithout, "value")} differ without them. Gain and loss are built without them`;
 }
-var shown = (v) => v === null ? "nothing" : v.length > 40 ? `${v.slice(0, 40)}...` : v;
+var shown = (before, after) => {
+  const [a, b] = [before ?? "", after ?? ""];
+  let same = 0;
+  while (same < a.length && a[same] === b[same]) same++;
+  const from = same > 32 ? same - 8 & ~1 : 0;
+  const cut = (v) => v === null ? "nothing" : `${from ? `(${from / 2 - 1} bytes)...` : ""}${v.slice(from, from + 40)}${v.length > from + 40 ? "..." : ""}`;
+  return `${cut(before)} -> ${cut(after)}`;
+};
 function describeReport(r, { max = 12 } = {}) {
   const out = [];
   const line = (label, text2) => out.push(`  ${label.padEnd(12)} ${text2}`);
@@ -2453,8 +2497,7 @@ function describeReport(r, { max = 12 } = {}) {
   line("unchanged", controlText(r.control));
   line("changed", r.change.realCase.text);
   line("edits we made", r.edits.length ? "" : "none");
-  for (const e of r.edits)
-    out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before)} -> ${shown(e.after)}`);
+  for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`);
   if (r.send) line("sending it", r.send.text);
   else if (r.change.sender === "root") line("sending it", "an owner cannot send this: only root can");
   line("took", `${r.timing.seconds.toFixed(1)} s, ${plural(r.timing.requests, "read request")}`);
@@ -2739,6 +2782,7 @@ async function baseReport({ e, a, b, branches, control, split, fill }) {
     }
   };
 }
+var sameSplit = ({ old, next }) => SPLIT_PARTS.every((p) => (old[p] > next[p] ? old[p] - next[p] : next[p] - old[p]) < ONE / 1000000n);
 async function whatIf(o) {
   const started = Date.now();
   const { netuid, change: change2, guard = new Guard(), cache, onStep } = o;
@@ -2794,6 +2838,7 @@ async function whatIf(o) {
         text: change2.text,
         moves,
         sender: change2.kind === "setting" ? change2.setting.sender : change2.kind === "split" ? "owner" : null,
+        inForce: change2.kind === "split" ? sameSplit(split) : change2.kind === "setting" && changesNothing(f, branches.wrote),
         wrote: branches.wrote,
         realCase: realCases(change2)
       },
@@ -3443,6 +3488,7 @@ export {
   ARCHIVE,
   Branches,
   ChainRefused,
+  DUST,
   ESCROW,
   FILL_TOLERANCE,
   Guard,
@@ -3477,10 +3523,12 @@ export {
   applied,
   applyCall,
   applyChange,
+  ask,
   baseReport,
   blockOn,
   boolList,
   buildBlock,
+  changesNothing,
   checkControl,
   checkNames,
   codeHash,
@@ -3567,6 +3615,7 @@ export {
   toBig,
   toNumber,
   totalPaid,
+  tryBlocks,
   u16List,
   u16le,
   u32le,

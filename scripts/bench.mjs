@@ -9,7 +9,7 @@ const FILE = 'evidence/bench.json'
 const [source, count = '5'] = process.argv.slice(2)
 if (source !== 'snapshot' && source !== 'node') throw new Error('say which: snapshot or node')
 const { netuid, block } = JSON.parse(readFileSync('snapshots/114/manifest.json', 'utf8'))
-const args = ['what-if', '--netuid', netuid, '--at', block, '--split', 'miner=33,validator=rest', '--json']
+const args = ['what-if', '--netuid', netuid, '--block', block, '--split', 'miner=33,validator=rest', '--json']
 if (source === 'snapshot') args.push('--offline')
 
 const runs = []

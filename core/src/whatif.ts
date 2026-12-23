@@ -1,6 +1,6 @@
 import { hexToU8a } from '@polkadot/util'
 import type { SplitApplied } from './apply.ts'
-import { applyChange, Branches } from './apply.ts'
+import { applyChange, Branches, changesNothing } from './apply.ts'
 import type { Change } from './change.ts'
 import { SPLIT_PARTS } from './change.ts'
 import type { Built, Cache, Fork } from './engine.ts'
@@ -265,6 +265,10 @@ export async function baseReport({ e, a, b, branches, control, split, fill }: Pa
   }
 }
 
+/** 18% is stored as 17.99999%: shares closer than a millionth are the same share */
+const sameSplit = ({ old, next }: SplitApplied): boolean =>
+  SPLIT_PARTS.every((p) => (old[p] > next[p] ? old[p] - next[p] : next[p] - old[p]) < ONE / 1_000_000n)
+
 export interface WhatIfOptions {
   netuid: number
   change: Change
@@ -340,6 +344,10 @@ export async function whatIf(o: WhatIfOptions): Promise<Report> {
         text: change.text,
         moves,
         sender: change.kind === 'setting' ? change.setting.sender : change.kind === 'split' ? 'owner' : null,
+        inForce:
+          change.kind === 'split'
+            ? sameSplit(split!)
+            : change.kind === 'setting' && changesNothing(f, branches.wrote),
         wrote: branches.wrote,
         realCase: realCases(change),
       },

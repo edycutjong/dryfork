@@ -1,20 +1,20 @@
 name: dryfork
-description: Try a change to a Bittensor subnet on a fork and fail when somebody would lose too much, or repeat a past epoch and compare it with mainnet. Only reads from the chain.
+description: Try a change to a Bittensor subnet on a fork and fail when a slot would lose more than your limit, or repeat a past epoch and compare it with mainnet. Only reads from the chain.
 inputs:
   netuid:
     description: Subnet number
     required: true
   block:
-    description: Block in which the subnet's epoch ran. Needed without a change; with one, the default is the newest finished epoch
+    description: Block in which the subnet's epoch ran. Needed without a change. With one, the default is the newest finished epoch, or the snapshot's own when offline is 'true'
     default: ""
   change:
-    description: "One change to try, as on the command line, for example: --set epoch_consensus=null"
+    description: "One change to try, with a space after the option, for example: --set epoch_consensus=null"
     default: ""
   fail-if-loss:
     description: "With a change: fail when a slot would lose more than this percent"
     default: ""
   offline:
-    description: "'true': use the snapshot that comes with dryfork, and no network"
+    description: "'true': run on the snapshot that comes with dryfork (subnet 114) and read nothing from the chain. Packages still come from npm"
     default: "false"
 outputs:
   report:

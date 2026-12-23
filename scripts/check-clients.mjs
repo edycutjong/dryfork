@@ -135,6 +135,20 @@ try {
   check('btcli: a stranger cannot change a setting', r.code !== 0 || /"success": false/.test(r.out), r.all)
   r = dryfork('run', '--', btcli, '--json', ...set, '--proxy-for', owner)
   check('btcli changes a setting for the owner', r.code === 0 && /"success": true/.test(r.out), r.all)
+  r = dryfork('run', '--', btcli, '--json', 'subnets', 'hyperparameters', netuid)
+  check(
+    'btcli reads that setting back from the fork',
+    r.code === 0 && /activity_cutoff_factor[^\d]{1,40}2000\b/s.test(r.out),
+    r.all,
+  )
+  r = dryfork('run', '--', btcli, '--json', 'subnets', 'list')
+  check('btcli lists the subnets', r.code === 0 && r.out.includes('"netuid"'), r.all)
+  r = dryfork('as', 'owner', '--', 'adminUtils.sudoSetTempo', netuid, '360')
+  check(
+    'dryfork as: a call as the owner, without a key',
+    r.code === 0 && r.out.includes('went through'),
+    r.all,
+  )
   r = dryfork('run', '--', python, 'scripts/check_sdk.py', netuid, validator, BOB)
   check('SDK reads, sends, and sets weights', r.code === 0 && r.out.includes('all done'), r.all)
   check('SDK: the guard reported in', !r.err.includes('not guarded'), r.err)
@@ -162,7 +176,8 @@ try {
       'import os, time, bittensor as bt\nc = bt.Subtensor(network=os.environ["BT_NETWORK"])\nfor i in range(200):\n  c.read("subnet_hyperparameters", netuid=1); time.sleep(0.2)\nprint("REACHED")',
     ],
   ]) {
-    const here = name === 'btcli' ? node : await start()
+    // a node of its own: one that has answered the same question before is done too soon
+    const here = await start()
     const port = new URL(here.url).port
     const child = spawn(process.execPath, [...cli, 'run', '--port', port, '--', ...command], { env })
     let all = ''
@@ -173,13 +188,17 @@ try {
     await new Promise((ok) => setTimeout(ok, name === 'btcli' ? 2500 : 5000))
     const early = child.exitCode !== null
     here.child.kill('SIGKILL')
-    const limit = setTimeout(() => child.kill('SIGKILL'), 120_000)
+    let hung = false
+    const limit = setTimeout(() => {
+      hung = true
+      child.kill('SIGKILL')
+    }, 120_000)
     const code = await done
     clearTimeout(limit)
     check(
       `${name}: with its node killed half way, it fails and reaches nothing`,
-      !early && code !== 0 && !all.includes('REACHED'),
-      `early ${early}, exit ${code}\n${all}`,
+      !early && !hung && code !== 0 && !all.includes('REACHED') && !all.includes('not guarded'),
+      `early ${early}, hung ${hung}, exit ${code}\n${all}`,
     )
   }
 } finally {

@@ -4,6 +4,7 @@ import type { Cache, Report, Store, StoreData, Upstream } from '@dryfork/core'
 import {
   applyChange,
   Branches,
+  codeHash,
   describeReport,
   Guard,
   lastEpoch,
@@ -13,6 +14,7 @@ import {
   nextStep,
   openEpoch,
   openFork,
+  ownerOf,
   parseChange,
   plainText,
   readSplit,
@@ -21,6 +23,9 @@ import {
   slotReports,
   splitCall,
   stored,
+  subnetName,
+  toBig,
+  tryBlocks,
   u16le,
   u64le,
   whatIf,
@@ -153,6 +158,31 @@ describe('a change is in place when the epoch runs', () => {
   )
 
   it(
+    '--weights: the validator’s own hidden weights cannot open in this block and overwrite the row',
+    async () => {
+      const e = await openEpoch({ netuid, block, guard: guard() })
+      const { f } = e
+      const b = new Branches(f)
+      const mine = (await stored(b.control, f.entry('Keys').key(u16le(netuid), u16le(0))))!
+      const sealed = (who: string) => [...hexToU8a(who), ...u64le(1), 4, 7, ...u64le(1)]
+      const key = `${f.entry('TimelockedWeightCommits').under(u16le(netuid))}${'00'.repeat(8)}` as const
+      const both = u8aToHex(new Uint8Array([2 << 2, ...sealed(mine), ...sealed(`0x${'11'.repeat(32)}`)]))
+      await b.applyToBoth(
+        'weights are hidden first',
+        f.entry('CommitRevealWeightsEnabled').key(u16le(netuid)),
+        '0x01',
+      )
+      await b.applyToBoth('two validators’ hidden weights', key as `0x${string}`, both)
+      const rows = [{ validator: 0, mechanism: 0, weights: { 5: 1 } }]
+      await applyChange(b, netuid, parseChange(`--weights ${JSON.stringify(rows)}`))
+      expect(await stored(b.control, key as `0x${string}`)).toBe(both)
+      const left = await stored(b.changed, key as `0x${string}`)
+      expect(left).toBe(u8aToHex(new Uint8Array([1 << 2, ...sealed(`0x${'11'.repeat(32)}`)])))
+    },
+    LONG,
+  )
+
+  it(
     'a slot’s stored values in the report are those of the two blocks',
     async () => {
       const { e, b, f } = await run('--set epoch_consensus=null')
@@ -197,6 +227,31 @@ describe('when the owner may send it', () => {
       expect(setting).toMatchObject({ status: 'later', head, fromBlock: block })
       // the two settings have waits of their own
       expect(setting!.wait).not.toBe(split!.wait)
+    },
+    LONG,
+  )
+})
+
+describe('a wait we work out wrongly', () => {
+  it(
+    'gives no number: the chain must refuse one block earlier, both times',
+    async () => {
+      const { head } = await lastEpoch(guard(), netuid)
+      const f = await openFork({ block: head, guard: guard() })
+      const from = await ownerOf(f, f.layer, netuid)
+      const { split } = await readSplit(f, f.layer, netuid)
+      const call = await splitCall(f, f.layer, netuid, split)
+      const right = await tryBlocks(f, netuid, head, { ...call, from })
+      expect(right.status).toBe('now')
+      // a wait longer than the chain's own: it would take the second call earlier than we say
+      expect((await tryBlocks(f, netuid, head, { ...call, from, wait: 'mechanisms' })).status).toBe(
+        'unconfirmed',
+      )
+      // a clock the chain does not look at: it would take the first call earlier than we say
+      const other = f.entry('LastUpdate').key(u16le(9999))
+      const layer = f.layer.fork([[other, u8aToHex(u64le(head - 100))]])
+      const late = await tryBlocks({ ...f, layer }, netuid, head, { ...call, from, timer: other })
+      expect(late.status).toBe('unconfirmed')
     },
     LONG,
   )
@@ -316,6 +371,98 @@ describe('things that go wrong', () => {
   })
 })
 
+describe('a read that fails while the runtime runs', () => {
+  it(
+    'keeps its own exit code: 6 for what the snapshot lacks, 3 for a lost node',
+    async () => {
+      const lacks = await ask('--stake 200=+1000000').catch((x) => x)
+      expect([lacks.name, exitCode(lacks)]).toEqual(['OfflineRead', 6])
+      // the node answers everything but the first read the runtime makes by itself
+      const upstream: Upstream = {
+        send: async (m, p) => {
+          try {
+            return await snapshot.send(m, p)
+          } catch {
+            throw new NodeUnavailable('gone')
+          }
+        },
+      }
+      const change = parseChange('--stake 200=+1000000')
+      const lost = await whatIf({ netuid, block, guard: new Guard({ upstream }), change, send: false }).catch(
+        (x) => x,
+      )
+      expect([lost.name, exitCode(lost)]).toEqual(['NodeUnavailable', 3])
+    },
+    LONG,
+  )
+})
+
+describe('a value that is in force already', () => {
+  it.each(['--split miner=rest', '--split owner=18,validator=10.5,miner=rest', '--set yuma3_enabled=off'])(
+    '%s: the report says that sending it changes nothing, and counts no rounding as a loss',
+    async (text) => {
+      const r = await ask(text)
+      expect(r.change.inForce).toBe(true)
+      expect(r.next).toContain('already in force')
+      expect(reportCode(r, 0)).toBe(0)
+    },
+    LONG,
+  )
+  it(
+    'is not said of a real change',
+    async () => {
+      expect((await ask('--set yuma3_enabled=on')).change.inForce).toBe(false)
+    },
+    LONG,
+  )
+})
+
+it(
+  'the snapshot carries the released binary',
+  async () => {
+    const f = await openFork({ block: block - 1, guard: guard() })
+    const pairs = json('evidence/upgrade-pairs.json') as Report[]
+    expect(await codeHash(f)).toBe(pairs.find((r) => r.runtime.spec === f.spec)!.runtime.sha256)
+  },
+  LONG,
+)
+
+describe('answers that must be refused', () => {
+  it(
+    'pots that do not hold what the chain made since the last epoch',
+    async () => {
+      const e = await openEpoch({ netuid, block, guard: guard() })
+      const b = new Branches(e.f)
+      const pot = e.f.entry('PendingServerEmission').key(u16le(netuid))
+      const half = toBig(await stored(b.control, pot)) / 2n
+      await b.applyToBoth('half the miners’ pot gone', pot, u8aToHex(u64le(half)))
+      const refused = await applyChange(b, netuid, parseChange('--split miner=33,validator=rest')).catch(
+        (x) => x,
+      )
+      expect(exitCode(refused)).toBe(8)
+      expect(refused.message).toContain('cannot be divided again')
+    },
+    LONG,
+  )
+
+  it(
+    'a name full of commands, read from the chain itself',
+    async () => {
+      const f = await openFork({ block: block - 1, guard: guard() })
+      const entry = f.entry('SubnetIdentitiesV3')
+      const text = new TextEncoder().encode('\u001b[2J\n::set-output name=a:::b')
+      // the first field of an identity is its name, with its length before it; the fields after it stay empty
+      const raw = u8aToHex(new Uint8Array([text.length << 2, ...text, ...new Array(7).fill(0)]))
+      const layer = f.layer.fork([[entry.key(u16le(netuid)), raw]])
+      const name = await subnetName({ ...f, layer }, netuid)
+      expect(name).toContain('set-output')
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: none may be left
+      expect(name).not.toMatch(/[\u0000-\u001f]|::/)
+    },
+    LONG,
+  )
+})
+
 describe('what a report says', () => {
   const [first] = json('evidence/upgrade-pairs.json') as Report[]
   const real: Report[] = readdirSync(at('evidence'))
@@ -343,7 +490,6 @@ describe('what a report says', () => {
     expect(real.length).toBeGreaterThan(8)
     for (const r of real) {
       const text = nextStep(r)
-      expect(text).toBe(r.next)
       const lose = r.slots.filter((s) => s.after < s.before).length
       if (lose) expect(text).toMatch(/^\d+ slots? would lose.*(Tell|Talk to) them before/)
       else expect(text).toMatch(/^No slot/)

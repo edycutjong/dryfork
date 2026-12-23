@@ -27,38 +27,37 @@
   "lost": 6,
   "totals": {
    "miners": {
-    "before": 257.4,
-    "after": 187.200071999
+    "withoutTheChange": 187.200071999,
+    "asItWas": 257.4
    },
    "withheld": {
-    "before": 0,
-    "after": 0
+    "withoutTheChange": 0,
+    "asItWas": 0
    },
    "validatorsOwn": {
-    "before": 0.342552068,
-    "after": 40.422296561
+    "withoutTheChange": 40.422296561,
+    "asItWas": 0.342552068
    },
    "root": {
-    "before": 6.495341726,
-    "after": 6.495341726
+    "withoutTheChange": 6.495341726,
+    "asItWas": 6.495341726
    },
    "take": {
-    "before": 0.059250823,
-    "after": 6.609590754
+    "withoutTheChange": 6.609590754,
+    "asItWas": 0.059250823
    },
    "outside": {
-    "before": 30.902855375,
-    "after": 54.472734958
+    "withoutTheChange": 54.472734958,
+    "asItWas": 30.902855375
    },
    "validators": {
-    "before": 37.799999992,
-    "after": 107.999963999
+    "withoutTheChange": 107.999963999,
+    "asItWas": 37.799999992
    },
    "owner": {
-    "before": 64.799999999,
-    "after": 64.799963998
-   },
-   "neverPaidPercent": 0
+    "withoutTheChange": 64.799963998,
+    "asItWas": 64.799999999
+   }
   },
   "slots": [
    {
@@ -158,7 +157,7 @@
      "validator"
     ],
     "withoutTheChange": 0.005819913,
-    "asItWas": 0.000048883
+    "asItWas": 4.8883e-05
    },
    {
     "uid": 4,
@@ -265,8 +264,8 @@
    },
    {
     "uid": 26,
-    "mainnet": 0.000048883,
-    "ours": 0.00004796,
+    "mainnet": 4.8883e-05,
+    "ours": 4.796e-05,
     "percent": 1.8881819855573467
    },
    {
@@ -277,8 +276,8 @@
    },
    {
     "uid": 74,
-    "mainnet": 0.000004975,
-    "ours": 0.000004881,
+    "mainnet": 4.975e-06,
+    "ours": 4.881e-06,
     "percent": 1.8894472361808934
    },
    {
@@ -315,7 +314,7 @@
     "uid": 147,
     "mainnet": 5.940748127,
     "ours": 5.940748126,
-    "percent": 1.683289816976903e-8
+    "percent": 1.683289816976903e-08
    },
    {
     "uid": 180,
@@ -327,12 +326,12 @@
     "uid": 182,
     "mainnet": 39.326527611,
     "ours": 39.32652761,
-    "percent": 2.5428221005058664e-9
+    "percent": 2.5428221005058664e-09
    },
    {
     "uid": 192,
-    "mainnet": 2.58e-7,
-    "ours": 2.53e-7,
+    "mainnet": 2.58e-07,
+    "ours": 2.53e-07,
     "percent": 1.937984496124033
    },
    {

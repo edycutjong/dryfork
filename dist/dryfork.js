@@ -342,6 +342,8 @@ var init_store = __esm({
       guard;
       hash;
       kv = /* @__PURE__ */ new Map();
+      /** reads that failed, kept because the engine passes on their text only */
+      failures = [];
       /** reads the loader did not foresee; each one costs a round trip */
       misses = [];
       /** called before a missed key is fetched, so that its relatives can come along in the same request */
@@ -416,8 +418,13 @@ var init_store = __esm({
         if (known !== void 0) return known;
         if (this.covering(key2)) return null;
         this.misses.push({ kind: "get", key: key2 });
-        await this.onMiss?.(key2);
-        await this.loadKeys([key2]);
+        try {
+          await this.onMiss?.(key2);
+          await this.loadKeys([key2]);
+        } catch (e) {
+          this.failures.push(e);
+          throw e;
+        }
         return this.kv.get(key2) ?? null;
       }
       /**
@@ -601,6 +608,13 @@ async function mainnetBlock(guard, number) {
   const { block } = await guard.send("chain_getBlock", [hash]);
   return { number, hash, header: block.header, extrinsics: block.extrinsics };
 }
+async function ask(f, block, method, args) {
+  try {
+    return await block.call(method, args);
+  } catch (e) {
+    throw readFailure(f, e) ?? e;
+  }
+}
 async function withRuntime(f, code2) {
   const layer = f.layer.fork([[RUNTIME_CODE, code2]]);
   const base = new Block(f.chain, f.block, f.hash, void 0, {
@@ -663,26 +677,27 @@ async function buildBlock(f, parent, { like, transactions = [] } = {}) {
     }
   );
   const keep = (diff2) => work.pushStorageLayer().setAll(diff2);
-  keep((await work.call("Core_initialize_block", [header.toHex()])).storageDiff);
-  const inherent = await work.call("BlockBuilder_apply_extrinsic", [timestamp]);
+  keep((await ask(f, work, "Core_initialize_block", [header.toHex()])).storageDiff);
+  const inherent = await ask(f, work, "BlockBuilder_apply_extrinsic", [timestamp]);
   if (!inherent.result.startsWith("0x0000"))
     throw new Error(`the runtime refused the timestamp: ${inherent.result}`);
   keep(inherent.storageDiff);
   const outcomes = [];
   for (const tx of transactions) {
     try {
-      const r = await work.call("BlockBuilder_apply_extrinsic", [tx]);
+      const r = await ask(f, work, "BlockBuilder_apply_extrinsic", [tx]);
       outcomes.push(r.result);
       if (applied(r.result)) keep(r.storageDiff);
     } catch (e) {
+      if (readFailure(f, e)) throw e;
       outcomes.push(`cannot run here: ${String(e.message).slice(0, 160)}`);
     }
   }
-  keep((await work.call("BlockBuilder_finalize_block", [])).storageDiff);
+  keep((await ask(f, work, "BlockBuilder_finalize_block", [])).storageDiff);
   const diff = new Map(Object.entries(await work.storageDiff()));
   return { number, layer: parent.layer.fork(diff), diff, outcomes };
 }
-var StoreProvider, blockOn, stored2, effective, placeholderHash, AURA_LOG, applied;
+var StoreProvider, blockOn, readFailure, stored2, effective, placeholderHash, AURA_LOG, applied;
 var init_engine = __esm({
   "core/src/engine.ts"() {
     "use strict";
@@ -708,6 +723,14 @@ var init_engine = __esm({
       async disconnect() {
       }
       async send(method, p) {
+        try {
+          return await this.#answer(method, p);
+        } catch (e) {
+          this.store.failures.push(e);
+          throw e;
+        }
+      }
+      async #answer(method, p) {
         const { store } = this;
         if (method === "state_getStorage" && p[1] === store.hash) return store.get(p[0]);
         if (method === "state_getKeysPaged" && p[3] === store.hash) return store.page(p[0], p[1], p[2] ?? p[0]);
@@ -723,6 +746,10 @@ var init_engine = __esm({
       extrinsics: [],
       storage: layer
     });
+    readFailure = (f, e) => {
+      const text2 = String(e?.message ?? e);
+      return f.store.failures.findLast((x) => x === e || x.message !== "" && text2.includes(x.message));
+    };
     stored2 = async (layer, key2) => {
       const v = await layer.get(key2);
       return !v || v === "Deleted" ? null : v;
@@ -786,7 +813,7 @@ async function impersonate(f, layer, from, call) {
 async function applyCall(f, layer, { from, call, lift = [] }) {
   const during = layer.fork(lift);
   const tx = await impersonate(f, during, from, call);
-  const r = await blockOn(f, during).call("BlockBuilder_apply_extrinsic", [tx]);
+  const r = await ask(f, blockOn(f, during), "BlockBuilder_apply_extrinsic", [tx]);
   const error = refusal(f, r.result) ?? sudoRefusal(f, r.storageDiff);
   const system = f.entry("System.Number").prefix.slice(0, 34);
   const accounts = f.entry("System.Account").prefix;
@@ -1304,9 +1331,7 @@ async function applyStake(b, netuid, change2) {
   const cold = await stored2(b.changed, f.entry("Owner").key(hexToU8a3(hotkey)));
   if (!cold) throw new Usage(`slot ${change2.uid} has no coldkey`);
   const price = toBig(
-    (await blockOn(f, b.changed).call("SwapRuntimeApi_current_alpha_price", [
-      u8aToHex3(u16le(netuid))
-    ])).result
+    (await ask(f, blockOn(f, b.changed), "SwapRuntimeApi_current_alpha_price", [u8aToHex3(u16le(netuid))])).result
   );
   if (price === 0n) throw new NothingToMeasure(`subnet ${netuid} has no price for its alpha`);
   await b.callOnChanged(
@@ -1389,7 +1414,7 @@ async function largestValidator(f, layer, netuid) {
   if (best < 0) throw new NothingToMeasure(`subnet ${netuid} has no active validator`);
   return best;
 }
-var ALICE, RAO, MECHANISM_EMISSION, ZERO, TIMELOCKED, Branches, enumKey, admin, timersOf, hotkeyOf;
+var ALICE, RAO, MECHANISM_EMISSION, ZERO, TIMELOCKED, Branches, changesNothing, enumKey, admin, timersOf, hotkeyOf;
 var init_apply = __esm({
   "core/src/apply.ts"() {
     "use strict";
@@ -1455,6 +1480,7 @@ var init_apply = __esm({
         return kept;
       }
     };
+    changesNothing = (f, wrote) => wrote.filter((w) => w.name.startsWith("SubtensorModule.") && !w.name.endsWith("LastRateLimitedBlock")).every((w) => (w.before ?? f.entries.get(w.name)?.fallback ?? null) === w.after);
     enumKey = (f, netuid, name) => {
       const e = f.entry("LastRateLimitedBlock");
       const type = f.registry.createLookupType(e.keyTypeId);
@@ -1529,7 +1555,7 @@ var init_epochs = __esm({
     init_keys();
     key = (name, netuid) => u8aToHex4(mapPrefix("SubtensorModule", name)) + (netuid === void 0 ? "" : u8aToHex4(u16le(netuid)).slice(2));
     plainText = (text2, max = 60) => {
-      const clean = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replaceAll("::", ": :").trim();
+      const clean = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replace(/:(?=:)/g, ": ").trim();
       return clean.length > max ? `${clean.slice(0, max - 1)}\u2026` : clean;
     };
   }
@@ -2424,6 +2450,15 @@ var init_real_cases = __esm({
       "epoch_consensus=yuma": {
         cases: 1,
         equal: 1
+      },
+      liquid_alpha_enabled: {
+        cases: 1,
+        equal: 1
+      },
+      split: {
+        cases: 54,
+        equal: 54,
+        worstPercent: 1146703816879309e-21
       }
     };
   }
@@ -2470,12 +2505,13 @@ var init_real_cases2 = __esm({
 });
 
 // core/src/report-types.ts
-var MOVED_PERCENT, MOVED_ALPHA;
+var MOVED_PERCENT, MOVED_ALPHA, DUST;
 var init_report_types = __esm({
   "core/src/report-types.ts"() {
     "use strict";
     MOVED_PERCENT = 1;
     MOVED_ALPHA = 1e-3;
+    DUST = 1e-6;
   }
 });
 
@@ -2506,6 +2542,7 @@ function nextStep(r) {
   const report = r;
   if (r.control.misses.length)
     return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.';
+  if (r.change.inForce) return "This is already in force: sending it changes nothing.";
   const lost = losers(report);
   const heavy = overLimit(report, 10);
   const little = slightly(report, "down");
@@ -2593,8 +2630,7 @@ function describeReport(r, { max = 12 } = {}) {
   line("unchanged", controlText(r.control));
   line("changed", r.change.realCase.text);
   line("edits we made", r.edits.length ? "" : "none");
-  for (const e of r.edits)
-    out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before)} -> ${shown(e.after)}`);
+  for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`);
   if (r.send) line("sending it", r.send.text);
   else if (r.change.sender === "root") line("sending it", "an owner cannot send this: only root can");
   line("took", `${r.timing.seconds.toFixed(1)} s, ${plural(r.timing.requests, "read request")}`);
@@ -2614,7 +2650,7 @@ var init_report = __esm({
     losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
     winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha);
     slightly = (r, way) => r.slots.filter(
-      (s) => !s.moved && Math.max(s.before, s.after) >= MOVED_ALPHA && (way === "down" ? s.after < s.before : s.after > s.before)
+      (s) => !s.moved && Math.max(s.before, s.after) >= MOVED_ALPHA && (way === "down" ? s.before - s.after : s.after - s.before) > DUST
     );
     overLimit = (r, limit) => [...losers(r), ...slightly(r, "down")].filter((s) => s.pct !== null && s.pct < -limit);
     potsMoved = (r) => {
@@ -2633,7 +2669,14 @@ var init_report = __esm({
       if (r.change.sender === null) return "Talk to them before anybody does this.";
       return refusedNow(r).trim() || "Tell them before you send this.";
     };
-    shown = (v) => v === null ? "nothing" : v.length > 40 ? `${v.slice(0, 40)}...` : v;
+    shown = (before, after) => {
+      const [a, b] = [before ?? "", after ?? ""];
+      let same = 0;
+      while (same < a.length && a[same] === b[same]) same++;
+      const from = same > 32 ? same - 8 & ~1 : 0;
+      const cut = (v) => v === null ? "nothing" : `${from ? `(${from / 2 - 1} bytes)...` : ""}${v.slice(from, from + 40)}${v.length > from + 40 ? "..." : ""}`;
+      return `${cut(before)} -> ${cut(after)}`;
+    };
   }
 });
 
@@ -2959,6 +3002,7 @@ async function whatIf(o) {
         text: change2.text,
         moves,
         sender: change2.kind === "setting" ? change2.setting.sender : change2.kind === "split" ? "owner" : null,
+        inForce: change2.kind === "split" ? sameSplit(split) : change2.kind === "setting" && changesNothing(f, branches.wrote),
         wrote: branches.wrote,
         realCase: realCases(change2)
       },
@@ -2975,7 +3019,7 @@ async function whatIf(o) {
     await cache?.save(f.store).catch((err) => onStep?.(`could not keep the state for next time: ${err.message}`));
   }
 }
-var SLOT_LISTS, SLOT_FLAGS, lower, both, percent, potsAlpha;
+var SLOT_LISTS, SLOT_FLAGS, lower, both, percent, potsAlpha, sameSplit;
 var init_whatif = __esm({
   "core/src/whatif.ts"() {
     "use strict";
@@ -3018,6 +3062,7 @@ var init_whatif = __esm({
       owner: alpha(p.owner),
       gamma: alpha(p.gamma)
     });
+    sameSplit = ({ old, next }) => SPLIT_PARTS.every((p) => (old[p] > next[p] ? old[p] - next[p] : next[p] - old[p]) < ONE / 1000000n);
   }
 });
 
@@ -4308,13 +4353,14 @@ function checkFirstLine(program) {
   const found = program.includes("/") ? resolve(program) : (process.env.PATH ?? "").split(delimiter).map((d) => join3(d, program)).find((p) => existsSync2(p));
   if (!found || !existsSync2(found)) throw new Usage(`there is no program called ${program}`);
   const first = readFileSync2(found).subarray(0, 512).toString("latin1").split("\n")[0];
-  if (!first.startsWith("#!") || !/python|pypy/.test(first)) return;
+  if (!first.startsWith("#!") || !/python|pypy/.test(first)) return { python: PYTHON.test(program) };
   const words = first.split(/\s+/);
   const flag = skipsStartup(words.slice(words.findIndex((w) => /(python|pypy)[\d.]*$/.test(w)) + 1));
   if (flag)
     throw new Unsafe(
       `${found} starts Python with ${flag}, which skips the guard. Run it as: dryfork run -- python ${found}`
     );
+  return { python: true };
 }
 function safeEnvironment(n, home, report, from = process.env) {
   const env = {};
@@ -4341,7 +4387,10 @@ function safeEnvironment(n, home, report, from = process.env) {
 }
 async function runGuarded(command, n) {
   checkCommand(command, n.url);
-  checkFirstLine(command[0]);
+  if (!checkFirstLine(command[0]).python)
+    console.error(
+      `dryfork: ${command[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`
+    );
   const home = mkdtempSync(join3(tmpdir(), "dryfork-home-"));
   try {
     await writeDevWallet(home);
@@ -4364,7 +4413,7 @@ async function runGuarded(command, n) {
     rmSync(home, { recursive: true, force: true });
   }
 }
-var folder, alive, NETWORKS, FALLBACKS, WALLETS, NAMES, REAL_KEYS, isPython, skipsStartup, STARTUP;
+var folder, alive, NETWORKS, FALLBACKS, WALLETS, NAMES, REAL_KEYS, isPython, skipsStartup, PYTHON, STARTUP;
 var init_run = __esm({
   "cli/src/run.ts"() {
     "use strict";
@@ -4396,6 +4445,7 @@ var init_run = __esm({
       }
       return void 0;
     };
+    PYTHON = /(^|\/)(python|pypy)[\d.]*$/;
     STARTUP = ["../../python/src/dryfork/startup", "../python/src/dryfork/startup"].map((p) => fileURLToPath(new URL(p, import.meta.url))).find(existsSync2);
   }
 });
@@ -4576,7 +4626,7 @@ async function up(o) {
   A fork of mainnet after block ${node.forkedAt}, runtime ${node.spec}, with its own genesis hash: a signature made here is worth nothing there.
   Edits we made: ${node.edits.map((e) => e.label).join("; ")}
 
-  dryfork run -- btcli subnets list                     btcli and the SDK, unable to reach anything else
+  dryfork run -- btcli subnets list                     btcli and the SDK; their sockets reach this fork only
   dryfork delegate owner                                let the test wallet act for the owner of subnet ${o.netuid}
   dryfork as owner -- adminUtils.sudoSetTempo ${o.netuid} 360   one call as the owner, without a key
 
@@ -4672,6 +4722,9 @@ async function main(argv) {
     throw new Usage(`unknown command: ${positionals.join(" ")}`);
   if (cut >= 0 && command !== "run" && command !== "as")
     throw new Usage(`${command} takes nothing after "--"`);
+  const known = [...OPTIONS[command], "help", "version"];
+  const foreign = Object.keys(values).filter((k) => !known.includes(k));
+  if (foreign.length) throw new Usage(`${command} has no option ${foreign.map((k) => `--${k}`).join(", ")}`);
   const port = values.port === void 0 ? void 0 : wholeNumber("port", values.port);
   if (command === "run") return runGuarded(theirs, findRunning(port));
   if (command === "as" || command === "delegate") {
@@ -4771,7 +4824,7 @@ async function main(argv) {
     await node.close();
   }
 }
-var HELP, PACKAGE, wholeNumber, exitCode, CHANGES, changeText, lossLimit, reportCode, release, describePair;
+var HELP, PACKAGE, wholeNumber, exitCode, CHANGES, READ, OPTIONS, changeText, lossLimit, reportCode, release, describePair;
 var init_main = __esm({
   "cli/src/main.ts"() {
     "use strict";
@@ -4793,7 +4846,7 @@ Usage
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
-  dryfork run -- <command>                 run btcli or a script against it, unable to reach anything else
+  dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
   dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
   dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
 
@@ -4846,6 +4899,17 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       return 1;
     };
     CHANGES = ["set", "split", "silence", "stake", "weights"];
+    READ = ["netuid", "endpoint", "no-cache", "json"];
+    OPTIONS = {
+      "what-if": [...READ, ...CHANGES, "block", "fail-if-loss", "offline", "snapshot"],
+      upgrade: [...READ, "from", "to", "fail-if-loss", "offline", "snapshot"],
+      prove: [...READ, "block", "row", "set", "out", "offline", "snapshot"],
+      up: [...READ, "at", "port", "allow-origin", "offline", "snapshot"],
+      snapshot: [...READ, "block", "from", "snapshot", "local-node", "offline"],
+      run: ["port"],
+      as: ["port", "json"],
+      delegate: ["port", "json"]
+    };
     changeText = (values) => {
       const given = CHANGES.filter((k) => values[k] !== void 0);
       if (given.length !== 1 || values[given[0]].length !== 1)

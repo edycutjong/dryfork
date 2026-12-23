@@ -76,7 +76,7 @@ export const firstOpen = (s: Schedule, b: number): number | null => {
   return null
 }
 
-async function tryBlocks(f: Fork, netuid: number, head: number, owner: OwnerCall): Promise<Send> {
+export async function tryBlocks(f: Fork, netuid: number, head: number, owner: OwnerCall): Promise<Send> {
   const sub = u16le(netuid)
   const num = async (name: string, ...parts: Uint8Array[]) =>
     toNumber(await effective(f, f.layer, name, ...parts))

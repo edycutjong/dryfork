@@ -50,7 +50,7 @@ Usage
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
-  dryfork run -- <command>                 run btcli or a script against it, unable to reach anything else
+  dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
   dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
   dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
 
@@ -109,6 +109,19 @@ export const exitCode = (e: unknown): number => {
 }
 
 const CHANGES = ['set', 'split', 'silence', 'stake', 'weights'] as const
+
+const READ = ['netuid', 'endpoint', 'no-cache', 'json']
+/** which options each command takes: one that would be passed over in silence is a mistake to be told about */
+const OPTIONS: Record<string, readonly string[]> = {
+  'what-if': [...READ, ...CHANGES, 'block', 'fail-if-loss', 'offline', 'snapshot'],
+  upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot'],
+  prove: [...READ, 'block', 'row', 'set', 'out', 'offline', 'snapshot'],
+  up: [...READ, 'at', 'port', 'allow-origin', 'offline', 'snapshot'],
+  snapshot: [...READ, 'block', 'from', 'snapshot', 'local-node', 'offline'],
+  run: ['port'],
+  as: ['port', 'json'],
+  delegate: ['port', 'json'],
+}
 
 /** the one change on the command line, as the text the core's own parser takes */
 const changeText = (values: Record<string, unknown>): string => {
@@ -197,7 +210,7 @@ async function up(
   A fork of mainnet after block ${node.forkedAt}, runtime ${node.spec}, with its own genesis hash: a signature made here is worth nothing there.
   Edits we made: ${node.edits.map((e) => e.label).join('; ')}
 
-  dryfork run -- btcli subnets list                     btcli and the SDK, unable to reach anything else
+  dryfork run -- btcli subnets list                     btcli and the SDK; their sockets reach this fork only
   dryfork delegate owner                                let the test wallet act for the owner of subnet ${o.netuid}
   dryfork as owner -- adminUtils.sudoSetTempo ${o.netuid} 360   one call as the owner, without a key
 
@@ -304,6 +317,10 @@ export async function main(argv: string[]): Promise<number> {
     throw new Usage(`unknown command: ${positionals.join(' ')}`)
   if (cut >= 0 && command !== 'run' && command !== 'as')
     throw new Usage(`${command} takes nothing after "--"`)
+
+  const known = [...OPTIONS[command!]!, 'help', 'version']
+  const foreign = Object.keys(values).filter((k) => !known.includes(k))
+  if (foreign.length) throw new Usage(`${command} has no option ${foreign.map((k) => `--${k}`).join(', ')}`)
 
   const port = values.port === undefined ? undefined : wholeNumber('port', values.port)
   if (command === 'run') return runGuarded(theirs, findRunning(port))

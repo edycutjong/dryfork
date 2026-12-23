@@ -4,7 +4,7 @@ import { applyCall, editOf, storageName } from './calls.ts'
 import type { Change, Setting, WeightRow } from './change.ts'
 import { SPLIT_PARTS } from './change.ts'
 import type { Fork } from './engine.ts'
-import { blockOn, effective, stored } from './engine.ts'
+import { ask, blockOn, effective, stored } from './engine.ts'
 import { ChainRefused, NothingToMeasure, Usage } from './errors.ts'
 import {
   boolList,
@@ -93,6 +93,12 @@ export class Branches {
     return kept
   }
 }
+
+/** Did the call write anything but its fee and the clock that remembers it? Setting the value in force again changes nothing. */
+export const changesNothing = (f: Fork, wrote: readonly Edit[]): boolean =>
+  wrote
+    .filter((w) => w.name.startsWith('SubtensorModule.') && !w.name.endsWith('LastRateLimitedBlock'))
+    .every((w) => (w.before ?? f.entries.get(w.name)?.fallback ?? null) === w.after)
 
 export interface Lift {
   label: string
@@ -338,11 +344,8 @@ async function applyStake(
   const cold = await stored(b.changed, f.entry('Owner').key(hexToU8a(hotkey)))
   if (!cold) throw new Usage(`slot ${change.uid} has no coldkey`)
   const price = toBig(
-    (
-      await blockOn(f, b.changed).call('SwapRuntimeApi_current_alpha_price', [
-        u8aToHex(u16le(netuid)) as `0x${string}`,
-      ])
-    ).result,
+    (await ask(f, blockOn(f, b.changed), 'SwapRuntimeApi_current_alpha_price', [u8aToHex(u16le(netuid))]))
+      .result,
   )
   if (price === 0n) throw new NothingToMeasure(`subnet ${netuid} has no price for its alpha`)
   await b.callOnChanged(

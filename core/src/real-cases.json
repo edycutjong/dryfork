@@ -10,5 +10,14 @@
   "epoch_consensus=yuma": {
     "cases": 1,
     "equal": 1
+  },
+  "liquid_alpha_enabled": {
+    "cases": 1,
+    "equal": 1
+  },
+  "split": {
+    "cases": 54,
+    "equal": 54,
+    "worstPercent": 0.000001146703816879309
   }
 }

@@ -11,6 +11,8 @@ export interface Was<T = Alpha> {
 /** A slot counts as moved when its pay changes by this many percent or more, and is worth reading about at all. */
 export const MOVED_PERCENT = 1
 export const MOVED_ALPHA = 0.001
+/** less than this is rounding, and no slot's gain or loss: as much as pay may be off from its pots */
+export const DUST = 0.000001
 
 /** A stored value of the chain on both sides; null where that side has no such value. */
 export type SlotValues = Record<string, Was<number | boolean | null>>
@@ -84,6 +86,8 @@ export interface Report {
     moves: 'miners and validators' | 'validators only'
     /** who may send it on mainnet; null when it is not one call */
     sender: 'owner' | 'root' | null
+    /** the value was in force already: sending it changes nothing */
+    inForce?: boolean
     wrote: Edit[]
     realCase: RealCases
   }

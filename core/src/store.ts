@@ -48,6 +48,8 @@ export class Store {
   readonly guard: Guard
   readonly hash: Hex
   readonly kv = new Map<Hex, Hex | null>()
+  /** reads that failed, kept because the engine passes on their text only */
+  readonly failures: Error[] = []
   /** reads the loader did not foresee; each one costs a round trip */
   misses: { kind: 'get' | 'scan'; key: Hex }[] = []
   /** called before a missed key is fetched, so that its relatives can come along in the same request */
@@ -129,8 +131,13 @@ export class Store {
     if (known !== undefined) return known
     if (this.covering(key)) return null
     this.misses.push({ kind: 'get', key })
-    await this.onMiss?.(key)
-    await this.loadKeys([key])
+    try {
+      await this.onMiss?.(key)
+      await this.loadKeys([key])
+    } catch (e) {
+      this.failures.push(e as Error)
+      throw e
+    }
     return this.kv.get(key) ?? null
   }
 

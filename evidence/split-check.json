@@ -1,15 +1,15 @@
 {
  "summary": {
   "changes": 58,
-  "scored": 55,
-  "notScored": 3,
-  "withinOnePercent": 53,
+  "scored": 54,
+  "notScored": 4,
+  "withinOnePercent": 54,
   "worst": {
-   "alpha": 2951.59,
-   "percent": 100
+   "alpha": 3.49e-7,
+   "percent": 0.000001146703816879309
   },
   "median": {
-   "alpha": 1.68e-7,
+   "alpha": 1.48e-7,
    "percent": 1.8962931256173703e-7
   }
  },
@@ -489,32 +489,7 @@
     "validator": 40.99999,
     "miner": 29
    },
-   "miners": {
-    "ours": 0,
-    "mainnet": 2087.71,
-    "alpha": -2087.71,
-    "percent": 100
-   },
-   "owner": {
-    "ours": 0,
-    "mainnet": 2159.7,
-    "alpha": -2159.7,
-    "percent": 100
-   },
-   "validatorsWithRoot": {
-    "ours": 0,
-    "mainnet": 2951.59,
-    "alpha": -2951.59,
-    "percent": 100
-   },
-   "validatorsAlone": {
-    "ours": 0,
-    "mainnet": 123.306574006
-   },
-   "worst": {
-    "alpha": 2951.59,
-    "percent": 100
-   }
+   "notScored": "the split in force fills no pot, so there is nothing to divide again"
   },
   {
    "netuid": 93,
@@ -588,10 +563,10 @@
     "percent": 0
    },
    "owner": {
-    "ours": 0,
+    "ours": 64.619999999,
     "mainnet": 64.62,
-    "alpha": -64.62,
-    "percent": 100
+    "alpha": -1e-9,
+    "percent": 1.5475085112968121e-9
    },
    "validatorsWithRoot": {
     "ours": 20.822,
@@ -604,8 +579,8 @@
     "mainnet": 0.342943899
    },
    "worst": {
-    "alpha": 64.62,
-    "percent": 100
+    "alpha": 1e-9,
+    "percent": 1.5475085112968121e-9
    }
   },
   {
@@ -1087,7 +1062,7 @@
     "validator": 36.23999,
     "miner": 33
    },
-   "notScored": "the validators' new share would not cover root's part, and the chain refuses that"
+   "notScored": "the validators' new share would not cover the part root took in this epoch"
   },
   {
    "netuid": 44,

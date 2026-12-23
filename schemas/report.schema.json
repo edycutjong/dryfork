@@ -116,6 +116,10 @@
         "sender": {
           "enum": ["owner", "root", null]
         },
+        "inForce": {
+          "type": "boolean",
+          "description": "the value was in force already: sending it changes nothing"
+        },
         "wrote": {
           "type": "array",
           "items": {

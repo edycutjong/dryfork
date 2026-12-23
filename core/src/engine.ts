@@ -53,6 +53,14 @@ class StoreProvider {
   async connect() {}
   async disconnect() {}
   async send(method: string, p: any[]): Promise<any> {
+    try {
+      return await this.#answer(method, p)
+    } catch (e) {
+      this.store.failures.push(e as Error)
+      throw e
+    }
+  }
+  async #answer(method: string, p: any[]): Promise<any> {
     const { store } = this
     if (method === 'state_getStorage' && p[1] === store.hash) return store.get(p[0])
     if (method === 'state_getKeysPaged' && p[3] === store.hash) return store.page(p[0], p[1], p[2] ?? p[0])
@@ -122,6 +130,22 @@ export const blockOn = (f: Fork, layer: Layer, number = f.block, hash = f.hash):
     extrinsics: [],
     storage: layer as any,
   })
+
+/**
+ * Ask the runtime. When it needed something the node or the snapshot could not give, the engine reports only the text of
+ * that; the caller gets the error itself, so that it is not taken for a fault of the change.
+ */
+export async function ask(f: Fork, block: Block, method: string, args: Hex[]) {
+  try {
+    return await block.call(method, args as `0x${string}`[])
+  } catch (e) {
+    throw readFailure(f, e) ?? e
+  }
+}
+const readFailure = (f: Fork, e: unknown): Error | undefined => {
+  const text = String((e as Error)?.message ?? e)
+  return f.store.failures.findLast((x) => x === e || (x.message !== '' && text.includes(x.message)))
+}
 
 export interface Built {
   number: number
@@ -222,23 +246,24 @@ export async function buildBlock(
   )
   const keep = (diff: [Hex, Hex | null][]) => work.pushStorageLayer().setAll(diff as any)
 
-  keep((await work.call('Core_initialize_block', [header.toHex()])).storageDiff)
-  const inherent = await work.call('BlockBuilder_apply_extrinsic', [timestamp as `0x${string}`])
+  keep((await ask(f, work, 'Core_initialize_block', [header.toHex()])).storageDiff)
+  const inherent = await ask(f, work, 'BlockBuilder_apply_extrinsic', [timestamp])
   if (!inherent.result.startsWith('0x0000'))
     throw new Error(`the runtime refused the timestamp: ${inherent.result}`)
   keep(inherent.storageDiff)
   const outcomes: string[] = []
   for (const tx of transactions) {
     try {
-      const r = await work.call('BlockBuilder_apply_extrinsic', [tx as `0x${string}`])
+      const r = await ask(f, work, 'BlockBuilder_apply_extrinsic', [tx])
       outcomes.push(r.result)
       if (applied(r.result)) keep(r.storageDiff)
     } catch (e) {
+      if (readFailure(f, e)) throw e
       // for example a host function Chopsticks does not have, needed by drand.writePulse
       outcomes.push(`cannot run here: ${String((e as Error).message).slice(0, 160)}`)
     }
   }
-  keep((await work.call('BlockBuilder_finalize_block', [])).storageDiff)
+  keep((await ask(f, work, 'BlockBuilder_finalize_block', [])).storageDiff)
 
   const diff = new Map(Object.entries(await work.storageDiff()) as [Hex, Hex | null][])
   return { number, layer: parent.layer.fork(diff), diff, outcomes }

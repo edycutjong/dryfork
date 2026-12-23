@@ -1,6 +1,6 @@
 {
  "bittensor": "11.3.16",
- "date": "2026-12-23T13:28:34.024Z",
+ "date": "2026-12-23T15:32:50.025Z",
  "results": [
   {
    "name": "btcli sends test TAO",
@@ -20,6 +20,18 @@
   },
   {
    "name": "btcli changes a setting for the owner",
+   "ok": true
+  },
+  {
+   "name": "btcli reads that setting back from the fork",
+   "ok": true
+  },
+  {
+   "name": "btcli lists the subnets",
+   "ok": true
+  },
+  {
+   "name": "dryfork as: a call as the owner, without a key",
    "ok": true
   },
   {

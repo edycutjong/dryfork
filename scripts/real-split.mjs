@@ -73,6 +73,11 @@ const slots = back.slots
   // the report's "after" is the old split; the owner's change goes the other way
   .map((s) => ({ uid: s.uid, hotkey: s.hotkey, role: s.role, withoutTheChange: s.after, asItWas: s.before }))
   .sort((x, y) => y.asItWas - y.withoutTheChange - (x.asItWas - x.withoutTheChange))
+// the report's "after" is the old split, so its two names would read the wrong way round here
+const named = ({ neverPaidPercent: _, ...totals }) =>
+  Object.fromEntries(
+    Object.entries(totals).map(([k, v]) => [k, { withoutTheChange: v.after, asItWas: v.before }]),
+  )
 const shares = (s) => Object.fromEntries(SPLIT_PARTS.map((p) => [p, percentOf(s[p])]))
 const out = {
   netuid,
@@ -89,7 +94,7 @@ const out = {
   whoGainedAndLost: {
     gained: slots.filter((s) => s.asItWas > s.withoutTheChange).length,
     lost: slots.filter((s) => s.asItWas < s.withoutTheChange).length,
-    totals: back.totals,
+    totals: named(back.totals),
     slots,
   },
   payWithOurPots: {

@@ -1,6 +1,6 @@
 import type { Proof } from './prove.ts'
 import type { Report, SlotReport, Was } from './report-types.ts'
-import { MOVED_ALPHA, MOVED_PERCENT } from './report-types.ts'
+import { DUST, MOVED_ALPHA, MOVED_PERCENT } from './report-types.ts'
 
 /** A proof in words. A verdict never stands without its counts. */
 export function describeProof(p: Proof): string {
@@ -52,7 +52,7 @@ export const slightly = (r: Report, way: 'down' | 'up'): SlotReport[] =>
     (s) =>
       !s.moved &&
       Math.max(s.before, s.after) >= MOVED_ALPHA &&
-      (way === 'down' ? s.after < s.before : s.after > s.before),
+      (way === 'down' ? s.before - s.after : s.after - s.before) > DUST,
   )
 
 /** slots that lose more than a limit in percent; pay held back from the owner's own slots does not count */
@@ -84,6 +84,7 @@ export function nextStep(r: Omit<Report, 'next'>): string {
   const report = r as Report
   if (r.control.misses.length)
     return 'Do not act on this report: its unchanged side does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.'
+  if (r.change.inForce) return 'This is already in force: sending it changes nothing.'
   const lost = losers(report)
   const heavy = overLimit(report, 10)
   const little = slightly(report, 'down')
@@ -111,7 +112,18 @@ export function controlText(c: Report['control']): string {
   return `equal to mainnet only with that block's own ${plural(t.inBlock, 'transaction')} (${t.applied} applied): ${counts}. ${plural(t.differWithout, 'value')} differ without them. Gain and loss are built without them`
 }
 
-const shown = (v: string | null) => (v === null ? 'nothing' : v.length > 40 ? `${v.slice(0, 40)}...` : v)
+/** both values, cut to the part where they begin to differ: two long lists often start alike */
+const shown = (before: string | null, after: string | null): string => {
+  const [a, b] = [before ?? '', after ?? '']
+  let same = 0
+  while (same < a.length && a[same] === b[same]) same++
+  const from = same > 32 ? (same - 8) & ~1 : 0
+  const cut = (v: string | null) =>
+    v === null
+      ? 'nothing'
+      : `${from ? `(${from / 2 - 1} bytes)...` : ''}${v.slice(from, from + 40)}${v.length > from + 40 ? '...' : ''}`
+  return `${cut(before)} -> ${cut(after)}`
+}
 
 /** A report in words, for a terminal. */
 export function describeReport(r: Report, { max = 12 } = {}): string {
@@ -186,8 +198,7 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
   line('unchanged', controlText(r.control))
   line('changed', r.change.realCase.text)
   line('edits we made', r.edits.length ? '' : 'none')
-  for (const e of r.edits)
-    out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before)} -> ${shown(e.after)}`)
+  for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`)
   if (r.send) line('sending it', r.send.text)
   else if (r.change.sender === 'root') line('sending it', 'an owner cannot send this: only root can')
   line('took', `${r.timing.seconds.toFixed(1)} s, ${plural(r.timing.requests, 'read request')}`)

@@ -1,6 +1,6 @@
 import { hexToU8a } from '@polkadot/util'
 import type { Fork } from './engine.ts'
-import { blockOn, stored } from './engine.ts'
+import { ask, blockOn, stored } from './engine.ts'
 import type { Diff, Layer } from './layer.ts'
 import type { Hex } from './store.ts'
 import { MAP_LENGTH } from './store.ts'
@@ -110,7 +110,7 @@ export async function applyCall(
 ): Promise<CallResult> {
   const during = layer.fork(lift)
   const tx = await impersonate(f, during, from, call)
-  const r = await blockOn(f, during).call('BlockBuilder_apply_extrinsic', [tx as `0x${string}`])
+  const r = await ask(f, blockOn(f, during), 'BlockBuilder_apply_extrinsic', [tx])
   const error = refusal(f, r.result) ?? sudoRefusal(f, r.storageDiff as [Hex, Hex | null][])
   const system = f.entry('System.Number').prefix.slice(0, 34)
   const accounts = f.entry('System.Account').prefix

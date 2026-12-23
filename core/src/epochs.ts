@@ -60,7 +60,7 @@ export const plainText = (text: string, max = 60): string => {
     // biome-ignore lint/suspicious/noControlCharactersInRegex: they are what we remove
     .filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c))
     .join('')
-    .replaceAll('::', ': :')
+    .replace(/:(?=:)/g, ': ')
     .trim()
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }
