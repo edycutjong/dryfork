@@ -46,6 +46,19 @@ export class DiskCache implements Cache {
     await this.#write(this.#state(store.hash), gzipSync(JSON.stringify(saved)))
   }
 
+  /** released runtimes share the folder with the ones read from the chain: same bytes, same name */
+  readonly codes = {
+    load: async (sha: string): Promise<Uint8Array | null> => {
+      try {
+        const code = await readFile(this.#runtime(sha))
+        return createHash('sha256').update(code).digest('hex') === sha ? code : null
+      } catch {
+        return null
+      }
+    },
+    save: (sha: string, code: Uint8Array) => this.#write(this.#runtime(sha), code),
+  }
+
   #state(hash: string) {
     return join(this.root, 'state', `${hash}.json.gz`)
   }

@@ -48,6 +48,7 @@
   "files": [
     "dist",
     "core/src",
+    "evidence/*.json",
     "LICENSE",
     "NOTICE",
     "README.md"

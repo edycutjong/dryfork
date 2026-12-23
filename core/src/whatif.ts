@@ -223,7 +223,7 @@ export async function baseReport({ e, a, b, branches, control, split, fill }: Pa
     : { before: alpha(before.owner), after: alpha(after.owner) }
   const sides = (pick: (p: Pay) => bigint) => ({ before: alpha(pick(a.pay)), after: alpha(pick(b.pay)) })
   const slots = await slotReports(netuid, a, b)
-  const { comparison: _, ...check } = control
+  const { comparison: _, alone: __, ...check } = control
   return {
     version: 1 as const,
     notForecast: `Epoch ${real.number}, which already happened. Not a forecast of the next one.`,

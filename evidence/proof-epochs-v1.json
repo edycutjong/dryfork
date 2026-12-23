@@ -1,0 +1,995 @@
+{
+ "rule": "dryfork-proof-v1",
+ "written": "2026-12-22T19:26:33.666Z",
+ "seedBlock": 9780215,
+ "seedHash": "0xaf356b66ae5ec7931c6b56252586d03f44cf1a2fbbe3b068f11905a5aafc8f5c",
+ "eras": [
+  {
+   "spec": 508,
+   "from": 9737441,
+   "to": 9750432,
+   "active": 140,
+   "classified": 45,
+   "stats": {
+    "incentiveMoved": 20,
+    "reveals": 33,
+    "mech": 10
+   }
+  },
+  {
+   "spec": 509,
+   "from": 9750434,
+   "to": 9751810,
+   "active": 140,
+   "classified": 45,
+   "stats": {
+    "incentiveMoved": 15,
+    "reveals": 29,
+    "mech": 10
+   }
+  },
+  {
+   "spec": 600,
+   "from": 9751812,
+   "to": 9773891,
+   "active": 142,
+   "classified": 45,
+   "stats": {
+    "incentiveMoved": 20,
+    "reveals": 31,
+    "mech": 10
+   }
+  },
+  {
+   "spec": 601,
+   "from": 9773893,
+   "to": 9780213,
+   "active": 142,
+   "classified": 45,
+   "stats": {
+    "incentiveMoved": 15,
+    "reveals": 30,
+    "mech": 10
+   }
+  }
+ ],
+ "requests": 652,
+ "rows": [
+  {
+   "row": 1,
+   "set": "J",
+   "spec": 508,
+   "netuid": 44,
+   "block": 9738063,
+   "why": "judge subnet"
+  },
+  {
+   "row": 2,
+   "set": "J",
+   "spec": 508,
+   "netuid": 80,
+   "block": 9742707,
+   "why": "judge subnet"
+  },
+  {
+   "row": 3,
+   "set": "J",
+   "spec": 508,
+   "netuid": 114,
+   "block": 9747353,
+   "why": "judge subnet"
+  },
+  {
+   "row": 4,
+   "set": "R",
+   "spec": 508,
+   "netuid": 37,
+   "block": 9744910,
+   "why": "uniform draw"
+  },
+  {
+   "row": 5,
+   "set": "R",
+   "spec": 508,
+   "netuid": 6,
+   "block": 9746741,
+   "why": "uniform draw"
+  },
+  {
+   "row": 6,
+   "set": "R",
+   "spec": 508,
+   "netuid": 110,
+   "block": 9741957,
+   "why": "uniform draw"
+  },
+  {
+   "row": 7,
+   "set": "R",
+   "spec": 508,
+   "netuid": 80,
+   "block": 9738027,
+   "why": "uniform draw"
+  },
+  {
+   "row": 8,
+   "set": "R",
+   "spec": 508,
+   "netuid": 108,
+   "block": 9745105,
+   "why": "uniform draw"
+  },
+  {
+   "row": 9,
+   "set": "R",
+   "spec": 508,
+   "netuid": 14,
+   "block": 9743493,
+   "why": "uniform draw"
+  },
+  {
+   "row": 10,
+   "set": "R",
+   "spec": 508,
+   "netuid": 13,
+   "block": 9742054,
+   "why": "uniform draw"
+  },
+  {
+   "row": 11,
+   "set": "R",
+   "spec": 508,
+   "netuid": 57,
+   "block": 9742502,
+   "why": "uniform draw"
+  },
+  {
+   "row": 12,
+   "set": "R",
+   "spec": 508,
+   "netuid": 58,
+   "block": 9738199,
+   "why": "uniform draw"
+  },
+  {
+   "row": 13,
+   "set": "R",
+   "spec": 508,
+   "netuid": 20,
+   "block": 9744568,
+   "why": "uniform draw"
+  },
+  {
+   "row": 14,
+   "set": "R",
+   "spec": 508,
+   "netuid": 26,
+   "block": 9745751,
+   "why": "uniform draw"
+  },
+  {
+   "row": 15,
+   "set": "R",
+   "spec": 508,
+   "netuid": 59,
+   "block": 9741872,
+   "why": "uniform draw"
+  },
+  {
+   "row": 16,
+   "set": "R",
+   "spec": 508,
+   "netuid": 127,
+   "block": 9739060,
+   "why": "uniform draw"
+  },
+  {
+   "row": 17,
+   "set": "R",
+   "spec": 508,
+   "netuid": 34,
+   "block": 9744913,
+   "why": "uniform draw"
+  },
+  {
+   "row": 18,
+   "set": "R",
+   "spec": 508,
+   "netuid": 24,
+   "block": 9744923,
+   "why": "uniform draw"
+  },
+  {
+   "row": 19,
+   "set": "H",
+   "spec": 508,
+   "netuid": 107,
+   "block": 9749520,
+   "why": "several mechanisms; 9 incentive slots moved, 11 reveals, 2 mech, 100 uids"
+  },
+  {
+   "row": 20,
+   "set": "H",
+   "spec": 508,
+   "netuid": 87,
+   "block": 9749540,
+   "why": "several mechanisms; 0 incentive slots moved, 3 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 21,
+   "set": "H",
+   "spec": 508,
+   "netuid": 68,
+   "block": 9749559,
+   "why": "several mechanisms; 0 incentive slots moved, 5 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 22,
+   "set": "H",
+   "spec": 508,
+   "netuid": 70,
+   "block": 9749433,
+   "why": "several mechanisms; 0 incentive slots moved, 4 reveals, 2 mech, 128 uids"
+  },
+  {
+   "row": 23,
+   "set": "H",
+   "spec": 508,
+   "netuid": 12,
+   "block": 9749615,
+   "why": "weights revealed in the block; 1 incentive slots moved, 1 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 24,
+   "set": "H",
+   "spec": 508,
+   "netuid": 89,
+   "block": 9749539,
+   "why": "weights revealed in the block; 26 incentive slots moved, 13 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 25,
+   "set": "H",
+   "spec": 508,
+   "netuid": 93,
+   "block": 9749534,
+   "why": "weights revealed in the block; 0 incentive slots moved, 8 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 26,
+   "set": "H",
+   "spec": 508,
+   "netuid": 91,
+   "block": 9749536,
+   "why": "weights revealed in the block; 0 incentive slots moved, 4 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 27,
+   "set": "H",
+   "spec": 508,
+   "netuid": 5,
+   "block": 9749622,
+   "why": "incentive moved, 256 uids; 116 incentive slots moved, 2 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 28,
+   "set": "H",
+   "spec": 508,
+   "netuid": 32,
+   "block": 9749595,
+   "why": "incentive moved, 256 uids; 96 incentive slots moved, 1 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 29,
+   "set": "H",
+   "spec": 508,
+   "netuid": 13,
+   "block": 9749614,
+   "why": "incentive moved, 256 uids; 32 incentive slots moved, 9 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 30,
+   "set": "H",
+   "spec": 508,
+   "netuid": 50,
+   "block": 9749577,
+   "why": "incentive moved, 256 uids; 89 incentive slots moved, 0 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 31,
+   "set": "J",
+   "spec": 509,
+   "netuid": 44,
+   "block": 9751023,
+   "why": "judge subnet"
+  },
+  {
+   "row": 32,
+   "set": "J",
+   "spec": 509,
+   "netuid": 80,
+   "block": 9751347,
+   "why": "judge subnet"
+  },
+  {
+   "row": 33,
+   "set": "J",
+   "spec": 509,
+   "netuid": 114,
+   "block": 9750953,
+   "why": "judge subnet"
+  },
+  {
+   "row": 34,
+   "set": "R",
+   "spec": 509,
+   "netuid": 2,
+   "block": 9750705,
+   "why": "uniform draw"
+  },
+  {
+   "row": 35,
+   "set": "R",
+   "spec": 509,
+   "netuid": 2,
+   "block": 9751065,
+   "why": "uniform draw"
+  },
+  {
+   "row": 36,
+   "set": "R",
+   "spec": 509,
+   "netuid": 17,
+   "block": 9751410,
+   "why": "uniform draw"
+  },
+  {
+   "row": 37,
+   "set": "R",
+   "spec": 509,
+   "netuid": 106,
+   "block": 9750601,
+   "why": "uniform draw"
+  },
+  {
+   "row": 38,
+   "set": "R",
+   "spec": 509,
+   "netuid": 118,
+   "block": 9750949,
+   "why": "uniform draw"
+  },
+  {
+   "row": 39,
+   "set": "R",
+   "spec": 509,
+   "netuid": 111,
+   "block": 9751316,
+   "why": "uniform draw"
+  },
+  {
+   "row": 40,
+   "set": "R",
+   "spec": 509,
+   "netuid": 104,
+   "block": 9750963,
+   "why": "uniform draw"
+  },
+  {
+   "row": 41,
+   "set": "R",
+   "spec": 509,
+   "netuid": 30,
+   "block": 9751037,
+   "why": "uniform draw"
+  },
+  {
+   "row": 42,
+   "set": "R",
+   "spec": 509,
+   "netuid": 4,
+   "block": 9751063,
+   "why": "uniform draw"
+  },
+  {
+   "row": 43,
+   "set": "R",
+   "spec": 509,
+   "netuid": 129,
+   "block": 9750930,
+   "why": "uniform draw"
+  },
+  {
+   "row": 44,
+   "set": "R",
+   "spec": 509,
+   "netuid": 109,
+   "block": 9750737,
+   "why": "uniform draw"
+  },
+  {
+   "row": 45,
+   "set": "R",
+   "spec": 509,
+   "netuid": 83,
+   "block": 9751344,
+   "why": "uniform draw"
+  },
+  {
+   "row": 46,
+   "set": "R",
+   "spec": 509,
+   "netuid": 15,
+   "block": 9751052,
+   "why": "uniform draw"
+  },
+  {
+   "row": 47,
+   "set": "R",
+   "spec": 509,
+   "netuid": 122,
+   "block": 9750945,
+   "why": "uniform draw"
+  },
+  {
+   "row": 48,
+   "set": "R",
+   "spec": 509,
+   "netuid": 75,
+   "block": 9751352,
+   "why": "uniform draw"
+  },
+  {
+   "row": 49,
+   "set": "H",
+   "spec": 509,
+   "netuid": 93,
+   "block": 9751694,
+   "why": "several mechanisms; 0 incentive slots moved, 8 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 50,
+   "set": "H",
+   "spec": 509,
+   "netuid": 87,
+   "block": 9751700,
+   "why": "several mechanisms; 0 incentive slots moved, 3 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 51,
+   "set": "H",
+   "spec": 509,
+   "netuid": 68,
+   "block": 9751719,
+   "why": "several mechanisms; 0 incentive slots moved, 6 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 52,
+   "set": "H",
+   "spec": 509,
+   "netuid": 104,
+   "block": 9751683,
+   "why": "several mechanisms; 0 incentive slots moved, 0 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 53,
+   "set": "H",
+   "spec": 509,
+   "netuid": 12,
+   "block": 9751775,
+   "why": "weights revealed in the block; 0 incentive slots moved, 1 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 54,
+   "set": "H",
+   "spec": 509,
+   "netuid": 70,
+   "block": 9751593,
+   "why": "weights revealed in the block; 0 incentive slots moved, 4 reveals, 2 mech, 128 uids"
+  },
+  {
+   "row": 55,
+   "set": "H",
+   "spec": 509,
+   "netuid": 89,
+   "block": 9751699,
+   "why": "weights revealed in the block; 16 incentive slots moved, 9 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 56,
+   "set": "H",
+   "spec": 509,
+   "netuid": 107,
+   "block": 9751680,
+   "why": "weights revealed in the block; 10 incentive slots moved, 12 reveals, 2 mech, 100 uids"
+  },
+  {
+   "row": 57,
+   "set": "H",
+   "spec": 509,
+   "netuid": 13,
+   "block": 9751774,
+   "why": "incentive moved, 256 uids; 100 incentive slots moved, 10 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 58,
+   "set": "H",
+   "spec": 509,
+   "netuid": 61,
+   "block": 9751726,
+   "why": "incentive moved, 256 uids; 76 incentive slots moved, 15 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 59,
+   "set": "H",
+   "spec": 509,
+   "netuid": 22,
+   "block": 9751765,
+   "why": "incentive moved, 256 uids; 114 incentive slots moved, 2 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 60,
+   "set": "J",
+   "spec": 600,
+   "netuid": 44,
+   "block": 9753903,
+   "why": "judge subnet"
+  },
+  {
+   "row": 61,
+   "set": "J",
+   "spec": 600,
+   "netuid": 80,
+   "block": 9769347,
+   "why": "judge subnet"
+  },
+  {
+   "row": 62,
+   "set": "J",
+   "spec": 600,
+   "netuid": 114,
+   "block": 9761393,
+   "why": "judge subnet"
+  },
+  {
+   "row": 63,
+   "set": "R",
+   "spec": 600,
+   "netuid": 93,
+   "block": 9757814,
+   "why": "uniform draw"
+  },
+  {
+   "row": 64,
+   "set": "R",
+   "spec": 600,
+   "netuid": 120,
+   "block": 9762107,
+   "why": "uniform draw"
+  },
+  {
+   "row": 65,
+   "set": "R",
+   "spec": 600,
+   "netuid": 55,
+   "block": 9770092,
+   "why": "uniform draw"
+  },
+  {
+   "row": 66,
+   "set": "R",
+   "spec": 600,
+   "netuid": 89,
+   "block": 9771859,
+   "why": "uniform draw"
+  },
+  {
+   "row": 67,
+   "set": "R",
+   "spec": 600,
+   "netuid": 36,
+   "block": 9756403,
+   "why": "uniform draw"
+  },
+  {
+   "row": 68,
+   "set": "R",
+   "spec": 600,
+   "netuid": 133,
+   "block": 9758143,
+   "why": "uniform draw"
+  },
+  {
+   "row": 69,
+   "set": "R",
+   "spec": 600,
+   "netuid": 99,
+   "block": 9758521,
+   "why": "uniform draw"
+  },
+  {
+   "row": 70,
+   "set": "R",
+   "spec": 600,
+   "netuid": 15,
+   "block": 9768332,
+   "why": "uniform draw"
+  },
+  {
+   "row": 71,
+   "set": "R",
+   "spec": 600,
+   "netuid": 101,
+   "block": 9773646,
+   "why": "uniform draw"
+  },
+  {
+   "row": 72,
+   "set": "R",
+   "spec": 600,
+   "netuid": 114,
+   "block": 9760313,
+   "why": "uniform draw"
+  },
+  {
+   "row": 73,
+   "set": "R",
+   "spec": 600,
+   "netuid": 121,
+   "block": 9760306,
+   "why": "uniform draw"
+  },
+  {
+   "row": 74,
+   "set": "R",
+   "spec": 600,
+   "netuid": 71,
+   "block": 9761436,
+   "why": "uniform draw"
+  },
+  {
+   "row": 75,
+   "set": "R",
+   "spec": 600,
+   "netuid": 14,
+   "block": 9756093,
+   "why": "uniform draw"
+  },
+  {
+   "row": 76,
+   "set": "R",
+   "spec": 600,
+   "netuid": 105,
+   "block": 9769322,
+   "why": "uniform draw"
+  },
+  {
+   "row": 77,
+   "set": "R",
+   "spec": 600,
+   "netuid": 24,
+   "block": 9752843,
+   "why": "uniform draw"
+  },
+  {
+   "row": 78,
+   "set": "H",
+   "spec": 600,
+   "netuid": 87,
+   "block": 9772220,
+   "why": "several mechanisms; 0 incentive slots moved, 3 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 79,
+   "set": "H",
+   "spec": 600,
+   "netuid": 120,
+   "block": 9772187,
+   "why": "several mechanisms; 97 incentive slots moved, 0 reveals, 2 mech, 1000 uids"
+  },
+  {
+   "row": 80,
+   "set": "H",
+   "spec": 600,
+   "netuid": 68,
+   "block": 9772239,
+   "why": "several mechanisms; 0 incentive slots moved, 7 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 81,
+   "set": "H",
+   "spec": 600,
+   "netuid": 89,
+   "block": 9772219,
+   "why": "several mechanisms; 30 incentive slots moved, 15 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 82,
+   "set": "H",
+   "spec": 600,
+   "netuid": 107,
+   "block": 9772200,
+   "why": "weights revealed in the block; 14 incentive slots moved, 12 reveals, 2 mech, 100 uids"
+  },
+  {
+   "row": 83,
+   "set": "H",
+   "spec": 600,
+   "netuid": 93,
+   "block": 9772214,
+   "why": "weights revealed in the block; 0 incentive slots moved, 8 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 84,
+   "set": "H",
+   "spec": 600,
+   "netuid": 12,
+   "block": 9772295,
+   "why": "weights revealed in the block; 1 incentive slots moved, 1 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 85,
+   "set": "H",
+   "spec": 600,
+   "netuid": 70,
+   "block": 9772113,
+   "why": "weights revealed in the block; 0 incentive slots moved, 4 reveals, 2 mech, 128 uids"
+  },
+  {
+   "row": 86,
+   "set": "H",
+   "spec": 600,
+   "netuid": 28,
+   "block": 9772279,
+   "why": "incentive moved, 256 uids; 63 incentive slots moved, 12 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 87,
+   "set": "H",
+   "spec": 600,
+   "netuid": 51,
+   "block": 9772256,
+   "why": "incentive moved, 256 uids; 33 incentive slots moved, 3 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 88,
+   "set": "H",
+   "spec": 600,
+   "netuid": 13,
+   "block": 9772294,
+   "why": "incentive moved, 256 uids; 124 incentive slots moved, 11 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 89,
+   "set": "J",
+   "spec": 601,
+   "netuid": 44,
+   "block": 9776223,
+   "why": "judge subnet"
+  },
+  {
+   "row": 90,
+   "set": "J",
+   "spec": 601,
+   "netuid": 80,
+   "block": 9779067,
+   "why": "judge subnet"
+  },
+  {
+   "row": 91,
+   "set": "J",
+   "spec": 601,
+   "netuid": 114,
+   "block": 9779033,
+   "why": "judge subnet"
+  },
+  {
+   "row": 92,
+   "set": "R",
+   "spec": 601,
+   "netuid": 89,
+   "block": 9778339,
+   "why": "uniform draw"
+  },
+  {
+   "row": 93,
+   "set": "R",
+   "spec": 601,
+   "netuid": 70,
+   "block": 9779313,
+   "why": "uniform draw"
+  },
+  {
+   "row": 94,
+   "set": "R",
+   "spec": 601,
+   "netuid": 34,
+   "block": 9776233,
+   "why": "uniform draw"
+  },
+  {
+   "row": 95,
+   "set": "R",
+   "spec": 601,
+   "netuid": 92,
+   "block": 9775128,
+   "why": "uniform draw"
+  },
+  {
+   "row": 96,
+   "set": "R",
+   "spec": 601,
+   "netuid": 140,
+   "block": 9779651,
+   "why": "uniform draw"
+  },
+  {
+   "row": 97,
+   "set": "R",
+   "spec": 601,
+   "netuid": 68,
+   "block": 9777279,
+   "why": "uniform draw"
+  },
+  {
+   "row": 98,
+   "set": "R",
+   "spec": 601,
+   "netuid": 124,
+   "block": 9779743,
+   "why": "uniform draw"
+  },
+  {
+   "row": 99,
+   "set": "R",
+   "spec": 601,
+   "netuid": 58,
+   "block": 9776359,
+   "why": "uniform draw"
+  },
+  {
+   "row": 100,
+   "set": "R",
+   "spec": 601,
+   "netuid": 113,
+   "block": 9774849,
+   "why": "uniform draw"
+  },
+  {
+   "row": 101,
+   "set": "R",
+   "spec": 601,
+   "netuid": 119,
+   "block": 9779748,
+   "why": "uniform draw"
+  },
+  {
+   "row": 102,
+   "set": "R",
+   "spec": 601,
+   "netuid": 63,
+   "block": 9778724,
+   "why": "uniform draw"
+  },
+  {
+   "row": 103,
+   "set": "R",
+   "spec": 601,
+   "netuid": 104,
+   "block": 9776523,
+   "why": "uniform draw"
+  },
+  {
+   "row": 104,
+   "set": "R",
+   "spec": 601,
+   "netuid": 71,
+   "block": 9774396,
+   "why": "uniform draw"
+  },
+  {
+   "row": 105,
+   "set": "R",
+   "spec": 601,
+   "netuid": 44,
+   "block": 9774783,
+   "why": "uniform draw"
+  },
+  {
+   "row": 106,
+   "set": "R",
+   "spec": 601,
+   "netuid": 102,
+   "block": 9775085,
+   "why": "uniform draw"
+  },
+  {
+   "row": 107,
+   "set": "H",
+   "spec": 601,
+   "netuid": 87,
+   "block": 9778340,
+   "why": "several mechanisms; 0 incentive slots moved, 3 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 108,
+   "set": "H",
+   "spec": 601,
+   "netuid": 70,
+   "block": 9778233,
+   "why": "several mechanisms; 0 incentive slots moved, 4 reveals, 2 mech, 128 uids"
+  },
+  {
+   "row": 109,
+   "set": "H",
+   "spec": 601,
+   "netuid": 104,
+   "block": 9778323,
+   "why": "several mechanisms; 0 incentive slots moved, 0 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 110,
+   "set": "H",
+   "spec": 601,
+   "netuid": 44,
+   "block": 9778383,
+   "why": "several mechanisms; 0 incentive slots moved, 0 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 111,
+   "set": "H",
+   "spec": 601,
+   "netuid": 107,
+   "block": 9778320,
+   "why": "weights revealed in the block; 13 incentive slots moved, 17 reveals, 2 mech, 100 uids"
+  },
+  {
+   "row": 112,
+   "set": "H",
+   "spec": 601,
+   "netuid": 93,
+   "block": 9778334,
+   "why": "weights revealed in the block; 0 incentive slots moved, 8 reveals, 2 mech, 256 uids"
+  },
+  {
+   "row": 113,
+   "set": "H",
+   "spec": 601,
+   "netuid": 68,
+   "block": 9778359,
+   "why": "weights revealed in the block; 0 incentive slots moved, 8 reveals, 2 mech, 64 uids"
+  },
+  {
+   "row": 114,
+   "set": "H",
+   "spec": 601,
+   "netuid": 15,
+   "block": 9778412,
+   "why": "weights revealed in the block; 0 incentive slots moved, 3 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 115,
+   "set": "H",
+   "spec": 601,
+   "netuid": 28,
+   "block": 9778399,
+   "why": "incentive moved, 256 uids; 65 incentive slots moved, 4 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 116,
+   "set": "H",
+   "spec": 601,
+   "netuid": 32,
+   "block": 9778395,
+   "why": "incentive moved, 256 uids; 113 incentive slots moved, 1 reveals, 1 mech, 256 uids"
+  },
+  {
+   "row": 117,
+   "set": "H",
+   "spec": 601,
+   "netuid": 83,
+   "block": 9778344,
+   "why": "incentive moved, 256 uids; 115 incentive slots moved, 0 reveals, 1 mech, 256 uids"
+  }
+ ]
+}

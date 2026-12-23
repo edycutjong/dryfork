@@ -1,0 +1,64 @@
+[
+ {
+  "spec": 601,
+  "sha256": "8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
+  "block": 9773893,
+  "blockHash": "0x0350123ddd02c3d745d148dc1c9b27d01d58f5e79d4f3c54fb7793bbf2400f0d",
+  "recorded": 601,
+  "wholeBlock": {
+   "keys": 4685,
+   "equal": 4676,
+   "differing": {
+    "System.EventCount": 1,
+    "System.BlockWeight": 1,
+    "System.Events": 1,
+    "System.Digest": 1,
+    "Drand.NextUnsignedAt": 1,
+    "Drand.LastStoredRound": 1,
+    "Drand.OldestStoredRound": 1,
+    "Ethereum.BlockHash": 1,
+    "Ethereum.CurrentBlock": 1
+   }
+  },
+  "transactions": {
+   "inBlock": 6,
+   "applied": 1,
+   "outcomes": {
+    "mevShield.announceNextKey: applied": 1,
+    "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`": 5
+   }
+  }
+ },
+ {
+  "spec": 602,
+  "sha256": "a51f9c77a2d76230c5afba374451e15d5c6203fe722e57b08735bc8dc1fc021f",
+  "block": 9781145,
+  "blockHash": "0xc0e5c6a92b38045e753ff556065b93a695b552cd466f58569d59339e7297f7c4",
+  "recorded": 602,
+  "wholeBlock": {
+   "keys": 5356,
+   "equal": 5347,
+   "differing": {
+    "System.EventCount": 1,
+    "System.BlockWeight": 1,
+    "System.Events": 1,
+    "System.Digest": 1,
+    "Drand.NextUnsignedAt": 1,
+    "Drand.LastStoredRound": 1,
+    "Drand.OldestStoredRound": 1,
+    "Ethereum.BlockHash": 1,
+    "Ethereum.CurrentBlock": 1
+   }
+  },
+  "transactions": {
+   "inBlock": 8,
+   "applied": 3,
+   "outcomes": {
+    "mevShield.announceNextKey: applied": 1,
+    "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`": 5,
+    "subtensorModule.setMechanismWeights: applied": 1,
+    "balances.transferKeepAlive: applied": 1
+   }
+  }
+ }
+]

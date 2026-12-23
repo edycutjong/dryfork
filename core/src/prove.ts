@@ -36,6 +36,8 @@ export async function openEpoch(
 
 export interface Checked extends ControlCheck {
   comparison: Comparison
+  /** the block built without transactions; the same object unless it was built again */
+  alone: Comparison
 }
 
 /**
@@ -47,13 +49,15 @@ export async function checkControl(
   start: Layer,
   built: Built,
   onStep?: Steps,
+  { replay = true } = {},
 ): Promise<Checked> {
   const { f, real, netuid } = e
-  let comparison = await compareEpoch(f, netuid, built, real.hash)
+  const alone = await compareEpoch(f, netuid, built, real.hash)
+  let comparison = alone
   if (!comparison.epochRan) throw new NoEpoch(`subnet ${netuid} had no epoch in block ${real.number}`)
   const without = comparison.differences.length
   let transactions: ControlCheck['transactions'] = null
-  if (without) {
+  if (without && replay) {
     onStep?.(`${without} values differ from mainnet; building the block again with its own transactions`)
     const parent = { number: f.block, hash: f.hash, layer: start }
     const again = await buildBlock(f, parent, { like: real, transactions: real.extrinsics.slice(1) })
@@ -71,6 +75,7 @@ export async function checkControl(
   }
   return {
     comparison,
+    alone,
     checked: true,
     entries: comparison.entries,
     equal: comparison.equal,

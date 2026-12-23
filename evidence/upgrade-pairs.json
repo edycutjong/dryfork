@@ -1,0 +1,5850 @@
+[
+ {
+  "version": 1,
+  "notForecast": "Epoch 9750233, which already happened. Not a forecast of the next one.",
+  "netuid": 114,
+  "subnetName": "bitts.io",
+  "epochBlock": 9750233,
+  "blockHash": "0xe57f1e4b9234674c4323ef46c230f827b3c9db19f8a51c81f058d0d709d619b5",
+  "mode": "rewind",
+  "epochMode": {
+   "control": "yuma",
+   "changed": "yuma"
+  },
+  "pot": {
+   "blocks": 360,
+   "of": 360,
+   "dividedAgain": false,
+   "control": {
+    "miner": 118.47,
+    "validator": 70.51110384,
+    "root": 37.18889616,
+    "owner": 64.62,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 118.47,
+    "validator": 70.51110384,
+    "root": 37.18889616,
+    "owner": 64.62,
+    "gamma": 0
+   }
+  },
+  "fill": {
+   "control": {
+    "miner": 0.33,
+    "validator": 0.196414403,
+    "root": 0.103585597,
+    "owner": 0.18,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 0.33,
+    "validator": 0.196414403,
+    "root": 0.103585597,
+    "owner": 0.18,
+    "gamma": 0
+   }
+  },
+  "edits": [],
+  "control": {
+   "checked": true,
+   "entries": 446,
+   "equal": 446,
+   "moved": 181,
+   "movedEqual": 181,
+   "transactions": null,
+   "misses": [],
+   "outsideResultSet": {
+    "System.EventCount": 1,
+    "System.BlockWeight": 1,
+    "System.Events": 1,
+    "System.Digest": 1,
+    "System.Account": 1,
+    "SubtensorModule.SubnetAlphaIn": 1,
+    "SubtensorModule.SubnetVolume": 1,
+    "SubtensorModule.TotalTaoBurned": 1,
+    "SubtensorModule.TotalStake": 1,
+    "SubtensorModule.SubnetAlphaOut": 1,
+    "SubtensorModule.SubnetTAO": 1,
+    "SubtensorModule.TaoBurnedThisBlock": 1,
+    "Balances.TotalIssuance": 1,
+    "Ethereum.CurrentTransactionStatuses": 1,
+    "Ethereum.BlockHash": 1,
+    "Ethereum.CurrentReceipts": 1,
+    "Ethereum.CurrentBlock": 1
+   }
+  },
+  "slots": [
+   {
+    "uid": 0,
+    "hotkey": "0xdaf2cfb892672555a5c8bb550ea2fc3b4668adf4d6b2a47005c82e3516ce1a55",
+    "role": [
+     "owner",
+     "validator"
+    ],
+    "before": 35.893378123,
+    "after": 35.893378123,
+    "pct": 0,
+    "moved": false,
+    "withheld": {
+     "before": 0,
+     "after": 0
+    },
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 29.432734371,
+      "after": 29.432734371
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 6.460643752,
+      "after": 6.460643752
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 33927,
+      "after": 33927
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 33656,
+      "after": 33656
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 1,
+    "hotkey": "0xfc60d783375e62bd086191bed2f7cf693875c90fb153166f6aa9df442f03cf21",
+    "role": [
+     "validator"
+    ],
+    "before": 2.766850946,
+    "after": 2.766850946,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 2.268830442,
+      "after": 2.268830442
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.498020504,
+      "after": 0.498020504
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 1837,
+      "after": 1837
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 1815,
+      "after": 1815
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 3,
+    "hotkey": "0xb4c087119097fbe3985298eef52f35ef6271c48322a8c2d430902a9cc38d9473",
+    "role": [
+     "validator"
+    ],
+    "before": 1.168610647,
+    "after": 1.168610647,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.78189091,
+      "after": 0.78189091
+     },
+     "root": {
+      "before": 0.375039873,
+      "after": 0.375039873
+     },
+     "take": {
+      "before": 0.011679864,
+      "after": 0.011679864
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 909,
+      "after": 909
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 905,
+      "after": 905
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 4,
+    "hotkey": "0x163d8fbedbffcd26563403ab54e5b2d0d89dd718390fba7ee7ed97981cda9b7f",
+    "role": [
+     "validator"
+    ],
+    "before": 0.7436821,
+    "after": 0.7436821,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.609822727,
+      "after": 0.609822727
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.133859373,
+      "after": 0.133859373
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5410,
+      "after": 5410
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5332,
+      "after": 5332
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 5,
+    "hotkey": "0x56a9aee6291bd03ab6d36d4d13e2bebae7cd403518066c72fba1b417d6ddd748",
+    "role": [
+     "validator"
+    ],
+    "before": 14.809559734,
+    "after": 14.809559734,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 8.373564994,
+      "after": 8.373564994
+     },
+     "root": {
+      "before": 6.43599474,
+      "after": 6.43599474
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 17327,
+      "after": 17327
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 16954,
+      "after": 16954
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 26,
+    "hotkey": "0x1884335bee700ca429a81ceaa053d7d464818458edec3a195b3bac6b2407ce60",
+    "role": [
+     "validator"
+    ],
+    "before": 0.00585097,
+    "after": 0.00585097,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.004797823,
+      "after": 0.004797823
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.001053147,
+      "after": 0.001053147
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5283,
+      "after": 5283
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5247,
+      "after": 5247
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 29,
+    "hotkey": "0x9e82e2b8eaeea73ea2c39787a24709827b18464f58c568ba0f014253cebe3a52",
+    "role": [
+     "validator"
+    ],
+    "before": 0.180772798,
+    "after": 0.180772798,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.178323325,
+      "after": 0.178323325
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.002449473,
+      "after": 0.002449473
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 141,
+      "after": 141
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 154,
+      "after": 154
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 36,
+    "hotkey": "0x589373b030c841c7a2795fe385043303bd74a258db9c6456746306559df4e955",
+    "role": [
+     "miner"
+    ],
+    "before": 5.759319738,
+    "after": 5.759319738,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 5.759319738,
+      "after": 5.759319738
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3177,
+      "after": 3177
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 5.759319738,
+      "after": 5.759319738,
+      "values": {
+       "incentive": {
+        "before": 3177,
+        "after": 3177
+       },
+       "consensusByMechanism": {
+        "before": 3177,
+        "after": 3177
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 74,
+    "hotkey": "0x3eae62955e61677f3e6a5755ee96c645c5ae5b27093cb560cdf311f0994a3b78",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000595329,
+    "after": 0.000595329,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000488173,
+      "after": 0.000488173
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000107156,
+      "after": 0.000107156
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 643,
+      "after": 643
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 641,
+      "after": 641
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 81,
+    "hotkey": "0x383cd88e1459a7032cb49638773dfc30a2842c335bf312adea80c8d847672c1b",
+    "role": [
+     "miner"
+    ],
+    "before": 8.909479766,
+    "after": 8.909479766,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.909479766,
+      "after": 8.909479766
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 4914,
+      "after": 4914
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.909479766,
+      "after": 8.909479766,
+      "values": {
+       "incentive": {
+        "before": 4914,
+        "after": 4914
+       },
+       "consensusByMechanism": {
+        "before": 4914,
+        "after": 4914
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 92,
+    "hotkey": "0xd4e61e8b440e35a634460573319705c5659f6c707f93a95ceba9845bc1dcfe3d",
+    "role": [
+     "miner"
+    ],
+    "before": 0.438853225,
+    "after": 0.438853225,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0.438853225,
+      "after": 0.438853225
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 242,
+      "after": 242
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0.438853225,
+      "after": 0.438853225,
+      "values": {
+       "incentive": {
+        "before": 242,
+        "after": 242
+       },
+       "consensusByMechanism": {
+        "before": 242,
+        "after": 242
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 125,
+    "hotkey": "0xd23985beb6184760de5bfcb8ef1f60fc272d696a412e47196643f965a4cc7e61",
+    "role": [
+     "miner"
+    ],
+    "before": 36.471488641,
+    "after": 36.471488641,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 36.471488641,
+      "after": 36.471488641
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 20119,
+      "after": 20119
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 59,
+      "after": 59
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 36.471488641,
+      "after": 36.471488641,
+      "values": {
+       "incentive": {
+        "before": 20119,
+        "after": 20119
+       },
+       "consensusByMechanism": {
+        "before": 20119,
+        "after": 20119
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 131,
+    "hotkey": "0xe61e40b43139b314609a0aa37ae8d8094596ab9fc96181bd6d71270e9fc28241",
+    "role": [
+     "miner"
+    ],
+    "before": 8.746801331,
+    "after": 8.746801331,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.746801331,
+      "after": 8.746801331
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 4825,
+      "after": 4825
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.746801331,
+      "after": 8.746801331,
+      "values": {
+       "incentive": {
+        "before": 4825,
+        "after": 4825
+       },
+       "consensusByMechanism": {
+        "before": 4825,
+        "after": 4825
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 145,
+    "hotkey": "0xfa24f30c0c0f55358a7fb6fad827cd92aaf5144aeeb2fba41bc1a94c32654e3d",
+    "role": [
+     "miner"
+    ],
+    "before": 8.909479766,
+    "after": 8.909479766,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.909479766,
+      "after": 8.909479766
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 4914,
+      "after": 4914
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.909479766,
+      "after": 8.909479766,
+      "values": {
+       "incentive": {
+        "before": 4914,
+        "after": 4914
+       },
+       "consensusByMechanism": {
+        "before": 4914,
+        "after": 4914
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 147,
+    "hotkey": "0xae4d2b900c0f65bb0b459ca69160c4510ad32fe80cbcb87a9170f9e8d66f7618",
+    "role": [
+     "miner"
+    ],
+    "before": 5.940283666,
+    "after": 5.940283666,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 5.940283666,
+      "after": 5.940283666
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3276,
+      "after": 3276
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 5.940283666,
+      "after": 5.940283666,
+      "values": {
+       "incentive": {
+        "before": 3276,
+        "after": 3276
+       },
+       "consensusByMechanism": {
+        "before": 3276,
+        "after": 3276
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 182,
+    "hotkey": "0x70831868b8c5a4d6e183654f087a69d5381b7f26635aac605e5442d5bba2de14",
+    "role": [
+     "miner"
+    ],
+    "before": 41.322205479,
+    "after": 41.322205479,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 41.322205479,
+      "after": 41.322205479
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 22795,
+      "after": 22795
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 66,
+      "after": 66
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 41.322205479,
+      "after": 41.322205479,
+      "values": {
+       "incentive": {
+        "before": 22795,
+        "after": 22795
+       },
+       "consensusByMechanism": {
+        "before": 22795,
+        "after": 22795
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 192,
+    "hotkey": "0x90fba2e46a5d43ee8ec62803301d6e93ba903e56d4eafe8e2b01b04fb2ed637d",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000032378,
+    "after": 0.000032378,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000026551,
+      "after": 0.000026551
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000005827,
+      "after": 0.000005827
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 217,
+    "hotkey": "0xb4b882d739f6b25ba1b4ed1ab2e4571356b411ecab1615157da301e53a799740",
+    "role": [
+     "miner"
+    ],
+    "before": 2.302088388,
+    "after": 2.302088388,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 2.302088388,
+      "after": 2.302088388
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 1269,
+      "after": 1269
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 2.302088388,
+      "after": 2.302088388,
+      "values": {
+       "incentive": {
+        "before": 1269,
+        "after": 1269
+       },
+       "consensusByMechanism": {
+        "before": 1269,
+        "after": 1269
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "slotCount": 256,
+  "totals": {
+   "miners": {
+    "before": 118.8,
+    "after": 118.8
+   },
+   "withheld": {
+    "before": 0,
+    "after": 0
+   },
+   "validatorsOwn": {
+    "before": 41.650479316,
+    "after": 41.650479316
+   },
+   "root": {
+    "before": 6.811034613,
+    "after": 6.811034613
+   },
+   "take": {
+    "before": 7.107819096,
+    "after": 7.107819096
+   },
+   "outside": {
+    "before": 52.430666966,
+    "after": 52.430666966
+   },
+   "validators": {
+    "before": 107.999999991,
+    "after": 107.999999991
+   },
+   "owner": {
+    "before": 64.799999999,
+    "after": 64.799999999
+   },
+   "neverPaidPercent": 19.225
+  },
+  "kind": "upgrade",
+  "runtime": {
+   "spec": 508,
+   "sha256": "bfdc937db26ae7d8790c4c93ea02553ad0d90149aea73105f33d664c967adcef",
+   "source": "release",
+   "migrations": "none"
+  },
+  "upgradedTo": {
+   "spec": 509,
+   "sha256": "947874af6ddcc2cb46ff3c70c36993ae06d0f13754b9b2cbac3edec76945fee2",
+   "source": "release",
+   "migrations": "run"
+  },
+  "change": {
+   "kind": "runtime",
+   "text": "runtime v508 -> v509",
+   "moves": "miners and validators",
+   "sender": null,
+   "wrote": [],
+   "realCase": {
+    "source": "none",
+    "text": "Mainnet never ran this epoch under v509, so only the v508 side is checked.",
+    "cases": 0,
+    "equal": 0
+   }
+  },
+  "send": null,
+  "next": "No change: no slot moved, and the pots fill as before.",
+  "timing": {
+   "seconds": 93.781,
+   "requests": 295,
+   "throttled": 0
+  }
+ },
+ {
+  "version": 1,
+  "notForecast": "Epoch 9751673, which already happened. Not a forecast of the next one.",
+  "netuid": 114,
+  "subnetName": "bitts.io",
+  "epochBlock": 9751673,
+  "blockHash": "0xf5d31dd81ea262322b54455d8854acfcd32b8dd6d5c7c2add09c13cb8f06fce5",
+  "mode": "rewind",
+  "epochMode": {
+   "control": "yuma",
+   "changed": "yuma"
+  },
+  "pot": {
+   "blocks": 360,
+   "of": 360,
+   "dividedAgain": false,
+   "control": {
+    "miner": 118.47,
+    "validator": 70.516772683,
+    "root": 37.183227317,
+    "owner": 64.62,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 118.47,
+    "validator": 70.516772683,
+    "root": 37.183227317,
+    "owner": 64.62,
+    "gamma": 0
+   }
+  },
+  "fill": {
+   "control": {
+    "miner": 0.33,
+    "validator": 0.196430256,
+    "root": 0.103569744,
+    "owner": 0.18,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 0.33,
+    "validator": 0.196430256,
+    "root": 0.103569744,
+    "owner": 0.18,
+    "gamma": 0
+   }
+  },
+  "edits": [],
+  "control": {
+   "checked": true,
+   "entries": 446,
+   "equal": 446,
+   "moved": 181,
+   "movedEqual": 181,
+   "transactions": null,
+   "misses": [],
+   "outsideResultSet": {
+    "System.EventCount": 1,
+    "System.BlockWeight": 1,
+    "System.Events": 1,
+    "System.Digest": 1,
+    "System.Account": 1,
+    "SubtensorModule.SubnetVolume": 1,
+    "SubtensorModule.TotalTaoBurned": 1,
+    "SubtensorModule.TotalStake": 1,
+    "SubtensorModule.SubnetTAO": 1,
+    "SubtensorModule.TaoBurnedThisBlock": 1,
+    "Balances.TotalIssuance": 1,
+    "Lending.ShortClosedCountedThisBlock": 1,
+    "Ethereum.BlockHash": 1,
+    "Ethereum.CurrentBlock": 1
+   }
+  },
+  "slots": [
+   {
+    "uid": 0,
+    "hotkey": "0xdaf2cfb892672555a5c8bb550ea2fc3b4668adf4d6b2a47005c82e3516ce1a55",
+    "role": [
+     "owner",
+     "validator"
+    ],
+    "before": 36.043695279,
+    "after": 36.043695279,
+    "pct": 0,
+    "moved": false,
+    "withheld": {
+     "before": 0,
+     "after": 0
+    },
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 29.555995127,
+      "after": 29.555995127
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 6.487700152,
+      "after": 6.487700152
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 33934,
+      "after": 33934
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 33449,
+      "after": 33449
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 1,
+    "hotkey": "0xfc60d783375e62bd086191bed2f7cf693875c90fb153166f6aa9df442f03cf21",
+    "role": [
+     "validator"
+    ],
+    "before": 2.763559722,
+    "after": 2.763559722,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 2.266131623,
+      "after": 2.266131623
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.497428099,
+      "after": 0.497428099
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 1837,
+      "after": 1837
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 1813,
+      "after": 1813
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 3,
+    "hotkey": "0xb4c087119097fbe3985298eef52f35ef6271c48322a8c2d430902a9cc38d9473",
+    "role": [
+     "validator"
+    ],
+    "before": 1.170496482,
+    "after": 1.170496482,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.783186598,
+      "after": 0.783186598
+     },
+     "root": {
+      "before": 0.375611171,
+      "after": 0.375611171
+     },
+     "take": {
+      "before": 0.011698713,
+      "after": 0.011698713
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 911,
+      "after": 911
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 903,
+      "after": 903
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 4,
+    "hotkey": "0x163d8fbedbffcd26563403ab54e5b2d0d89dd718390fba7ee7ed97981cda9b7f",
+    "role": [
+     "validator"
+    ],
+    "before": 0.741723212,
+    "after": 0.741723212,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.60821643,
+      "after": 0.60821643
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.133506782,
+      "after": 0.133506782
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5411,
+      "after": 5411
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5334,
+      "after": 5334
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 5,
+    "hotkey": "0x56a9aee6291bd03ab6d36d4d13e2bebae7cd403518066c72fba1b417d6ddd748",
+    "role": [
+     "validator"
+    ],
+    "before": 14.757204664,
+    "after": 14.757204664,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 8.370032526,
+      "after": 8.370032526
+     },
+     "root": {
+      "before": 6.387172138,
+      "after": 6.387172138
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 17351,
+      "after": 17351
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 17161,
+      "after": 17161
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 26,
+    "hotkey": "0x1884335bee700ca429a81ceaa053d7d464818458edec3a195b3bac6b2407ce60",
+    "role": [
+     "validator"
+    ],
+    "before": 0.005856489,
+    "after": 0.005856489,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.004802348,
+      "after": 0.004802348
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.001054141,
+      "after": 0.001054141
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5296,
+      "after": 5296
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5242,
+      "after": 5242
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 29,
+    "hotkey": "0x9e82e2b8eaeea73ea2c39787a24709827b18464f58c568ba0f014253cebe3a52",
+    "role": [
+     "validator"
+    ],
+    "before": 0.117648245,
+    "after": 0.117648245,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.11605411,
+      "after": 0.11605411
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.001594135,
+      "after": 0.001594135
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 92,
+      "after": 92
+     },
+     "validatorTrust": {
+      "before": 64239,
+      "after": 64239
+     },
+     "stakeWeight": {
+      "before": 153,
+      "after": 153
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 36,
+    "hotkey": "0x589373b030c841c7a2795fe385043303bd74a258db9c6456746306559df4e955",
+    "role": [
+     "miner"
+    ],
+    "before": 6.547939037,
+    "after": 6.547939037,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 6.547939037,
+      "after": 6.547939037
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3612,
+      "after": 3612
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 6.547939037,
+      "after": 6.547939037,
+      "values": {
+       "incentive": {
+        "before": 3612,
+        "after": 3612
+       },
+       "consensusByMechanism": {
+        "before": 3612,
+        "after": 3612
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 74,
+    "hotkey": "0x3eae62955e61677f3e6a5755ee96c645c5ae5b27093cb560cdf311f0994a3b78",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000596531,
+    "after": 0.000596531,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000489159,
+      "after": 0.000489159
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000107372,
+      "after": 0.000107372
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 645,
+      "after": 645
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 640,
+      "after": 640
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 81,
+    "hotkey": "0x383cd88e1459a7032cb49638773dfc30a2842c335bf312adea80c8d847672c1b",
+    "role": [
+     "miner"
+    ],
+    "before": 8.909521203,
+    "after": 8.909521203,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.909521203,
+      "after": 8.909521203
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 4914,
+      "after": 4914
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.909521203,
+      "after": 8.909521203,
+      "values": {
+       "incentive": {
+        "before": 4914,
+        "after": 4914
+       },
+       "consensusByMechanism": {
+        "before": 4914,
+        "after": 4914
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 92,
+    "hotkey": "0xd4e61e8b440e35a634460573319705c5659f6c707f93a95ceba9845bc1dcfe3d",
+    "role": [
+     "miner"
+    ],
+    "before": 0.489242124,
+    "after": 0.489242124,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0.489242124,
+      "after": 0.489242124
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 269,
+      "after": 269
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0.489242124,
+      "after": 0.489242124,
+      "values": {
+       "incentive": {
+        "before": 269,
+        "after": 269
+       },
+       "consensusByMechanism": {
+        "before": 269,
+        "after": 269
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 125,
+    "hotkey": "0xd23985beb6184760de5bfcb8ef1f60fc272d696a412e47196643f965a4cc7e61",
+    "role": [
+     "miner"
+    ],
+    "before": 34.962906245,
+    "after": 34.962906245,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 34.962906245,
+      "after": 34.962906245
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 19286,
+      "after": 19286
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 63,
+      "after": 63
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 34.962906245,
+      "after": 34.962906245,
+      "values": {
+       "incentive": {
+        "before": 19286,
+        "after": 19286
+       },
+       "consensusByMechanism": {
+        "before": 19286,
+        "after": 19286
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 131,
+    "hotkey": "0xe61e40b43139b314609a0aa37ae8d8094596ab9fc96181bd6d71270e9fc28241",
+    "role": [
+     "miner"
+    ],
+    "before": 9.944836872,
+    "after": 9.944836872,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 9.944836872,
+      "after": 9.944836872
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 5485,
+      "after": 5485
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 9.944836872,
+      "after": 9.944836872,
+      "values": {
+       "incentive": {
+        "before": 5485,
+        "after": 5485
+       },
+       "consensusByMechanism": {
+        "before": 5485,
+        "after": 5485
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 145,
+    "hotkey": "0xfa24f30c0c0f55358a7fb6fad827cd92aaf5144aeeb2fba41bc1a94c32654e3d",
+    "role": [
+     "miner"
+    ],
+    "before": 8.909521204,
+    "after": 8.909521204,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.909521204,
+      "after": 8.909521204
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 4914,
+      "after": 4914
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.909521204,
+      "after": 8.909521204,
+      "values": {
+       "incentive": {
+        "before": 4914,
+        "after": 4914
+       },
+       "consensusByMechanism": {
+        "before": 4914,
+        "after": 4914
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 147,
+    "hotkey": "0xae4d2b900c0f65bb0b459ca69160c4510ad32fe80cbcb87a9170f9e8d66f7618",
+    "role": [
+     "miner"
+    ],
+    "before": 5.940710327,
+    "after": 5.940710327,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 5.940710327,
+      "after": 5.940710327
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3277,
+      "after": 3277
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 5.940710327,
+      "after": 5.940710327,
+      "values": {
+       "incentive": {
+        "before": 3277,
+        "after": 3277
+       },
+       "consensusByMechanism": {
+        "before": 3277,
+        "after": 3277
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 182,
+    "hotkey": "0x70831868b8c5a4d6e183654f087a69d5381b7f26635aac605e5442d5bba2de14",
+    "role": [
+     "miner"
+    ],
+    "before": 40.482942486,
+    "after": 40.482942486,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 40.482942486,
+      "after": 40.482942486
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 22332,
+      "after": 22332
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 71,
+      "after": 71
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 40.482942486,
+      "after": 40.482942486,
+      "values": {
+       "incentive": {
+        "before": 22332,
+        "after": 22332
+       },
+       "consensusByMechanism": {
+        "before": 22332,
+        "after": 22332
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 192,
+    "hotkey": "0x90fba2e46a5d43ee8ec62803301d6e93ba903e56d4eafe8e2b01b04fb2ed637d",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000031983,
+    "after": 0.000031983,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000026227,
+      "after": 0.000026227
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000005756,
+      "after": 0.000005756
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 217,
+    "hotkey": "0xb4b882d739f6b25ba1b4ed1ab2e4571356b411ecab1615157da301e53a799740",
+    "role": [
+     "miner"
+    ],
+    "before": 2.612380502,
+    "after": 2.612380502,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 2.612380502,
+      "after": 2.612380502
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 1441,
+      "after": 1441
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 2.612380502,
+      "after": 2.612380502,
+      "values": {
+       "incentive": {
+        "before": 1441,
+        "after": 1441
+       },
+       "consensusByMechanism": {
+        "before": 1441,
+        "after": 1441
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "slotCount": 256,
+  "totals": {
+   "miners": {
+    "before": 118.8,
+    "after": 118.8
+   },
+   "withheld": {
+    "before": 0,
+    "after": 0
+   },
+   "validatorsOwn": {
+    "before": 41.704934148,
+    "after": 41.704934148
+   },
+   "root": {
+    "before": 6.762783309,
+    "after": 6.762783309
+   },
+   "take": {
+    "before": 7.13309515,
+    "after": 7.13309515
+   },
+   "outside": {
+    "before": 52.399187389,
+    "after": 52.399187389
+   },
+   "validators": {
+    "before": 107.999999996,
+    "after": 107.999999996
+   },
+   "owner": {
+    "before": 64.799999999,
+    "after": 64.799999999
+   },
+   "neverPaidPercent": 19.225
+  },
+  "kind": "upgrade",
+  "runtime": {
+   "spec": 509,
+   "sha256": "947874af6ddcc2cb46ff3c70c36993ae06d0f13754b9b2cbac3edec76945fee2",
+   "source": "release",
+   "migrations": "none"
+  },
+  "upgradedTo": {
+   "spec": 600,
+   "sha256": "628afc39f74e0974718b16c4c6b21cca50e5d9f7b80ba6fa786f74bbb55ed6a0",
+   "source": "release",
+   "migrations": "run"
+  },
+  "change": {
+   "kind": "runtime",
+   "text": "runtime v509 -> v600",
+   "moves": "miners and validators",
+   "sender": null,
+   "wrote": [],
+   "realCase": {
+    "source": "none",
+    "text": "Mainnet never ran this epoch under v600, so only the v509 side is checked.",
+    "cases": 0,
+    "equal": 0
+   }
+  },
+  "send": null,
+  "next": "No change: no slot moved, and the pots fill as before.",
+  "timing": {
+   "seconds": 88.421,
+   "requests": 590,
+   "throttled": 0
+  }
+ },
+ {
+  "version": 1,
+  "notForecast": "Epoch 9773633, which already happened. Not a forecast of the next one.",
+  "netuid": 114,
+  "subnetName": "bitts.io",
+  "epochBlock": 9773633,
+  "blockHash": "0xdc56906b5737dc658ce27b1aebcce31556947c30158ffb4767790891a02bfecc",
+  "mode": "rewind",
+  "epochMode": {
+   "control": "yuma",
+   "changed": "yuma"
+  },
+  "pot": {
+   "blocks": 360,
+   "of": 360,
+   "dividedAgain": false,
+   "control": {
+    "miner": 186.68,
+    "validator": 70.626695718,
+    "root": 37.073304282,
+    "owner": 64.62,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 186.68,
+    "validator": 70.626695718,
+    "root": 37.073304282,
+    "owner": 64.62,
+    "gamma": 0
+   }
+  },
+  "fill": {
+   "control": {
+    "miner": 0.52,
+    "validator": 0.196754137,
+    "root": 0.103245863,
+    "owner": 0.18,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 0.52,
+    "validator": 0.196754137,
+    "root": 0.103245863,
+    "owner": 0.18,
+    "gamma": 0
+   }
+  },
+  "edits": [],
+  "control": {
+   "checked": true,
+   "entries": 440,
+   "equal": 440,
+   "moved": 176,
+   "movedEqual": 176,
+   "transactions": null,
+   "misses": [],
+   "outsideResultSet": {
+    "System.EventCount": 1,
+    "System.BlockWeight": 1,
+    "System.Events": 1,
+    "System.Digest": 1,
+    "System.Account": 1,
+    "SubtensorModule.SubnetAlphaIn": 1,
+    "SubtensorModule.SubnetVolume": 1,
+    "SubtensorModule.TotalTaoBurned": 1,
+    "SubtensorModule.TotalStake": 1,
+    "SubtensorModule.SubnetAlphaOut": 1,
+    "SubtensorModule.SubnetTAO": 1,
+    "SubtensorModule.TaoBurnedThisBlock": 1,
+    "Balances.TotalIssuance": 1,
+    "Ethereum.BlockHash": 1,
+    "Ethereum.CurrentBlock": 1
+   }
+  },
+  "slots": [
+   {
+    "uid": 0,
+    "hotkey": "0xdaf2cfb892672555a5c8bb550ea2fc3b4668adf4d6b2a47005c82e3516ce1a55",
+    "role": [
+     "owner",
+     "validator"
+    ],
+    "before": 35.458723308,
+    "after": 35.458723308,
+    "pct": 0,
+    "moved": false,
+    "withheld": {
+     "before": 0,
+     "after": 0
+    },
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 29.076315433,
+      "after": 29.076315433
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 6.382407875,
+      "after": 6.382407875
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 33974,
+      "after": 33974
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 33497,
+      "after": 33497
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 1,
+    "hotkey": "0xfc60d783375e62bd086191bed2f7cf693875c90fb153166f6aa9df442f03cf21",
+    "role": [
+     "validator"
+    ],
+    "before": 2.681563391,
+    "after": 2.681563391,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 2.198894257,
+      "after": 2.198894257
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.482669134,
+      "after": 0.482669134
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 1795,
+      "after": 1795
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 1769,
+      "after": 1769
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 3,
+    "hotkey": "0xb4c087119097fbe3985298eef52f35ef6271c48322a8c2d430902a9cc38d9473",
+    "role": [
+     "validator"
+    ],
+    "before": 1.302867584,
+    "after": 1.302867584,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.923338437,
+      "after": 0.923338437
+     },
+     "root": {
+      "before": 0.36650743,
+      "after": 0.36650743
+     },
+     "take": {
+      "before": 0.013021717,
+      "after": 0.013021717
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 978,
+      "after": 978
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 964,
+      "after": 964
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 4,
+    "hotkey": "0x163d8fbedbffcd26563403ab54e5b2d0d89dd718390fba7ee7ed97981cda9b7f",
+    "role": [
+     "validator"
+    ],
+    "before": 0.719094526,
+    "after": 0.719094526,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.589660804,
+      "after": 0.589660804
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.129433722,
+      "after": 0.129433722
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5320,
+      "after": 5320
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5246,
+      "after": 5246
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 5,
+    "hotkey": "0x56a9aee6291bd03ab6d36d4d13e2bebae7cd403518066c72fba1b417d6ddd748",
+    "role": [
+     "validator"
+    ],
+    "before": 15.491143044,
+    "after": 15.491143044,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 9.14417473,
+      "after": 9.14417473
+     },
+     "root": {
+      "before": 6.346968314,
+      "after": 6.346968314
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 17561,
+      "after": 17561
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 17245,
+      "after": 17245
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 26,
+    "hotkey": "0x1884335bee700ca429a81ceaa053d7d464818458edec3a195b3bac6b2407ce60",
+    "role": [
+     "validator"
+    ],
+    "before": 0.005694707,
+    "after": 0.005694707,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.004669686,
+      "after": 0.004669686
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.001025021,
+      "after": 0.001025021
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5231,
+      "after": 5231
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5171,
+      "after": 5171
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 36,
+    "hotkey": "0x589373b030c841c7a2795fe385043303bd74a258db9c6456746306559df4e955",
+    "role": [
+     "miner"
+    ],
+    "before": 6.558643005,
+    "after": 6.558643005,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 6.558643005,
+      "after": 6.558643005
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 2296,
+      "after": 2296
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 6.558643005,
+      "after": 6.558643005,
+      "values": {
+       "incentive": {
+        "before": 2296,
+        "after": 2296
+       },
+       "consensusByMechanism": {
+        "before": 2296,
+        "after": 2296
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 74,
+    "hotkey": "0x3eae62955e61677f3e6a5755ee96c645c5ae5b27093cb560cdf311f0994a3b78",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000583008,
+    "after": 0.000583008,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.00047807,
+      "after": 0.00047807
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000104938,
+      "after": 0.000104938
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 618,
+      "after": 618
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 610,
+      "after": 610
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 81,
+    "hotkey": "0x383cd88e1459a7032cb49638773dfc30a2842c335bf312adea80c8d847672c1b",
+    "role": [
+     "miner"
+    ],
+    "before": 8.910110798,
+    "after": 8.910110798,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.910110798,
+      "after": 8.910110798
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3119,
+      "after": 3119
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 29,
+      "after": 29
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.910110798,
+      "after": 8.910110798,
+      "values": {
+       "incentive": {
+        "before": 3119,
+        "after": 3119
+       },
+       "consensusByMechanism": {
+        "before": 3119,
+        "after": 3119
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 92,
+    "hotkey": "0xd4e61e8b440e35a634460573319705c5659f6c707f93a95ceba9845bc1dcfe3d",
+    "role": [
+     "miner"
+    ],
+    "before": 0.504109336,
+    "after": 0.504109336,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0.504109336,
+      "after": 0.504109336
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 176,
+      "after": 176
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0.504109336,
+      "after": 0.504109336,
+      "values": {
+       "incentive": {
+        "before": 176,
+        "after": 176
+       },
+       "consensusByMechanism": {
+        "before": 176,
+        "after": 176
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 125,
+    "hotkey": "0xd23985beb6184760de5bfcb8ef1f60fc272d696a412e47196643f965a4cc7e61",
+    "role": [
+     "miner"
+    ],
+    "before": 34.78460552,
+    "after": 34.78460552,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 34.78460552,
+      "after": 34.78460552
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 12177,
+      "after": 12177
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 118,
+      "after": 118
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 34.78460552,
+      "after": 34.78460552,
+      "values": {
+       "incentive": {
+        "before": 12177,
+        "after": 12177
+       },
+       "consensusByMechanism": {
+        "before": 12177,
+        "after": 12177
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 131,
+    "hotkey": "0xe61e40b43139b314609a0aa37ae8d8094596ab9fc96181bd6d71270e9fc28241",
+    "role": [
+     "miner"
+    ],
+    "before": 10.108284304,
+    "after": 10.108284304,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 10.108284304,
+      "after": 10.108284304
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3538,
+      "after": 3538
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 30,
+      "after": 30
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 10.108284304,
+      "after": 10.108284304,
+      "values": {
+       "incentive": {
+        "before": 3538,
+        "after": 3538
+       },
+       "consensusByMechanism": {
+        "before": 3538,
+        "after": 3538
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 145,
+    "hotkey": "0xfa24f30c0c0f55358a7fb6fad827cd92aaf5144aeeb2fba41bc1a94c32654e3d",
+    "role": [
+     "miner"
+    ],
+    "before": 8.910110798,
+    "after": 8.910110798,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.910110798,
+      "after": 8.910110798
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 3119,
+      "after": 3119
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 29,
+      "after": 29
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.910110798,
+      "after": 8.910110798,
+      "values": {
+       "incentive": {
+        "before": 3119,
+        "after": 3119
+       },
+       "consensusByMechanism": {
+        "before": 3119,
+        "after": 3119
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 147,
+    "hotkey": "0xae4d2b900c0f65bb0b459ca69160c4510ad32fe80cbcb87a9170f9e8d66f7618",
+    "role": [
+     "miner"
+    ],
+    "before": 5.940769641,
+    "after": 5.940769641,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 5.940769641,
+      "after": 5.940769641
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 2079,
+      "after": 2079
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 5.940769641,
+      "after": 5.940769641,
+      "values": {
+       "incentive": {
+        "before": 2079,
+        "after": 2079
+       },
+       "consensusByMechanism": {
+        "before": 2079,
+        "after": 2079
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 180,
+    "hotkey": "0xc63919b577125125c6d8f992f1e4a09d51fc974712532c293fa875bd4120de23",
+    "role": [
+     "miner"
+    ],
+    "before": 68.399217776,
+    "after": 68.399217776,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 68.399217776,
+      "after": 68.399217776
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 23945,
+      "after": 23945
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 68.399217776,
+      "after": 68.399217776,
+      "values": {
+       "incentive": {
+        "before": 23945,
+        "after": 23945
+       },
+       "consensusByMechanism": {
+        "before": 23945,
+        "after": 23945
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 182,
+    "hotkey": "0x70831868b8c5a4d6e183654f087a69d5381b7f26635aac605e5442d5bba2de14",
+    "role": [
+     "miner"
+    ],
+    "before": 40.457143196,
+    "after": 40.457143196,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 40.457143196,
+      "after": 40.457143196
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 14163,
+      "after": 14163
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 134,
+      "after": 134
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 40.457143196,
+      "after": 40.457143196,
+      "values": {
+       "incentive": {
+        "before": 14163,
+        "after": 14163
+       },
+       "consensusByMechanism": {
+        "before": 14163,
+        "after": 14163
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 192,
+    "hotkey": "0x90fba2e46a5d43ee8ec62803301d6e93ba903e56d4eafe8e2b01b04fb2ed637d",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000031309,
+    "after": 0.000031309,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000025674,
+      "after": 0.000025674
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000005635,
+      "after": 0.000005635
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 217,
+    "hotkey": "0xb4b882d739f6b25ba1b4ed1ab2e4571356b411ecab1615157da301e53a799740",
+    "role": [
+     "miner"
+    ],
+    "before": 2.627005626,
+    "after": 2.627005626,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 2.627005626,
+      "after": 2.627005626
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 919,
+      "after": 919
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 2.627005626,
+      "after": 2.627005626,
+      "values": {
+       "incentive": {
+        "before": 919,
+        "after": 919
+       },
+       "consensusByMechanism": {
+        "before": 919,
+        "after": 919
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "slotCount": 256,
+  "totals": {
+   "miners": {
+    "before": 187.2,
+    "after": 187.2
+   },
+   "withheld": {
+    "before": 0,
+    "after": 0
+   },
+   "validatorsOwn": {
+    "before": 41.937557091,
+    "after": 41.937557091
+   },
+   "root": {
+    "before": 6.713475744,
+    "after": 6.713475744
+   },
+   "take": {
+    "before": 7.008668042,
+    "after": 7.008668042
+   },
+   "outside": {
+    "before": 52.340299116,
+    "after": 52.340299116
+   },
+   "validators": {
+    "before": 107.999999993,
+    "after": 107.999999993
+   },
+   "owner": {
+    "before": 64.799999999,
+    "after": 64.799999999
+   },
+   "neverPaidPercent": 0.2777
+  },
+  "kind": "upgrade",
+  "runtime": {
+   "spec": 600,
+   "sha256": "628afc39f74e0974718b16c4c6b21cca50e5d9f7b80ba6fa786f74bbb55ed6a0",
+   "source": "release",
+   "migrations": "none"
+  },
+  "upgradedTo": {
+   "spec": 601,
+   "sha256": "8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
+   "source": "release",
+   "migrations": "run"
+  },
+  "change": {
+   "kind": "runtime",
+   "text": "runtime v600 -> v601",
+   "moves": "miners and validators",
+   "sender": null,
+   "wrote": [],
+   "realCase": {
+    "source": "none",
+    "text": "Mainnet never ran this epoch under v601, so only the v600 side is checked.",
+    "cases": 0,
+    "equal": 0
+   }
+  },
+  "send": null,
+  "next": "No change: no slot moved, and the pots fill as before.",
+  "timing": {
+   "seconds": 24.07,
+   "requests": 626,
+   "throttled": 0
+  }
+ },
+ {
+  "version": 1,
+  "notForecast": "Epoch 9780833, which already happened. Not a forecast of the next one.",
+  "netuid": 114,
+  "subnetName": "bitts.io",
+  "epochBlock": 9780833,
+  "blockHash": "0xb471a80c7883aa6d39b58db8bb9a324dd102ab7d716e29d73bff258569cbae6b",
+  "mode": "rewind",
+  "epochMode": {
+   "control": "yuma",
+   "changed": "yuma"
+  },
+  "pot": {
+   "blocks": 360,
+   "of": 360,
+   "dividedAgain": false,
+   "control": {
+    "miner": 256.685,
+    "validator": 0.591655058,
+    "root": 37.103344942,
+    "owner": 64.62,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 256.685,
+    "validator": 0.591655058,
+    "root": 37.103344942,
+    "owner": 64.62,
+    "gamma": 0
+   }
+  },
+  "fill": {
+   "control": {
+    "miner": 0.715,
+    "validator": 0.001603067,
+    "root": 0.103396933,
+    "owner": 0.18,
+    "gamma": 0
+   },
+   "changed": {
+    "miner": 0.715,
+    "validator": 0.001603067,
+    "root": 0.103396933,
+    "owner": 0.18,
+    "gamma": 0
+   }
+  },
+  "edits": [],
+  "control": {
+   "checked": true,
+   "entries": 440,
+   "equal": 440,
+   "moved": 175,
+   "movedEqual": 175,
+   "transactions": null,
+   "misses": [],
+   "outsideResultSet": {
+    "System.EventCount": 1,
+    "System.BlockWeight": 1,
+    "System.Events": 1,
+    "System.Digest": 1,
+    "Ethereum.BlockHash": 1,
+    "Ethereum.CurrentBlock": 1
+   }
+  },
+  "slots": [
+   {
+    "uid": 0,
+    "hotkey": "0xdaf2cfb892672555a5c8bb550ea2fc3b4668adf4d6b2a47005c82e3516ce1a55",
+    "role": [
+     "owner",
+     "validator"
+    ],
+    "before": 0.276589369,
+    "after": 0.276589369,
+    "pct": 0,
+    "moved": false,
+    "withheld": {
+     "before": 0,
+     "after": 0
+    },
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.226804549,
+      "after": 0.226804549
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.04978482,
+      "after": 0.04978482
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 33416,
+      "after": 33416
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 32194,
+      "after": 32194
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 1,
+    "hotkey": "0xfc60d783375e62bd086191bed2f7cf693875c90fb153166f6aa9df442f03cf21",
+    "role": [
+     "validator"
+    ],
+    "before": 0.024187518,
+    "after": 0.024187518,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.019833876,
+      "after": 0.019833876
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.004353642,
+      "after": 0.004353642
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 1819,
+      "after": 1819
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 1845,
+      "after": 1845
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 3,
+    "hotkey": "0xb4c087119097fbe3985298eef52f35ef6271c48322a8c2d430902a9cc38d9473",
+    "role": [
+     "validator"
+    ],
+    "before": 0.371482726,
+    "after": 0.371482726,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.010574845,
+      "after": 0.010574845
+     },
+     "root": {
+      "before": 0.357195039,
+      "after": 0.357195039
+     },
+     "take": {
+      "before": 0.003712842,
+      "after": 0.003712842
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 1000,
+      "after": 1000
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 1020,
+      "after": 1020
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 4,
+    "hotkey": "0x163d8fbedbffcd26563403ab54e5b2d0d89dd718390fba7ee7ed97981cda9b7f",
+    "role": [
+     "validator"
+    ],
+    "before": 0.006207917,
+    "after": 0.006207917,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.005090521,
+      "after": 0.005090521
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.001117396,
+      "after": 0.001117396
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5474,
+      "after": 5474
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5602,
+      "after": 5602
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 5,
+    "hotkey": "0x56a9aee6291bd03ab6d36d4d13e2bebae7cd403518066c72fba1b417d6ddd748",
+    "role": [
+     "validator"
+    ],
+    "before": 6.291773781,
+    "after": 6.291773781,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.079672304,
+      "after": 0.079672304
+     },
+     "root": {
+      "before": 6.212101477,
+      "after": 6.212101477
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 17827,
+      "after": 17827
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 18014,
+      "after": 18014
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 26,
+    "hotkey": "0x1884335bee700ca429a81ceaa053d7d464818458edec3a195b3bac6b2407ce60",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000049721,
+    "after": 0.000049721,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000040772,
+      "after": 0.000040772
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0.000008949,
+      "after": 0.000008949
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 5314,
+      "after": 5314
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 5391,
+      "after": 5391
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 36,
+    "hotkey": "0x589373b030c841c7a2795fe385043303bd74a258db9c6456746306559df4e955",
+    "role": [
+     "miner"
+    ],
+    "before": 6.68307734,
+    "after": 6.68307734,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 6.68307734,
+      "after": 6.68307734
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 1701,
+      "after": 1701
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 6.68307734,
+      "after": 6.68307734,
+      "values": {
+       "incentive": {
+        "before": 1701,
+        "after": 1701
+       },
+       "consensusByMechanism": {
+        "before": 1701,
+        "after": 1701
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 74,
+    "hotkey": "0x3eae62955e61677f3e6a5755ee96c645c5ae5b27093cb560cdf311f0994a3b78",
+    "role": [
+     "validator"
+    ],
+    "before": 0.000005027,
+    "after": 0.000005027,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 0.000004123,
+      "after": 0.000004123
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 9.04e-7,
+      "after": 9.04e-7
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 626,
+      "after": 626
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 642,
+      "after": 642
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 81,
+    "hotkey": "0x383cd88e1459a7032cb49638773dfc30a2842c335bf312adea80c8d847672c1b",
+    "role": [
+     "miner"
+    ],
+    "before": 8.910064864,
+    "after": 8.910064864,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.910064864,
+      "after": 8.910064864
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 2268,
+      "after": 2268
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 35,
+      "after": 35
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.910064864,
+      "after": 8.910064864,
+      "values": {
+       "incentive": {
+        "before": 2268,
+        "after": 2268
+       },
+       "consensusByMechanism": {
+        "before": 2268,
+        "after": 2268
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 92,
+    "hotkey": "0xd4e61e8b440e35a634460573319705c5659f6c707f93a95ceba9845bc1dcfe3d",
+    "role": [
+     "miner"
+    ],
+    "before": 1.510036943,
+    "after": 1.510036943,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 1.510036943,
+      "after": 1.510036943
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 384,
+      "after": 384
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 1.510036943,
+      "after": 1.510036943,
+      "values": {
+       "incentive": {
+        "before": 384,
+        "after": 384
+       },
+       "consensusByMechanism": {
+        "before": 384,
+        "after": 384
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 125,
+    "hotkey": "0xd23985beb6184760de5bfcb8ef1f60fc272d696a412e47196643f965a4cc7e61",
+    "role": [
+     "miner"
+    ],
+    "before": 34.798531012,
+    "after": 34.798531012,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 34.798531012,
+      "after": 34.798531012
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 8859,
+      "after": 8859
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 34.798531012,
+      "after": 34.798531012,
+      "values": {
+       "incentive": {
+        "before": 8859,
+        "after": 8859
+       },
+       "consensusByMechanism": {
+        "before": 8859,
+        "after": 8859
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 131,
+    "hotkey": "0xe61e40b43139b314609a0aa37ae8d8094596ab9fc96181bd6d71270e9fc28241",
+    "role": [
+     "miner"
+    ],
+    "before": 10.297437997,
+    "after": 10.297437997,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 10.297437997,
+      "after": 10.297437997
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 2621,
+      "after": 2621
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 37,
+      "after": 37
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 10.297437997,
+      "after": 10.297437997,
+      "values": {
+       "incentive": {
+        "before": 2621,
+        "after": 2621
+       },
+       "consensusByMechanism": {
+        "before": 2621,
+        "after": 2621
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 145,
+    "hotkey": "0xfa24f30c0c0f55358a7fb6fad827cd92aaf5144aeeb2fba41bc1a94c32654e3d",
+    "role": [
+     "miner"
+    ],
+    "before": 8.910064863,
+    "after": 8.910064863,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 8.910064863,
+      "after": 8.910064863
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 2268,
+      "after": 2268
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 34,
+      "after": 34
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 8.910064863,
+      "after": 8.910064863,
+      "values": {
+       "incentive": {
+        "before": 2268,
+        "after": 2268
+       },
+       "consensusByMechanism": {
+        "before": 2268,
+        "after": 2268
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 147,
+    "hotkey": "0xae4d2b900c0f65bb0b459ca69160c4510ad32fe80cbcb87a9170f9e8d66f7618",
+    "role": [
+     "miner"
+    ],
+    "before": 5.940748186,
+    "after": 5.940748186,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 5.940748186,
+      "after": 5.940748186
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 1512,
+      "after": 1512
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 5.940748186,
+      "after": 5.940748186,
+      "values": {
+       "incentive": {
+        "before": 1512,
+        "after": 1512
+       },
+       "consensusByMechanism": {
+        "before": 1512,
+        "after": 1512
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 180,
+    "hotkey": "0xc63919b577125125c6d8f992f1e4a09d51fc974712532c293fa875bd4120de23",
+    "role": [
+     "miner"
+    ],
+    "before": 138.599838598,
+    "after": 138.599838598,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 138.599838598,
+      "after": 138.599838598
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 35288,
+      "after": 35288
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 138.599838598,
+      "after": 138.599838598,
+      "values": {
+       "incentive": {
+        "before": 35288,
+        "after": 35288
+       },
+       "consensusByMechanism": {
+        "before": 35288,
+        "after": 35288
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 182,
+    "hotkey": "0x70831868b8c5a4d6e183654f087a69d5381b7f26635aac605e5442d5bba2de14",
+    "role": [
+     "miner"
+    ],
+    "before": 39.326527551,
+    "after": 39.326527551,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 39.326527551,
+      "after": 39.326527551
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 10012,
+      "after": 10012
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 39.326527551,
+      "after": 39.326527551,
+      "values": {
+       "incentive": {
+        "before": 10012,
+        "after": 10012
+       },
+       "consensusByMechanism": {
+        "before": 10012,
+        "after": 10012
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 192,
+    "hotkey": "0x90fba2e46a5d43ee8ec62803301d6e93ba903e56d4eafe8e2b01b04fb2ed637d",
+    "role": [
+     "validator"
+    ],
+    "before": 2.68e-7,
+    "after": 2.68e-7,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 0,
+      "after": 0
+     },
+     "own": {
+      "before": 2.2e-7,
+      "after": 2.2e-7
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 4.8e-8,
+      "after": 4.8e-8
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 0,
+      "after": 0
+     },
+     "dividends": {
+      "before": 54,
+      "after": 54
+     },
+     "validatorTrust": {
+      "before": 65534,
+      "after": 65534
+     },
+     "stakeWeight": {
+      "before": 56,
+      "after": 56
+     },
+     "validatorPermit": {
+      "before": true,
+      "after": true
+     },
+     "active": {
+      "before": true,
+      "after": true
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 0,
+      "after": 0,
+      "values": {
+       "incentive": {
+        "before": 0,
+        "after": 0
+       },
+       "consensusByMechanism": {
+        "before": 0,
+        "after": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "uid": 217,
+    "hotkey": "0xb4b882d739f6b25ba1b4ed1ab2e4571356b411ecab1615157da301e53a799740",
+    "role": [
+     "miner"
+    ],
+    "before": 2.423672646,
+    "after": 2.423672646,
+    "pct": 0,
+    "moved": false,
+    "withheld": null,
+    "parts": {
+     "miner": {
+      "before": 2.423672646,
+      "after": 2.423672646
+     },
+     "own": {
+      "before": 0,
+      "after": 0
+     },
+     "root": {
+      "before": 0,
+      "after": 0
+     },
+     "take": {
+      "before": 0,
+      "after": 0
+     }
+    },
+    "values": {
+     "consensus": {
+      "before": 617,
+      "after": 617
+     },
+     "dividends": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorTrust": {
+      "before": 0,
+      "after": 0
+     },
+     "stakeWeight": {
+      "before": 0,
+      "after": 0
+     },
+     "validatorPermit": {
+      "before": false,
+      "after": false
+     },
+     "active": {
+      "before": false,
+      "after": false
+     }
+    },
+    "mech": [
+     {
+      "id": 0,
+      "before": 2.423672646,
+      "after": 2.423672646,
+      "values": {
+       "incentive": {
+        "before": 617,
+        "after": 617
+       },
+       "consensusByMechanism": {
+        "before": 617,
+        "after": 617
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "slotCount": 256,
+  "totals": {
+   "miners": {
+    "before": 257.4,
+    "after": 257.4
+   },
+   "withheld": {
+    "before": 0,
+    "after": 0
+   },
+   "validatorsOwn": {
+    "before": 0.34202121,
+    "after": 0.34202121
+   },
+   "root": {
+    "before": 6.569296516,
+    "after": 6.569296516
+   },
+   "take": {
+    "before": 0.058978601,
+    "after": 0.058978601
+   },
+   "outside": {
+    "before": 30.829703664,
+    "after": 30.829703664
+   },
+   "validators": {
+    "before": 37.799999991,
+    "after": 37.799999991
+   },
+   "owner": {
+    "before": 64.799999999,
+    "after": 64.799999999
+   },
+   "neverPaidPercent": 0.2777
+  },
+  "kind": "upgrade",
+  "runtime": {
+   "spec": 601,
+   "sha256": "8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
+   "source": "release",
+   "migrations": "none"
+  },
+  "upgradedTo": {
+   "spec": 602,
+   "sha256": "a51f9c77a2d76230c5afba374451e15d5c6203fe722e57b08735bc8dc1fc021f",
+   "source": "release",
+   "migrations": "run"
+  },
+  "change": {
+   "kind": "runtime",
+   "text": "runtime v601 -> v602",
+   "moves": "miners and validators",
+   "sender": null,
+   "wrote": [],
+   "realCase": {
+    "source": "none",
+    "text": "Mainnet never ran this epoch under v602, so only the v601 side is checked.",
+    "cases": 0,
+    "equal": 0
+   }
+  },
+  "send": null,
+  "next": "No change: no slot moved, and the pots fill as before.",
+  "timing": {
+   "seconds": 123.481,
+   "requests": 1010,
+   "throttled": 0
+  }
+ }
+]

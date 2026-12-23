@@ -52,6 +52,16 @@ export const winners = (r: Report): SlotReport[] =>
 export const overLimit = (r: Report, limit: number): SlotReport[] =>
   losers(r).filter((s) => s.pct !== null && s.pct < -limit)
 
+/** pots that one more block fills differently on the two sides, by a ten-thousandth or more */
+export const potsMoved = (r: Pick<Report, 'fill'>): string[] => {
+  if (!r.fill) return []
+  const { control, changed } = r.fill
+  return (Object.keys(control) as (keyof typeof control)[]).filter((p) => {
+    const most = Math.max(control[p], changed[p])
+    return most > 0 && Math.abs(control[p] - changed[p]) / most >= 1e-4
+  })
+}
+
 /** The last line of a report is something to do. */
 export function nextStep(r: Omit<Report, 'next'>): string {
   const report = r as Report
@@ -63,7 +73,10 @@ export function nextStep(r: Omit<Report, 'next'>): string {
   if (heavy.length) return `${plural(heavy.length, 'slot')} would lose more than 10%. Tell them ${what}.`
   if (lost.length) return `${plural(lost.length, 'slot')} would lose, none more than 10%. Tell them ${what}.`
   if (winners(report).length) return 'No slot would lose pay in this epoch.'
-  if (r.kind === 'upgrade') return 'No slot moved in this epoch.'
+  if (r.kind === 'upgrade')
+    return potsMoved(r).length
+      ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(', ')}): the next epochs will pay other amounts.`
+      : 'No change: no slot moved, and the pots fill as before.'
   return r.change.moves === 'validators only'
     ? 'No slot moved in this epoch. This setting can only move validators, and may need more epochs to do so.'
     : `No slot moved in this epoch. To see one that does, try: dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`
@@ -130,6 +143,15 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
         .map(([p, w]) => `${p} ${w.before.toFixed(1)}% -> ${w.after.toFixed(1)}%`)
         .join(', '),
     )
+  if (r.fill) {
+    const { control, changed } = r.fill
+    const text = (Object.keys(control) as (keyof typeof control)[])
+      .filter((p) => control[p] || changed[p])
+      .map((p) => `${p} ${amount(control[p])} -> ${amount(changed[p])}`)
+      .join(', ')
+    line('one block', `adds to the pots, in alpha: ${text}`)
+  }
+  if (r.upgradedTo) line('migrations', r.upgradedTo.migrations)
   line(
     'runtime',
     `${r.runtime.spec}${r.upgradedTo ? ` -> ${r.upgradedTo.spec}` : ''}, sha256 ${(r.upgradedTo ?? r.runtime).sha256}`,

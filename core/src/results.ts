@@ -1,5 +1,6 @@
 import { hexToU8a } from '@polkadot/util'
 import type { Built, Fork } from './engine.ts'
+import { stored } from './engine.ts'
 import type { Guard } from './guard.ts'
 import { mechanismIndexes, RUNTIME_CODE, toNumber, u16le } from './keys.ts'
 import { checkNames } from './names.ts'
@@ -69,7 +70,12 @@ export interface Comparison {
   /** every key the fork's block wrote, for all subnets */
   /** did mainnet run this subnet's epoch in this block? The chain runs two at most and puts off the rest. */
   epochRan: boolean
-  wholeBlock: { keys: number; equal: number; differing: Record<string, number> }
+  wholeBlock: WholeBlock
+}
+export interface WholeBlock {
+  keys: number
+  equal: number
+  differing: Record<string, number>
 }
 
 /** reads values as they are at one mainnet block */
@@ -130,10 +136,7 @@ export async function compareEpoch(
 ): Promise<Comparison> {
   const after = new Reader(f.guard, mainnetHash)
   const before = f.store
-  const fork = async (key: Hex): Promise<Hex | null> => {
-    const v = await built.layer.get(key)
-    return !v || v === 'Deleted' ? null : v
-  }
+  const fork = (key: Hex) => stored(built.layer, key)
   const sub = u16le(netuid)
   const single = async (name: string) => (f.has(name) ? before.get(f.entry(name).key(sub)) : null)
   const mechanisms = toNumber(await single('MechanismCountCurrent')) || 1
@@ -187,7 +190,7 @@ export async function compareEpoch(
   }
 
   const events = f.entry('System.Events').key()
-  const wrote = [...built.diff.keys()].filter((k) => k !== RUNTIME_CODE)
+  const wrote = writtenKeys(built)
   // the counter grows in every block and goes back to 0 only when the epoch runs
   const sinceEpoch = f.entry('BlocksSinceLastStep').key(sub)
   await after.load([...list.map((x) => x.key), ...wrote, events, sinceEpoch])
@@ -226,14 +229,27 @@ export async function compareEpoch(
   const theirs = minerPay(f, after.get(events), netuid).join()
   count(ours === theirs, theirs !== '', { name: MINER_PAY, key: events, fork: ours, mainnet: theirs })
 
+  out.wholeBlock = await compareWritten(f, built, after)
+  return out
+}
+
+/** Every key the fork's block wrote, for all subnets, against the same key on mainnet. */
+async function compareWritten(f: Fork, built: Built, after: Reader): Promise<WholeBlock> {
+  const wrote = writtenKeys(built)
+  await after.load(wrote)
+  const out: WholeBlock = { keys: wrote.length, equal: 0, differing: {} }
   for (const key of wrote) {
-    out.wholeBlock.keys++
-    if ((await fork(key)) === after.get(key)) {
-      out.wholeBlock.equal++
+    if ((await stored(built.layer, key)) === after.get(key)) {
+      out.equal++
       continue
     }
     const name = f.byPrefix.get(key.slice(0, MAP_LENGTH))?.full ?? key
-    out.wholeBlock.differing[name] = (out.wholeBlock.differing[name] ?? 0) + 1
+    out.differing[name] = (out.differing[name] ?? 0) + 1
   }
   return out
 }
+const writtenKeys = (built: Built): Hex[] => [...built.diff.keys()].filter((k) => k !== RUNTIME_CODE)
+
+/** Compare a block without looking at one subnet: for blocks in which no epoch is of interest. */
+export const compareBlock = (f: Fork, built: Built, mainnetHash: Hex): Promise<WholeBlock> =>
+  compareWritten(f, built, new Reader(f.guard, mainnetHash))

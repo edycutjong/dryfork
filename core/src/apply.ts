@@ -40,6 +40,8 @@ export class Branches {
   readonly edits: Edit[] = []
   /** what the change under test wrote */
   readonly wrote: Edit[] = []
+  /** entries hidden from an owner's call only, beside its timers: used when a real change is made again */
+  putAside: Lift[] = []
 
   constructor(f: Fork, start: Layer = f.layer) {
     this.f = f
@@ -237,7 +239,8 @@ export async function applyChange(
     const { setting, value } = change
     const { from, call, timer } = await settingCall(f, b.changed, netuid, setting, value)
     const waiting = setting.name === 'epoch_consensus' ? await hiddenWeights(f, b.changed, netuid) : []
-    await b.callOnChanged(change.text, { from, call, lift: timersOf(f, netuid, timer) }, () =>
+    const lift = [...timersOf(f, netuid, timer), ...b.putAside]
+    await b.callOnChanged(change.text, { from, call, lift }, () =>
       waiting.length
         ? 'The mode cannot change while hidden weights wait to be revealed, and some always wait on a subnet with commit-reveal on; mainnet would refuse this call too'
         : `Accepted values: ${setting.accepts}`,
