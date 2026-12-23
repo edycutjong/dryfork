@@ -247,7 +247,7 @@ function showBuilt(text: string): boolean {
       run.report!,
       `Computed when this page was built, ${date(subnet.built!.reports.computedAt)}. Press <strong>Run the epoch</strong> and your browser computes it again.`,
     )
-    if (!run.report!.slots.some((s) => s.moved)) notice(`${$('outcome').textContent} ${ready()}`)
+    if (!run.report!.slots.some((s) => s.moved)) notice(`Want to see winners and losers? ${ready()}`)
   }
   return true
 }
@@ -379,7 +379,7 @@ function answer(a: Answer) {
     a.report,
     `<strong>Computed in your browser in ${a.seconds.toFixed(1)} s</strong>, ${where}.${agrees}${disagrees}`,
   )
-  if (!a.report.slots.some((s) => s.moved)) notice(`${$('outcome').textContent} ${ready()}`)
+  if (!a.report.slots.some((s) => s.moved)) notice(`Want to see winners and losers? ${ready()}`)
 }
 
 // ---- moving about
@@ -395,7 +395,7 @@ function load(netuid: number) {
   busy(true)
   $('outcome').textContent = `Reading subnet ${netuid} from the chain…`
   $('plain').textContent =
-    'No file came with the page for this one, so your browser reads it from the public archive node. About a minute.'
+    'No file came with the page for this one, so your browser reads it from the public archive node. About two minutes.'
   $('computed').textContent = ''
   for (const id of ['map', 'results', 'closing']) $(id).innerHTML = ''
   send({ type: 'load', id: loading, netuid })

@@ -402,3 +402,16 @@ footer td {
     display: inline;
   }
 }
+
+.notice .try {
+  font: inherit;
+  min-height: 36px;
+  padding: 2px 12px;
+  border: 1.4px solid var(--ink);
+  background: var(--open);
+  cursor: pointer;
+}
+.notice .try:hover {
+  background: var(--ink);
+  color: var(--open);
+}
