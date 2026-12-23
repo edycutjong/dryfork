@@ -6,7 +6,8 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
-    "./cache": "./src/cache.ts"
+    "./cache": "./src/cache.ts",
+    "./view": "./src/view/index.ts"
   },
   "dependencies": {
     "@acala-network/chopsticks-core": "1.6.5",

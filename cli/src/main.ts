@@ -32,6 +32,7 @@ import {
 } from '@dryfork/core'
 import { DiskCache } from '@dryfork/core/cache'
 import { DEV_WALLET } from './dev-wallet.ts'
+import { writeHtml } from './html.ts'
 import type { AsResult } from './local-node.ts'
 import { startNode } from './local-node.ts'
 import type { ProofLine } from './proof-list.ts'
@@ -72,6 +73,7 @@ Options
   --blocks <k>          with --mode tempo: how many (default 36, about 20 s each the first time; a whole tempo at most)
   --fail-if-loss <p>%   exit 7 when a slot loses more than this
   --json                what-if, upgrade, prove, as, delegate: print the result as JSON
+  --html <file>         what-if, upgrade: also write the report as one HTML file that needs no network
   --out <file>          prove --row, --set: add each row to this file, and pass over rows that have a result in it
   --offline             what-if, prove: use the snapshot that came with dryfork, and no network
   --snapshot <folder>   the same with another snapshot; without --offline, what it lacks is read from the node
@@ -96,6 +98,13 @@ const PACKAGE = ['../package.json', '../../package.json']
   .map((p) => new URL(p, import.meta.url))
   .filter((u) => existsSync(u) && JSON.parse(readFileSync(u, 'utf8')).name === 'dryfork')[0]!
 
+/** the page's fonts sit beside its source; the one-file report carries them inside */
+const keepHtml = async (file: string | undefined, report: Report) => {
+  if (!file) return
+  await writeHtml(file, report, new URL('web/public/fonts/', PACKAGE))
+  console.error(`  wrote ${file}`)
+}
+
 const wholeNumber = (name: string, text: string | undefined): number => {
   if (!text || !/^\d+$/.test(text)) throw new Usage(`--${name} needs a whole number`)
   return Number(text)
@@ -117,8 +126,8 @@ const CHANGES = ['set', 'split', 'silence', 'stake', 'weights'] as const
 const READ = ['netuid', 'endpoint', 'no-cache', 'json']
 /** which options each command takes: one that would be passed over in silence is a mistake to be told about */
 const OPTIONS: Record<string, readonly string[]> = {
-  'what-if': [...READ, ...CHANGES, 'block', 'mode', 'blocks', 'fail-if-loss', 'offline', 'snapshot'],
-  upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot'],
+  'what-if': [...READ, ...CHANGES, 'block', 'mode', 'blocks', 'fail-if-loss', 'offline', 'snapshot', 'html'],
+  upgrade: [...READ, 'from', 'to', 'fail-if-loss', 'offline', 'snapshot', 'html'],
   prove: [...READ, 'block', 'row', 'set', 'out', 'offline', 'snapshot'],
   up: [...READ.filter((o) => o !== 'json'), 'at', 'port', 'allow-origin', 'offline', 'snapshot'],
   snapshot: [...READ.filter((o) => o !== 'json'), 'block', 'from', 'snapshot', 'local-node', 'offline'],
@@ -294,6 +303,7 @@ export async function main(argv: string[]): Promise<number> {
       'allow-origin': { type: 'string', multiple: true },
       endpoint: { type: 'string' },
       json: { type: 'boolean' },
+      html: { type: 'string' },
       'no-cache': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -394,6 +404,7 @@ export async function main(argv: string[]): Promise<number> {
       const question = { ...shared, change, ...(at !== undefined && { block: at }) }
       if (tempo) {
         const report = await whatIfTempo({ ...question, ...(blocks !== undefined && { blocks }) })
+        await keepHtml(values.html, report)
         console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report))
         return reportCode(report, limit)
       }
@@ -404,6 +415,7 @@ export async function main(argv: string[]): Promise<number> {
             asOf: `As of ${kept.manifest.builtAt.slice(0, 10)}, when the snapshot was made (run it without --offline to ask again):`,
           }),
       })
+      await keepHtml(values.html, report)
       console.log(values.json ? JSON.stringify(report, null, 2) : describeReport(report))
       return reportCode(report, limit)
     }
@@ -414,6 +426,12 @@ export async function main(argv: string[]): Promise<number> {
         to: versions[1]!,
         ...(cache && { codes: cache.codes }),
       })
+      for (const r of reports)
+        if (!isPassedOver(r))
+          await keepHtml(
+            reports.length > 1 ? values.html?.replace(/(\.html)?$/, `-${r.runtime.spec}.html`) : values.html,
+            r,
+          )
       if (values.json) console.log(JSON.stringify(reports, null, 2))
       else console.log(reports.map(describePair).join('\n\n'))
       const codes = reports.map((r) => (isPassedOver(r) ? 0 : reportCode(r, limit)))

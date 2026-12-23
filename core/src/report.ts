@@ -27,7 +27,7 @@ export function describeProof(p: Proof): string {
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-const amount = (n: number) =>
+export const amount = (n: number) =>
   n > 0 && n < 0.0001 ? '<0.0001' : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4)
 export const percentText = (s: Pick<SlotReport, 'pct' | 'after'>): string =>
   s.pct === null

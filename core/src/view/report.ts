@@ -1,0 +1,193 @@
+import { amount, controlText, losers, percentText, slightly, winners } from '../report.ts'
+import type { Report, SlotReport } from '../report-types.ts'
+import { MOVED_PERCENT } from '../report-types.ts'
+import { escapeText } from './text.ts'
+
+/** The parts of a report as markup, for the page and for the one-file report alike. No script is needed to read them. */
+
+const n = (x: number) => x.toLocaleString('en-US')
+const plural = (k: number, word: string) => `${n(k)} ${word}${k === 1 ? '' : 's'}`
+const pct = (s: SlotReport) => percentText(s).replace('-', '−').replace(/^x/, '×')
+/** nothing is written as 0, not as a row of zeros */
+const paid = (x: number) => (x === 0 ? '0' : amount(x))
+const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${amount(Math.abs(x))}`
+
+export const command = (r: Report) =>
+  `npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`
+
+const STORED: Record<string, string> = {
+  incentive: 'incentive',
+  consensus: 'consensus',
+  consensusByMechanism: 'consensus by mechanism',
+  dividends: 'dividends',
+  validatorTrust: 'validator trust',
+  stakeWeight: 'stake weight',
+  validatorPermit: 'validator permit',
+  active: 'active',
+}
+const value = (v: number | boolean | null) =>
+  v === null ? '–' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : n(v)
+
+function opened(s: SlotReport): string {
+  const rows = (values: SlotReport['values'], prefix = '') =>
+    Object.entries(values)
+      .map(
+        ([k, v]) =>
+          `<tr${v.before !== v.after ? ' class="differs"' : ''}><th>${prefix}${STORED[k] ?? escapeText(k)}</th><td>${value(v.before)}</td><td>${value(v.after)}</td></tr>`,
+      )
+      .join('')
+  const mechs = s.mech
+    .map(
+      (m) =>
+        `<tr><th>mechanism ${m.id}, pay</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : '')}`,
+    )
+    .join('')
+  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`
+}
+
+const shortRole = (role: SlotReport['role']) =>
+  role.length > 1 ? role.map((x) => (x === 'validator' ? 'val.' : x)).join(', ') : (role[0] ?? '')
+
+function slotRow(s: SlotReport, max: number): string {
+  const d = s.after - s.before
+  const width = Math.max(3, Math.round((Math.abs(d) / (max || 1)) * 100))
+  const way = d < 0 ? 'loses' : 'gains'
+  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s)}</span></summary>${opened(s)}</details>`
+}
+
+const HEAD =
+  '<div class="slot-head" aria-hidden="true"><span>slot</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>'
+
+function list(title: string, cls: string, slots: SlotReport[], max: number, limit: number): string {
+  const first = slots.slice(0, limit)
+  const more = slots.slice(limit)
+  const body = slots.length
+    ? `${HEAD}${first.map((s) => slotRow(s, max)).join('')}${
+        more.length
+          ? `<details class="more"><summary>${plural(more.length, 'more slot')}</summary>${more.map((s) => slotRow(s, max)).join('')}</details>`
+          : ''
+      }`
+    : '<p class="none">Nobody.</p>'
+  return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${body}</section>`
+}
+
+export function banks(r: Report, { limit = 8 } = {}): string {
+  const up = winners(r)
+  const down = losers(r)
+  const max = Math.max(0, ...[...up, ...down].map((s) => Math.abs(s.after - s.before)))
+  const less = slightly(r, 'down').length
+  const more = slightly(r, 'up').length
+  const tail =
+    less || more
+      ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, 'slot')} lose and ${n(more)} gain.</p>`
+      : ''
+  return `${list('Gain', 'gain', up, max, limit)}${list('Lose', 'loss', down, max, limit)}${tail}`
+}
+
+/** A change that moves nobody is still an answer; it says so in one plain sentence. */
+export const noMove = (r: Report): string =>
+  winners(r).length || losers(r).length
+    ? ''
+    : r.change.inForce
+      ? 'This is already in force on this subnet, so sending it changes nothing.'
+      : `This change moves no slot by ${MOVED_PERCENT}% or more in this epoch.`
+
+export function trust(r: Report): string {
+  const control = controlText(r.control)
+  const bad = r.control.misses.length > 0
+  const t = r.totals
+  const held =
+    t.withheld.before || t.withheld.after
+      ? `held back from the owner's own slots ${amount(t.withheld.before)} → ${amount(t.withheld.after)}, `
+      : ''
+  const pot = `${r.pot.dividedAgain ? "mainnet's own, divided again by the new split" : "mainnet's own"}: ${n(r.pot.blocks)} of ${n(r.pot.of)} blocks`
+  const edits = r.edits.length
+    ? `<ul>${r.edits.map((e) => `<li>${escapeText(e.label)} <code>${escapeText(e.name)}</code> <small>(${escapeText(e.branch)})</small></li>`).join('')}</ul>`
+    : '<p>none besides the change</p>'
+  const send = r.send
+    ? r.send.text
+    : r.change.sender === 'root'
+      ? 'An owner cannot send this: only root can.'
+      : ''
+  return `<section class="trust" aria-label="Can you trust it?">
+<h2>Can you trust it?</h2>
+<h3>Unchanged fork against mainnet</h3><p class="check${bad ? ' bad' : ''}">${escapeText(control)}</p>
+<h3>Your change</h3><p>Mainnet has no answer for it. ${escapeText(r.change.realCase.text)}</p>
+<h3>Pot</h3><p>${pot}</p>
+<h3>Edits we made to the state</h3>${edits}
+<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner's cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
+${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
+<h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
+</section>`
+}
+
+/** percent without its sign: the sentence says which way it goes */
+const size = (p: number) => `${Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%`
+
+/** The outcome in one line, in words a non-expert knows: who loses, how much. */
+export function outcome(r: Report): string {
+  if (r.control.misses.length) return escapeText(r.next)
+  const none = noMove(r)
+  if (none) return escapeText(none)
+  const down = losers(r)
+  const up = winners(r)
+  const worst = [...down].sort((a, b) => a.before - a.after - (b.before - b.after)).at(-1)
+  const best = [...up].sort((a, b) => a.after - a.before - (b.after - b.before)).at(-1)
+  const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0]!.pct ?? 0)) < 0.05)
+  const miners = same && down.every((s) => s.role.includes('miner') && s.role.length === 1)
+  if (miners)
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}`
+  if (worst)
+    return `<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''} pay</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}</span>` : ''}. <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} → ${amount(worst.after)} alpha).</span>`
+  return `<span class="gains">${plural(up.length, 'slot')} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
+}
+
+/** What was changed, in a sentence. */
+export function plainChange(r: Report): string {
+  const c = r.change
+  const value = c.text.replace(/^--\S+\s+/, '')
+  if (c.kind === 'runtime')
+    return `Bittensor's runtime moves from v${r.runtime.spec} to v${r.upgradedTo?.spec}.`
+  if (c.kind === 'split' && r.pot.split) {
+    const names: Record<string, string> = {
+      miner: 'miners',
+      validator: 'validators',
+      owner: 'the owner',
+      burn: 'burned',
+      recycle: 'recycled',
+    }
+    const parts = Object.entries(r.pot.split)
+      .filter(([, w]) => w.before > 0.05 || w.after > 0.05)
+      .sort((a, b) => b[1].before - a[1].before)
+      .map(([p, w]) => {
+        const [x, y] = [Number(w.before.toFixed(1)), Number(w.after.toFixed(1))]
+        return x === y
+          ? `${names[p] ?? p} stay${p === 'miner' || p === 'validator' ? '' : 's'} at ${y}%`
+          : `${names[p] ?? p} ${x}% → ${y}%`
+      })
+    return `The subnet's output is divided differently: ${parts.join(', ')}.`
+  }
+  if (c.kind === 'silence') return `The validator in slot ${value} stops setting weights.`
+  if (c.kind === 'stake') {
+    const [slot, tao] = value.split('=')
+    return `The stake of slot ${slot} changes by ${tao} TAO.`
+  }
+  if (c.kind === 'weights') return 'Validators set the weights you gave.'
+  const [name, to] = value.split('=')
+  if (name === 'epoch_consensus')
+    return to === 'null'
+      ? 'The consensus mode becomes Null instead of Yuma.'
+      : 'The consensus mode becomes Yuma instead of Null.'
+  if (name === 'yuma3_enabled') return `Yuma3 is turned ${to}.`
+  return `The setting ${name} becomes ${to}.`
+}
+
+export const nextLine = (r: Report) => `<p class="next"><strong>Next:</strong> ${escapeText(r.next)}</p>`
+
+export const repeat = (r: Report) =>
+  `<p class="repeat">Repeat it yourself: <code>${escapeText(command(r))}</code></p>`
+
+export const collar = (r: Report, extra = '') =>
+  `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${r.netuid}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ''}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${r.runtime.spec}</strong></span>${extra}</header>`
+
+export { controlText }

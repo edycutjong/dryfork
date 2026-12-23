@@ -49,6 +49,7 @@
     "@types/ws": "8.18.1",
     "ajv": "8.17.1",
     "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
@@ -59,6 +60,7 @@
     "python/src",
     "schemas",
     "snapshots",
+    "web/public/fonts",
     "LICENSE",
     "NOTICE",
     "README.md"
