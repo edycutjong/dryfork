@@ -1,0 +1,310 @@
+{
+ "row": "M2",
+ "netuid": 107,
+ "subnetName": "Minos",
+ "proof": {
+  "netuid": 107,
+  "block": 9760320,
+  "blockHash": "0xa2f55203da1519a21df54cf97c36002377853153b0cf02b51592510fc9948210",
+  "spec": 600,
+  "epochMode": "yuma",
+  "absent": [],
+  "verdict": "equal with the block's transactions",
+  "entries": 307,
+  "equal": 307,
+  "moved": 206,
+  "movedEqual": 206,
+  "transactions": {
+   "inBlock": 24,
+   "applied": 20,
+   "notApplied": [
+    "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`",
+    "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`",
+    "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`",
+    "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`"
+   ],
+   "differWithout": 1
+  },
+  "misses": [],
+  "outsideResultSet": {
+   "System.EventCount": 1,
+   "System.BlockWeight": 1,
+   "System.Events": 1,
+   "System.Digest": 1,
+   "SubtensorModule.TaoBurnedLastBlock": 1,
+   "SubtensorModule.TotalTaoBurned": 1,
+   "Balances.TotalIssuance": 1,
+   "Drand.NextUnsignedAt": 1,
+   "Drand.LastStoredRound": 1,
+   "Drand.OldestStoredRound": 1,
+   "SubtensorModule.BasketRowsCountedAt": 1,
+   "BaseFee.BaseFeePerGas": 1,
+   "Ethereum.BlockHash": 1,
+   "Ethereum.CurrentBlock": 1
+  },
+  "realChange": {
+   "setting": "MechanismEmissionSplit",
+   "call": 9759961,
+   "text": "--set mechanism_split=55705,9830",
+   "putBack": [
+    "SubtensorModule.TransactionKeyLastBlock",
+    "SubtensorModule.MechanismEmissionSplit"
+   ],
+   "leftAlone": [
+    "SubtensorModule.TotalTaoBurned",
+    "SubtensorModule.TaoBurnedThisBlock"
+   ],
+   "hiddenAside": 0,
+   "changedEntries": 185
+  },
+  "loadSeconds": 6.362,
+  "seconds": 41.037,
+  "requests": 51,
+  "throttled": 0
+ },
+ "slotsMoved": [
+  6,
+  12,
+  15,
+  16,
+  17,
+  18,
+  21,
+  29,
+  31,
+  39,
+  40,
+  42,
+  44,
+  46,
+  48,
+  58,
+  71,
+  83,
+  84,
+  87,
+  91,
+  93,
+  94
+ ],
+ "sameAsMainnet": 30,
+ "paidSlots": 30,
+ "slots": [
+  {
+   "uid": 91,
+   "hotkey": "0x40b94921bd82d5c377c2bc63ef7307d04c7d23e91a64b54ef56abaabf3a87f16",
+   "without": 106.254435643,
+   "with": 100.352712527,
+   "mainnet": 100.352712527
+  },
+  {
+   "uid": 0,
+   "hotkey": "0x58518b1fb9be14acb4d5491757c3ea39d8d9f25e15a6fa2868bbfd28c07dba00",
+   "without": 50.595513915,
+   "with": 50.645494249,
+   "mainnet": 50.645494249
+  },
+  {
+   "uid": 21,
+   "hotkey": "0xead29f504b7b57a607728aa89235f3becc0276888db29e09cdd6d772ba020f4b",
+   "without": 14.761208526,
+   "with": 22.139560544,
+   "mainnet": 22.139560544
+  },
+  {
+   "uid": 43,
+   "hotkey": "0x56a9aee6291bd03ab6d36d4d13e2bebae7cd403518066c72fba1b417d6ddd748",
+   "without": 18.160440917,
+   "with": 18.185400143,
+   "mainnet": 18.185400143
+  },
+  {
+   "uid": 33,
+   "hotkey": "0x0457ecae2e05bb3fba174ca6ccc6c5b3f63cf057d2035bc88a55f0268b06c24c",
+   "without": 5.541034218,
+   "with": 5.547337458,
+   "mainnet": 5.547337458
+  },
+  {
+   "uid": 71,
+   "hotkey": "0x4c3cf9fbdf8e8763e7898670532465ab603241cae6e560981503082af834cf38",
+   "without": 3.075256841,
+   "with": 2.904446895,
+   "mainnet": 2.904446895
+  },
+  {
+   "uid": 6,
+   "hotkey": "0x0a6cb8ed0a85b04ce6195bd1d95c39e9a557130d6ae75aff440e90852e751b52",
+   "without": 2.76838064,
+   "with": 2.614615614,
+   "mainnet": 2.614615614
+  },
+  {
+   "uid": 42,
+   "hotkey": "0x0096bec35acb6be02653f0597094426b722eb0f1623479e79a98a0f20f3b8610",
+   "without": 2.49037193,
+   "with": 2.352048429,
+   "mainnet": 2.352048429
+  },
+  {
+   "uid": 17,
+   "hotkey": "0x74928be592574424502787c766ec25615cbdef6b6cfeb53e4863f2ce4caf6b58",
+   "without": 2.239734668,
+   "with": 2.11533239,
+   "mainnet": 2.11533239
+  },
+  {
+   "uid": 93,
+   "hotkey": "0x9cd63fa4f02c719508593e1ebbc72d4994574807a7fd00a4ad6b5a9f2302a036",
+   "without": 2.01532395,
+   "with": 1.903386186,
+   "mainnet": 1.903386186
+  },
+  {
+   "uid": 16,
+   "hotkey": "0xaa78ab7b4f85bd702038ec38b5cf84a7c5ac2d91316bf14c1d257dcc483c5778",
+   "without": 1.814277934,
+   "with": 1.713506932,
+   "mainnet": 1.713506932
+  },
+  {
+   "uid": 50,
+   "hotkey": "0x7ac57cdce5a2dfc835ab2d2fc06317f44a0e84098740dfbf5c8f5a25e198d911",
+   "without": 1.559782981,
+   "with": 1.562318048,
+   "mainnet": 1.562318048
+  },
+  {
+   "uid": 12,
+   "hotkey": "0x72a6a5888b5c70aed347a0155ab854caa2be9043aab8dd47923d369880e74179",
+   "without": 1.63394253,
+   "with": 1.543187953,
+   "mainnet": 1.543187953
+  },
+  {
+   "uid": 29,
+   "hotkey": "0xdab29e5e217778ac64aa9f870a4e9301a71d52dbb29dce69e0b20633d218cb4f",
+   "without": 1.4699481,
+   "with": 1.388302316,
+   "mainnet": 1.388302316
+  },
+  {
+   "uid": 2,
+   "hotkey": "0xb4c087119097fbe3985298eef52f35ef6271c48322a8c2d430902a9cc38d9473",
+   "without": 1.341326656,
+   "with": 1.343748615,
+   "mainnet": 1.343748615
+  },
+  {
+   "uid": 4,
+   "hotkey": "0x08db0b1c814179576c9de1d2e89340ffe7fef43ffd0bf52b917da2fc12542622",
+   "without": 1.259589744,
+   "with": 1.260974751,
+   "mainnet": 1.260974751
+  },
+  {
+   "uid": 18,
+   "hotkey": "0x7ab783be390e124dc35c43f09c8927c8bd69ef98cbfa3692d2c81fdda9e08959",
+   "without": 1.321390958,
+   "with": 1.247996529,
+   "mainnet": 1.247996529
+  },
+  {
+   "uid": 87,
+   "hotkey": "0x14e38a0e7dc430fb63c3e0ee9ad4dfa161b21e00fce1f4e12eb6d971317c2a35",
+   "without": 1.191783724,
+   "with": 1.12558811,
+   "mainnet": 1.12558811
+  },
+  {
+   "uid": 83,
+   "hotkey": "0x04c7ae71023e18c451be05f14074569e10e903be489ee0987a799ec214d8094b",
+   "without": 1.071631124,
+   "with": 1.012109184,
+   "mainnet": 1.012109184
+  },
+  {
+   "uid": 31,
+   "hotkey": "0x4227f3077c71a81f33702cf2c7ce55499cad24ea4d310f4309d00aa17b0c6e70",
+   "without": 1.056178858,
+   "with": 0.997582892,
+   "mainnet": 0.997582892
+  },
+  {
+   "uid": 58,
+   "hotkey": "0x5cfce9536637d5e1d4d987c701c1ad039e48441c695876f8c33c1692110fb327",
+   "without": 1.006356288,
+   "with": 0.950523623,
+   "mainnet": 0.950523623
+  },
+  {
+   "uid": 84,
+   "hotkey": "0x42aacf2031d30b557210653bf07d09fcbf8179acf30dacaa28f8d713f3dc001b",
+   "without": 0.964467956,
+   "with": 0.910898213,
+   "mainnet": 0.910898213
+  },
+  {
+   "uid": 40,
+   "hotkey": "0xac0f42285a524ad34b08a46400243fc624403d1a2865f1fb95ed5b9e0c647c77",
+   "without": 0.868670657,
+   "with": 0.820421813,
+   "mainnet": 0.820421813
+  },
+  {
+   "uid": 39,
+   "hotkey": "0xc643cc39f9cd61aa96da3614a1b4677c02e41b10601b04fd11da8fa59b51856e",
+   "without": 0.780991698,
+   "with": 0.737612834,
+   "mainnet": 0.737612834
+  },
+  {
+   "uid": 46,
+   "hotkey": "0xc8a8ce1f65f380140b4ac5f361ba5856a5f2947da5320ee138e16dda435c3550",
+   "without": 0.70305486,
+   "with": 0.664004865,
+   "mainnet": 0.664004865
+  },
+  {
+   "uid": 48,
+   "hotkey": "0x78398038d8053475d451f873d78364ef4011607460a21d1b82266d1f1728a844",
+   "without": 0.633236486,
+   "with": 0.598064435,
+   "mainnet": 0.598064435
+  },
+  {
+   "uid": 44,
+   "hotkey": "0x82abba62165186020fb9d2c4cb0b64edc846fb3bd688dd226fb1666cdfea8544",
+   "without": 0.569912859,
+   "with": 0.538258012,
+   "mainnet": 0.538258012
+  },
+  {
+   "uid": 15,
+   "hotkey": "0x6682351c9dec9938b2fcf8b812eb521fd72885810e25349eb6520efbfa2d5505",
+   "without": 0.512342917,
+   "with": 0.483885695,
+   "mainnet": 0.483885695
+  },
+  {
+   "uid": 94,
+   "hotkey": "0xb81d2e7856095c0397163a870c7f639c4ba7fd6e027264897ec740c5fa149c7c",
+   "without": 0.460460039,
+   "with": 0.434884564,
+   "mainnet": 0.434884564
+  },
+  {
+   "uid": 7,
+   "hotkey": "0x56c79dcfe3d981a8131cad1f2bc2dd637123c3a5ab2c96cd52eebd34e9fff44f",
+   "without": 0.352217796,
+   "with": 0.352579941,
+   "mainnet": 0.352579941
+  }
+ ],
+ "withheld": {
+  "without": 0,
+  "with": 0,
+  "mainnet": 0
+ },
+ "measuredAt": "2026-12-24T12:31:27.301Z"
+}

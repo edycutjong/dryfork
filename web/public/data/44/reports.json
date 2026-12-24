@@ -13921,12 +13921,7 @@
               "branch": "changed"
             }
           ],
-          "realCase": {
-            "source": "none",
-            "text": "No real case of this kind was checked: no owner's change of mechanism_split that made a difference was repeated.",
-            "cases": 0,
-            "equal": 0
-          }
+          "realCase": {"source":"C","text":"4 of 4 real owner changes of mechanism_split came out equal to mainnet when repeated.","cases":4,"equal":4}
         },
         "send": {
           "source": "node",

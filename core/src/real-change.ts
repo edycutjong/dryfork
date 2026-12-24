@@ -13,6 +13,7 @@ import { checkControl, openEpoch } from './prove.ts'
 import type { ControlCheck, SlotReport } from './report-types.ts'
 import type { Comparison } from './results.ts'
 import type { Hex } from './store.ts'
+import type { Side } from './whatif.ts'
 import { runEpoch, slotReports } from './whatif.ts'
 
 /** One owner's change as the chain's own record has it (evidence/proof-changes-v1.json). */
@@ -53,6 +54,8 @@ export interface ChangeProof extends Omit<ControlCheck, 'checked'> {
   }
   /** slots whose pay the owner's change moved, against the same epoch without it */
   slots: SlotReport[]
+  /** the epoch run without the change and with it, for whoever wants more than the slots that moved */
+  sides: { without: Side; withIt: Side }
   loadSeconds: number
   seconds: number
   requests: number
@@ -207,6 +210,7 @@ export async function proveChange(row: ChangeRow, o: ChangeProofOptions = {}): P
       changedEntries,
     },
     slots: (await slotReports(netuid, without, withIt)).filter((s) => s.moved),
+    sides: { without, withIt },
     loadSeconds,
     seconds: (Date.now() - started) / 1000,
     requests: guard.requests,
