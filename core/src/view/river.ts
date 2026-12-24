@@ -72,6 +72,8 @@ export interface Shape {
   /** how far the threads spread at the mouth, at most */
   spread: number
   labels: number
+  /** how fine the contour lines are traced, in pixels */
+  grid?: number
   names: { main: Pt; dry: Pt; size: number } | null
 }
 
@@ -105,7 +107,7 @@ export const WIDE: Shape = {
   ],
   spread: 162,
   labels: 9,
-  names: { main: [476, 108], dry: [430, 446], size: 36 },
+  names: { main: [476, 108], dry: [64, 418], size: 36 },
 }
 
 export const NARROW: Shape = {
@@ -155,7 +157,7 @@ function contours(shape: Shape, seed: number): string {
       13 * Math.sin((x - y) / 57)
     )
   }
-  const g = shape.w > 600 ? 10 : 8
+  const g = shape.grid ?? (shape.w > 600 ? 10 : 8)
   const nx = Math.ceil(shape.w / g) + 2
   const ny = Math.ceil(shape.h / g) + 2
   const field = Array.from({ length: ny }, (_, j) =>
@@ -198,7 +200,15 @@ interface Drawn {
   end: Pt
 }
 
-function course(path: Pt[], list: Thread[], widths: number[], shape: Shape, fan: boolean): Drawn[] {
+/** `spring`: where on its path a course comes to light, all threads in one bundle, before each takes its own lane */
+function course(
+  path: Pt[],
+  list: Thread[],
+  widths: number[],
+  shape: Shape,
+  fan: boolean,
+  spring?: number,
+): Drawn[] {
   const s = sample(path, 72)
   const sum = widths.reduce((a, b) => a + b, 0)
   const last = list.length - 1
@@ -210,11 +220,16 @@ function course(path: Pt[], list: Thread[], widths: number[], shape: Shape, fan:
     c += w
     let d = ''
     let end: Pt = [0, 0]
-    for (const [k, q] of s.entries()) {
+    for (const q of s) {
+      if (spring !== undefined && q.t < spring) continue
       const spread = fan ? Math.max(0, (q.t - 0.3) / 0.7) ** 1.35 : 0
-      const off = mid + (i - last / 2) * gap * spread + Math.sin(q.t * 11 + i * 1.9) * 3 * spread
+      const u = spring === undefined ? 1 : Math.max(0, Math.min(1, (q.t - spring) / 0.17))
+      const off =
+        mid * (0.12 + 0.88 * u * u * (3 - 2 * u)) +
+        (i - last / 2) * gap * spread +
+        Math.sin(q.t * 11 + i * 1.9) * 3 * spread
       end = [q.p[0] + q.n[0] * off, q.p[1] + q.n[1] * off]
-      d += `${k ? 'L' : 'M'}${f1(end[0])} ${f1(end[1])}`
+      d += `${d ? 'L' : 'M'}${f1(end[0])} ${f1(end[1])}`
     }
     return { t, d, width: Math.max(1.4, w - 0.9), end }
   })
@@ -294,7 +309,13 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
     ...d,
     d: `${d.d}L${main[i]!.d.slice(1).split('L').slice(0, 3).join('L')}`,
   }))
-  const dry = course(shape.dry, list, widthsOf('after'), shape, true)
+  // the mark stands on the bank, where the fork comes out from under the river
+  const [sx, sy] = shape.trunk.at(-1)!
+  const river = [...sample(shape.trunk, 40), ...sample(shape.main, 60)].map((q) => q.p)
+  const { p: mark, t: spring } = sample(shape.dry, 72).find(({ p }) =>
+    river.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= shape.water / 2),
+  )!
+  const dry = course(shape.dry, list, widthsOf('after'), shape, true, spring)
   // the same slot on mainnet's course with the fork's width: what the blink shows
   const onto = course(shape.main, list, widthsOf('after'), shape, true)
   const missed = r.control.misses.length > 0
@@ -317,9 +338,6 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
       })
       .join('')
 
-  // the mark stands on the bank, where the fork comes out from under the river
-  const [sx, sy] = shape.trunk.at(-1)!
-  const mark = sample(shape.dry, 72).find(({ p }) => Math.hypot(p[0] - sx, p[1] - sy) >= shape.water / 2)!.p
   const names = shape.names
     ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`
     : ''
@@ -332,7 +350,8 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
   return `<svg class="river${unproven ? ' unproven' : ''}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
 <g class="course dry">${bed(dry, 'after')}${water(dry, 'after', true, onto)}</g>
-<g class="trunk">${bed(trunk, 'before')}${bed(main, 'before')}${water(trunk, 'before', false)}</g>
+<g class="course main bank">${bed(main, 'before')}</g>
+<g class="trunk">${bed(trunk, 'before')}${water(trunk, 'before', false)}</g>
 <g class="course main">${water(main, 'before', unproven || missed)}</g>
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
 ${names}${miss}

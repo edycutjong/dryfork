@@ -103,7 +103,7 @@ const html = `<!doctype html>
 <meta property="og:image" content="https://dryfork.vercel.app/og-image.png">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
-<meta property="og:image:alt" content="A blue river, mainnet, and a dashed purple dry fork: with one setting changed, slot 155 falls 50%, slot 65 falls 51% and slot 184 gains 138%.">
+<meta property="og:image:alt" content="A blue river, mainnet, and a dashed purple dry fork: with one setting changed, half the miners’ pay goes to nobody; miner 155 falls 50%, validator 184 gains 138%.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <meta name="description" content="Past Bittensor epochs run again on a fork and compared with what mainnet stored, row by row, with the command that repeats each.">
