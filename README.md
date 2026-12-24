@@ -117,8 +117,8 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 304 TypeScript and 23 Python                                                                                                                                      |
-| Lines of `core` and `cli` the tests run  | 84.5%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
+| Tests on recorded chain data, no network | 306 TypeScript and 23 Python                                                                                                                                      |
+| Lines of `core` and `cli` the tests run  | 84.6%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
@@ -150,7 +150,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 10. The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac ([`evidence/engines.json`](evidence/engines.json)). Not on a real phone.
 11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
 12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
-13. Scheduled jobs are new: one `watch` run has succeeded on its own; the nightly proof job has not yet run on its schedule. Its rows so far were started by hand, and the proof page says so.
+13. Scheduled jobs are new: `watch` has succeeded on its schedule; the nightly proof job has not yet run on its schedule. Its rows so far were started by hand, and the proof page says so.
 
 ## 🚀 Getting Started
 
@@ -166,7 +166,7 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 304 tests on recorded chain data, no network
+npm test                                    # 306 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
