@@ -57,7 +57,7 @@ const run = groups.reduce((a, g) => a + g.run, 0)
 
 const short = (h?: string) => (h ? `${h.slice(0, 10)}…` : '')
 const row = (r: any) =>
-  `<tr class="${missed(r) ? 'miss' : ''}"><th scope="row">${escapeText(r.row)}</th><td class="verdict">${escapeText(r.verdict)}${r.realChange ? `<br><small><code>${escapeText(r.realChange.text)}</code></small>` : ''}${r.why ? `<br><small>${escapeText(r.why)}</small>` : ''}</td><td>${r.netuid}</td><td>${n(r.block)}<br><code title="${escapeText(r.blockHash ?? '')}">${short(r.blockHash)}</code></td><td>${r.spec ?? ''}${r.epochMode === 'null' ? ' <span class="tag">Null</span>' : ''}</td><td>${r.entries === undefined ? '–' : `${n(r.equal)} / ${n(r.entries)}`}</td><td>${r.entries === undefined ? '–' : `${n(r.movedEqual)} / ${n(r.moved)}`}</td><td>${r.seconds === undefined ? '' : Math.round(r.seconds)}</td><td><code>prove --row ${escapeText(r.row)}</code></td></tr>`
+  `<tr class="${missed(r) ? 'miss' : ''}"><th scope="row">${escapeText(r.row)}</th><td class="verdict">${escapeText(r.verdict)}${r.realChange ? `<br><small><code>${escapeText(r.realChange.text)}</code></small>` : ''}${r.why ? `<br><small>${escapeText(r.why)}</small>` : ''}</td><td>${r.netuid}</td><td>${n(r.block)}<br><code title="${escapeText(r.blockHash ?? '')}">${short(r.blockHash)}</code></td><td>${r.spec ?? ''}${r.epochMode === 'null' ? ' <span class="tag">Null</span>' : ''}</td><td>${r.entries === undefined ? '–' : `${n(r.equal)} / ${n(r.entries)}`}</td><td>${r.entries === undefined ? '–' : `${n(r.movedEqual)} / ${n(r.moved)}`}</td><td><code>prove --row ${escapeText(r.row)}</code></td></tr>`
 
 const table = (g: ReturnType<typeof group>) => {
   const [title, what] = NAMES[g.set]!
@@ -68,11 +68,20 @@ const table = (g: ReturnType<typeof group>) => {
   )
   return `<section><h2>${title}</h2><p>${what}</p><p class="figure">${g.run ? `${g.figure}. ${n(g.same)} of ${n(g.entries)} values are the same bytes; of those this epoch changed, ${n(g.movedSame)} of ${n(g.moved)}. ` : ''}${g.run} of ${g.listed} listed rows have run${g.bad ? `; <span class="loses">${g.bad} did not equal mainnet</span>` : ''}.</p>${
     ordered.length
-      ? `<div class="scroll"><table><thead><tr><th>row</th><th>verdict</th><th>subnet</th><th>epoch block</th><th>runtime</th><th>values equal</th><th>moved equal</th><th>s</th><th>repeat it</th></tr></thead><tbody>${ordered.map(row).join('')}</tbody></table></div>`
+      ? `<div class="scroll"><table><thead><tr><th>row</th><th>verdict</th><th>subnet</th><th>epoch block</th><th>runtime</th><th>values equal</th><th>moved equal</th><th>repeat it</th></tr></thead><tbody>${ordered.map(row).join('')}</tbody></table></div>`
       : ''
   }</section>`
 }
 
+// the time of a row is mostly the public archive node's: it slows down whoever reads in bulk, and says so
+const times = rows
+  .map((r) => r.seconds)
+  .filter((s) => s !== undefined)
+  .sort((a, b) => a - b)
+const slowed = rows.filter((r) => r.throttled > 0).length
+const waiting = times.length
+  ? `Half of the rows took less than ${Math.ceil(times[Math.floor(times.length / 2)]!)} seconds, the slowest ${Math.round(times.at(-1)! / 60)} minutes: in ${slowed} of the ${times.length} the public archive node asked us to slow down.`
+  : ''
 const newest =
   rows
     .map((r) => r.startedAt ?? '')
@@ -96,7 +105,7 @@ const html = `<!doctype html>
 <header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a></header>
 <main class="page">
 <h1>Does the fork give mainnet's answer?</h1>
-<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. The lists were fixed before any row ran. A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
+<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. The lists were fixed before any row ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
 ${groups.map(table).join('\n')}
 <section id="releases"><h2>New runtime releases, compared by themselves</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p></section>
 <section id="nights"><h2>Every night</h2><p>A scheduled job runs the newest finished epoch of a few subnets again and compares it with mainnet. Red rows stay.</p></section>
