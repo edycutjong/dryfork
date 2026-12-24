@@ -89,6 +89,43 @@ describe('the door to the real chain', () => {
     expect(waits[1]).toBeGreaterThan(waits[0]!)
   })
 
+  it('does not forget a busy node after one answer: the next pause is longer', async () => {
+    const answers = [false, true, false, true]
+    const waits: number[] = []
+    const guard = new Guard({
+      pause: 4,
+      onWait: (s) => waits.push(s),
+      upstream: {
+        async send() {
+          if (!answers.shift()) throw new Error('-32004: RPC work limit exceeded')
+          return 'ok'
+        },
+      },
+    })
+    await guard.send('chain_getHeader', [])
+    await guard.send('chain_getHeader', [])
+    expect(waits).toEqual([0.004, 0.008])
+  })
+
+  it('shortens the pause again after a streak of answers', async () => {
+    let refuse = 1
+    const waits: number[] = []
+    const guard = new Guard({
+      pause: 4,
+      onWait: (s) => waits.push(s),
+      upstream: {
+        async send() {
+          if (refuse-- > 0) throw new Error('-32004: RPC work limit exceeded')
+          return 'ok'
+        },
+      },
+    })
+    for (let i = 0; i < 20; i++) await guard.send('chain_getHeader', [])
+    refuse = 1
+    await guard.send('chain_getHeader', [])
+    expect(waits).toEqual([0.004, 0.004])
+  })
+
   it('waits at least as long as the node asks, and sends one request at a time after that', async () => {
     let active = 0
     let most = 0

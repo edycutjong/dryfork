@@ -179,10 +179,16 @@ export class Guard {
     this.#o.onWait?.(ms / 1000, 'the public node asked us to slow down')
   }
 
+  /**
+   * One answer does not make a busy node calm: the next pause gets shorter by one step, and one more request may run,
+   * only after a whole streak of answers.
+   */
   #calm(): void {
-    this.#pauses = 0
-    if (this.#limit === MAX_IN_FLIGHT || ++this.#answered < this.#calmAfter) return
+    if (!this.#pauses && this.#limit === MAX_IN_FLIGHT) return
+    if (++this.#answered < this.#calmAfter) return
     this.#answered = 0
+    if (this.#pauses) this.#pauses--
+    if (this.#limit === MAX_IN_FLIGHT) return
     this.#limit++
     this.#leave(0)
   }
