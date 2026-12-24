@@ -2911,12 +2911,14 @@ async function whatIf(o) {
   try {
     const branches = new Branches(f);
     const split = await applyChange(branches, netuid, change2);
-    onStep?.(`change is in place before the epoch: ${change2.text}`);
+    onStep?.(`the change waits on a second copy: ${change2.text}`);
     const a = await runEpoch(e, f, branches.control);
-    const b = await runEpoch(e, f, branches.changed);
-    onStep?.(`ran the epoch of block ${last.block} twice, unchanged and changed`);
+    onStep?.(`ran the epoch of block ${last.block} unchanged`);
     const control = await checkControl(e, branches.control, a.built, onStep);
     onStep?.(`unchanged side: ${control.equal} of ${control.entries} values equal mainnet's`);
+    o.onChecked?.(control);
+    const b = await runEpoch(e, f, branches.changed);
+    onStep?.("ran it again with the change");
     let fill;
     if (split) {
       await loadNextBlock(f, { layer: a.built.layer, block: last.block });
@@ -4189,7 +4191,7 @@ var WIDE = {
   ],
   spread: 162,
   labels: 9,
-  names: { main: [476, 108], dry: [64, 418], size: 36 }
+  names: { main: [476, 108], dry: [64, 418], same: [470, 306], size: 36 }
 };
 var NARROW = {
   w: 390,
@@ -4217,7 +4219,7 @@ var NARROW = {
   ],
   spread: 92,
   labels: 0,
-  names: { main: [236, 38], dry: [180, 316], size: 24 }
+  names: { main: [236, 38], dry: [180, 316], same: [150, 218], size: 24 }
 };
 var f1 = (n2) => n2.toFixed(1);
 function contours(shape, seed) {
@@ -4296,7 +4298,7 @@ var change = (t, sharesOnly) => percentText(
   { ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null },
   sharesOnly
 ).replace(/^x/, "\xD7");
-function labels(drawn, shape, side, floor, ceil, sharesOnly) {
+function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false) {
   const live = drawn.filter((d) => d.t.uid !== "rest" && (side === "main" ? d.t.before : d.t.after) > DUST);
   const held = live.filter((d) => d.t.uid === "withheld");
   const weight = (t) => side === "main" ? t.before : Math.abs(t.after - t.before);
@@ -4318,10 +4320,11 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly) {
     const moved = side === "dry" && t.slot?.moved;
     const cls = side === "main" ? "on-main" : !moved ? "on-dry" : t.after < t.before ? "loses" : "gains";
     const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${change(t, sharesOnly).replace("-", "\u2212")}` : name(t);
-    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/><text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
+    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, drawn.indexOf(d) / Math.max(1, drawn.length - 1)) : ""}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
   }).join("");
 }
-function river(r, { shape = WIDE, unproven = false } = {}) {
+var equalSign = (x, y, at2) => `<g class="equal" style="--at:${at2.toFixed(3)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="9"/><path d="M${f1(x - 4)} ${f1(y - 2.4)}h8M${f1(x - 4)} ${f1(y + 2.4)}h8"/></g>`;
+function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
   const list3 = threads(r);
   const total = list3.reduce((n2, t) => n2 + t.before, 0) || list3.reduce((n2, t) => n2 + t.after, 0) || 1;
   const k = shape.water / total;
@@ -4345,23 +4348,25 @@ function river(r, { shape = WIDE, unproven = false } = {}) {
     if (d.t[side] <= DUST) return "";
     const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i].d}" data-own="${d.d}"` : ""}`;
     const thick = dashed && d.width > 5;
-    const tint = thick ? `<path class="tint" d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
+    const at2 = checking ? `;--at:${(i / Math.max(1, drawn.length - 1)).toFixed(3)}` : "";
+    const tint = thick ? `<path class="tint"${at2 && ` style="${at2.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
     const pct2 = change(d.t, sharesOnly);
-    return `${tint}<path class="thread${dashed ? " dashed" : ""}${d.t.uid === "withheld" ? " withheld" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}" ${attrs}>${tip(d.t, pct2)}</path>`;
+    return `${tint}<path class="thread${dashed ? " dashed" : ""}${d.t.uid === "withheld" ? " withheld" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}${at2}" ${attrs}>${tip(d.t, pct2)}</path>`;
   }).join("");
-  const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>` : "";
+  const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text>${checking ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text>` : `<text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`}` : "";
   const miss = missed ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>` : "";
   const paid2 = list3.filter((t) => typeof t.uid === "number").length;
   const summary = `Two rivers. Mainnet pays ${paid2} slots; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
   return `<svg class="river${unproven ? " unproven" : ""}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
-<g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>
+${checking ? "" : `<g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>`}
 <g class="course main bank">${bed(main, "before")}</g>
 <g class="trunk">${bed(trunk, "before")}${water(trunk, "before", false)}</g>
 <g class="course main">${water(main, "before", unproven || missed)}</g>
+${checking ? `<g class="course same">${water(main, "before", true)}</g>` : ""}
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, "main", 20, shape.h / 2 - 8, sharesOnly)}</g><g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>` : ""}
+${shape.labels ? `<g class="labels">${labels(main, shape, "main", 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? "" : `<g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>`}` : ""}
 </svg>`;
 }
 
