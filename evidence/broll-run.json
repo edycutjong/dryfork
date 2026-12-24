@@ -1,9 +1,9 @@
 {
   "what": "The one run shown in docs/broll.gif, as the page told it. Recorded from the live page with Chrome; nothing was added to the page.",
   "url": "https://dryfork.vercel.app/?subnet=44&change=set%20mechanism_split%3D32768,32767",
-  "recordedAt": "2026-12-24T06:31:00.748Z",
+  "recordedAt": "2026-12-24T13:31:39.571Z",
   "chrome": "Chrome/159.0.8154.113",
-  "secondsFromPressToAnswer": 10,
+  "secondsFromPressToAnswer": 10.6,
   "shots": [
     {
       "secondsOnScreen": 0.6,
@@ -14,27 +14,27 @@
     {
       "secondsOnScreen": 1.5,
       "fromSecond": 0,
-      "toSecond": 7.22,
-      "speed": 4.81,
-      "spedUp": "×4.8"
+      "toSecond": 7.63,
+      "speed": 5.09,
+      "spedUp": "×5.1"
     },
     {
-      "secondsOnScreen": 1.85,
-      "fromSecond": 7.22,
-      "toSecond": 9.08,
+      "secondsOnScreen": 1.86,
+      "fromSecond": 7.63,
+      "toSecond": 9.49,
       "speed": 1
     },
     {
-      "secondsOnScreen": 2.44,
-      "fromSecond": 9.08,
-      "toSecond": 9.98,
-      "speed": 0.37,
-      "slowed": "×2.7"
+      "secondsOnScreen": 2.43,
+      "fromSecond": 9.49,
+      "toSecond": 10.59,
+      "speed": 0.45,
+      "slowed": "×2.2"
     },
     {
-      "secondsOnScreen": 5.57,
-      "fromSecond": 9.98,
-      "toSecond": 15.55,
+      "secondsOnScreen": 5.58,
+      "fromSecond": 10.59,
+      "toSecond": 16.17,
       "speed": 1
     }
   ],
@@ -48,7 +48,7 @@
       "text": "loading the state of block 9,787,742"
     },
     {
-      "at": 0.7,
+      "at": 0.5,
       "text": "checked SHA-256 of the state and the runtime: 59,648 values, runtime 602"
     },
     {
@@ -56,23 +56,23 @@
       "text": "forked mainnet at block 9,787,742, runtime 602"
     },
     {
-      "at": 2.8,
-      "text": "loaded 24,631 values from the page's own file"
+      "at": 3,
+      "text": "loaded 24,631 values from the saved state, network off"
     },
     {
-      "at": 3.6,
+      "at": 3.8,
       "text": "the change waits on a second copy: --set mechanism_split=32768,32767"
     },
     {
-      "at": 7.2,
+      "at": 7.6,
       "text": "ran the epoch of block 9,787,743 unchanged"
     },
     {
-      "at": 7.2,
+      "at": 7.6,
       "text": "unchanged side: 454 of 454 values equal mainnet's"
     },
     {
-      "at": 9.9,
+      "at": 10.5,
       "text": "ran it again with the change"
     }
   ],
@@ -82,14 +82,14 @@
       "text": "First, nothing is changed."
     },
     {
-      "at": 7.2,
+      "at": 7.6,
       "text": "454 of 454 values equal mainnet’s."
     },
     {
-      "at": 9.1,
-      "text": "Now, one change: Mechanisms share equally."
+      "at": 9.5,
+      "text": "Now, one change: Mechanisms share pay equally."
     }
   ],
-  "answer": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain holds it back.",
-  "computed": "Computed in your browser in 9.8 s, with no other request. Same numbers as when the page was built."
+  "answer": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+  "computed": "Computed in your browser in 10.4 s, with no other request. Same numbers as when the page was built."
 }
