@@ -69,7 +69,7 @@ dryfork shows it before you send anything, for an epoch that already happened. I
 report says so. Two questions it answers: _what happens to my miners if I change this?_ and _was it the upgrade that changed my
 subnet?_
 
-**Who it is for, and how it reaches them.** Three people have this question: a subnet owner before a settings change, a miner or
+**Go to market: who it is for, and how it reaches them.** Three people have this question: a subnet owner before a settings change, a miner or
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. The
 scheduled `watch` job compares each new release with the one before it and puts the result on the
