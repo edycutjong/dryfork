@@ -1,13 +1,14 @@
 import { amount, controlText, losers, percentText, slightly, winners } from '../report.ts'
 import type { Report, SlotReport } from '../report-types.ts'
-import { MOVED_PERCENT } from '../report-types.ts'
+import { MOVED_ALPHA, MOVED_PERCENT } from '../report-types.ts'
 import { escapeText } from './text.ts'
 
 /** The parts of a report as markup, for the page and for the one-file report alike. No script is needed to read them. */
 
 const n = (x: number) => x.toLocaleString('en-US')
 const plural = (k: number, word: string) => `${n(k)} ${word}${k === 1 ? '' : 's'}`
-const pct = (s: SlotReport) => percentText(s).replace('-', '−').replace(/^x/, '×')
+const pct = (s: SlotReport) =>
+  percentText(s).replace('-', '−').replace(/^x/, '×').replace(' alpha', '<small>alpha</small>')
 /** nothing is written as 0, not as a row of zeros */
 const paid = (x: number) => (x === 0 ? '0' : amount(x))
 const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${amount(Math.abs(x))}`
@@ -99,6 +100,22 @@ function list(title: string, cls: string, slots: SlotReport[], max: number, limi
   return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${hint}${body}</section>`
 }
 
+/** Who shares what, when a change moves the pots or sends pay to nobody. Root's part explains validators' odd jumps. */
+function pots(r: Report): string {
+  const t = r.totals
+  const line = (w: { before: number; after: number }) =>
+    `<strong>${Math.abs(w.after - w.before) < MOVED_ALPHA ? paid(w.before) : `${paid(w.before)} → ${paid(w.after)}`}</strong>`
+  if ([t.miners, t.validators, t.owner].every((w) => Math.abs(w.after - w.before) < MOVED_ALPHA)) return ''
+  const root = { before: r.pot.control.root, after: r.pot.changed.root }
+  const cells = [
+    `miners ${line(t.miners)}`,
+    ...(t.withheld.before || t.withheld.after ? [`nobody ${line(t.withheld)}`] : []),
+    `validators ${line(t.validators)}, of which for root stake ${line(root)}`,
+    `owner ${line(t.owner)}`,
+  ]
+  return `<p class="pots">Alpha paid in this epoch: ${cells.map((c) => `<span>${c}</span>`).join('')}</p>`
+}
+
 export function banks(r: Report, { limit = 8 } = {}): string {
   const up = winners(r)
   const down = losers(r)
@@ -110,9 +127,9 @@ export function banks(r: Report, { limit = 8 } = {}): string {
       ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, 'slot')} lose and ${n(more)} gain.</p>`
       : ''
   const times = [...up, ...down].some((s) => pct(s).includes('×'))
-    ? '<p class="tail">×184 means 184 times as much as before.</p>'
+    ? '<p class="tail">×12 means 12 times as much as before.</p>'
     : ''
-  return `${list('Gain', 'gain', up, max, limit)}${list('Lose', 'loss', down, max, limit)}${tail}${times}`
+  return `${pots(r)}${list('Gain', 'gain', up, max, limit)}${list('Lose', 'loss', down, max, limit)}${tail}${times}`
 }
 
 /** A change that moves nobody is still an answer; it says so in one plain sentence. */
@@ -143,7 +160,7 @@ export function trust(r: Report): string {
   return `<section class="trust" aria-label="Can you trust it?">
 <h2>Can you trust it?</h2>
 <h3>Unchanged fork against mainnet</h3><p class="check${bad ? ' bad' : ''}">${escapeText(control)}</p>
-<h3>Your change</h3><p>Mainnet has no answer for it. ${escapeText(r.change.realCase.text)}</p>
+<h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${escapeText(r.change.realCase.text)}</p>
 <h3>Pot</h3><p>${pot}</p>
 ${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
 <details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
@@ -170,8 +187,16 @@ export function outcome(r: Report): string {
   const miners = same && down.every((s) => s.role.includes('miner') && s.role.length === 1)
   if (miners)
     return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}${best.role.includes('owner') ? ", the owner's own" : ''}, ${amount(best.before)} → ${amount(best.after)} alpha.</span>` : ''}`
+  const nobody = r.totals.withheld.after - r.totals.withheld.before
+  const forMiners = r.totals.miners.before + r.totals.withheld.before
+  const lost =
+    nobody >= forMiners / 100 && nobody >= MOVED_ALPHA
+      ? ` <span class="nobody">${amount(nobody)} of the miners\u2019 ${amount(forMiners)} alpha goes to nobody.</span>`
+      : ''
+  // one winner is news by its size; the size of a gain from almost nothing is not
+  const only = up.length === 1 && up[0]!.before >= 1 ? ` ${size(up[0]!.pct ?? 0)}` : ''
   if (worst)
-    return `<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''} pay</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}</span>` : ''}. <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} → ${amount(worst.after)} alpha).</span>`
+    return `<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''} pay</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}${only}</span>` : ''}.${lost} <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} → ${amount(worst.after)} alpha).</span>`
   return `<span class="gains">${plural(up.length, 'slot')} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
 }
 
@@ -213,6 +238,18 @@ export function plainChange(r: Report): string {
     return to === 'null'
       ? 'The consensus mode becomes Null instead of Yuma.'
       : 'The consensus mode becomes Yuma instead of Null.'
+  if (name === 'mechanism_split') {
+    const shares = (hex: string | null | undefined) => {
+      const list = hex?.slice(4).match(/.{4}/g)
+      const parts = list?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16))
+      const all = parts?.reduce((x, y) => x + y, 0)
+      return parts && all ? parts.map((x) => `${Math.round((x / all) * 100)}%`).join(' and ') : ''
+    }
+    const wrote = c.wrote.find((e) => e.name.endsWith('.MechanismEmissionSplit'))
+    const [was, now] = [shares(wrote?.before), shares(wrote?.after)]
+    if (now)
+      return `If the subnet\u2019s separate competitions, its mechanisms, shared the output ${now} instead of ${was || 'equally'}:`
+  }
   if (name === 'yuma3_enabled') return `Yuma3 is turned ${to}.`
   return `The setting ${name} becomes ${to}.`
 }

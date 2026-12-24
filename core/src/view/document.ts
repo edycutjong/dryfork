@@ -16,7 +16,7 @@ export function reportDocument(r: Report, { fonts = '' } = {}): string {
 <style>${fonts}${STYLE}</style></head><body>
 ${collar(r)}
 <main>
-<section class="outcome"><h1>${outcome(r)}</h1><p>${escapeText(plainChange(r))} ${escapeText(r.notForecast)}</p></section>
+<section class="outcome"><p class="asked">${escapeText(plainChange(r))}</p><h1>${outcome(r)}</h1><p>${escapeText(r.notForecast)}</p></section>
 <div class="map">${river(r)}</div>${LEGEND}
 <div class="results">${banks(r, { limit: 40 })}${trust(r)}</div>
 ${nextLine(r)}${repeat(r)}

@@ -23,6 +23,7 @@
 
 <div class="lede">
   <p><strong>See who gains and who loses before you change your subnet.</strong> Dryfork forks Bittensor with the subnet's real state, runs one real epoch with your change in it using the chain's own runtime, and lists what each slot would have earned. No key, nothing to install, nothing sent to the chain.</p>
+  <p class="real">Not a simulator: the chain's own released runtime computes it. Left unchanged, it matched mainnet value by value in <a href="./proof/">%EPOCHS_EQUAL% of %EPOCHS_RUN% past epochs</a>.</p>
 </div>
 
 <div class="app">
@@ -75,13 +76,14 @@
   <p class="quiet">Re-runs one real epoch with this one change. Nothing is sent to Bittensor.</p>
   <p class="quiet">Also: weights, a split between mechanisms and a new runtime, on the command line, in pytest and as a GitHub Action.</p>
   <pre class="cli"><code id="cli">npx github:edycutjong/dryfork what-if \
-  --netuid <span id="cli-netuid">114</span> \
+  --netuid <span id="cli-netuid">44</span> \
   <span id="cli-change"></span></code></pre>
   <button type="button" class="copy" id="copy">Copy the command</button>
 </aside>
 
 <main id="main">
   <section class="outcome" aria-live="polite">
+    <p class="asked" id="asked"></p>
     <h1 id="outcome">Loading the subnet's last epoch…</h1>
     <p id="plain"></p>
     <p class="computed" id="computed"></p>
@@ -125,7 +127,7 @@
         <tr><th>Time to the epoch block</th><td>No block after 45 minutes (it starts in under 3 seconds)</td><td>Built and checked in 42.6 s</td></tr>
         <tr><th>Asked of the public node</th><td>8,574 storage values, one per request, before we stopped it at 45 minutes, unfinished</td><td>117,010 values in 148 bulk requests</td></tr>
         <tr><th>Equal to mainnet</th><td>Nothing to compare</td><td>440 of 440 values, 174 of the 174 the epoch changed</td></tr>
-        <tr><th>btcli 11.3.16</th><td>Reading a subnet's settings and sending a transfer both failed</td><td>Reads, sends and changes a setting (checked in CI)</td></tr>
+        <tr><th>Using it with btcli 11.3.16</th><td>btcli could not read a subnet's settings from it or send it a transfer</td><td>btcli reads, sends a transfer and changes a setting (checked in CI)</td></tr>
       </tbody>
     </table></div>
     <p>One run each on an Apple M1 Max, subnet 114, block 9,780,113. A faster or slower node changes the times. <a href="https://github.com/edycutjong/dryfork/blob/main/evidence/baseline.json">The measured numbers</a>, and <a href="https://github.com/edycutjong/dryfork/blob/main/scripts/baseline.mjs">the script that takes them</a>.</p>

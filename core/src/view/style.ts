@@ -23,6 +23,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .outcome h1{font-size:clamp(24px,3.1vw,38px);letter-spacing:-.01em}
 .outcome h1 .alpha{display:block;margin-top:4px;font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
 .outcome p{color:var(--muted);margin:6px 0 0}
+.outcome .asked{color:var(--ink);margin:0 0 5px}
 .loses{color:var(--loss)}.gains{color:var(--gain)}
 .map{background:var(--bg);border-bottom:1.6px solid var(--ink);position:relative;touch-action:pan-y}
 .river{display:block;width:100%;height:auto}
@@ -79,6 +80,9 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .more>summary:hover{text-decoration:underline}
 .none{color:var(--muted)}
 .results>.tail{grid-column:1/-1;border-top:1px solid var(--line);margin:0;padding:8px 20px;color:var(--muted);font-size:15px}
+.results>.pots{grid-column:1/-1;margin:0;padding:9px 26px;border-bottom:1px solid var(--line);font-size:16px;color:var(--muted)}
+.pots span{display:inline-block;margin-left:14px;color:var(--ink)}
+.pct small{display:block;font-weight:400;font-size:12px;line-height:1.05}
 .trust h2{margin-bottom:0}.trust p,.trust ul{margin:2px 0 0}.trust ul{padding-left:18px}
 .check{font-weight:700}.check.bad{color:var(--loss)}
 .hash{color:var(--muted)}

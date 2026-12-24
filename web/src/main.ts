@@ -17,7 +17,12 @@ import {
 } from '@dryfork/core/view'
 import type { Answer, Ask } from './protocol.ts'
 
-const BUNDLED = [114, 44, 80, 13]
+const BUNDLED = [44, 114, 80, 13]
+/**
+ * The question a subnet opens with, when it is not the first of its list. Subnet 44's was chosen by reading all the answers
+ * the page holds: it is one only the owner can send, and nobody can work its answer out by hand.
+ */
+const LEAD: Record<number, string> = { 44: '--set mechanism_split=32768,32767' }
 const DATA = new URL('/data/', location.href)
 /**
  * The same folders, read again every night by the repository's own workflow (.github/workflows/nightly.yml). Until the
@@ -219,7 +224,8 @@ function draw(read: Report, computed: string, stateOf?: string) {
   $('at-epoch').innerHTML = `epoch <strong>${n(report.epochBlock)}</strong>`
   $('at-runtime').innerHTML = `runtime <strong>v${report.runtime.spec}</strong>`
   $('outcome').innerHTML = outcome(report)
-  $('plain').textContent = `${plainChange(report)} ${report.notForecast}`
+  $('asked').textContent = plainChange(report)
+  $('plain').textContent = report.notForecast
   $('computed').innerHTML = computed
   $('map').innerHTML = river(report, { shape: narrow.matches ? NARROW : WIDE })
   $('results').innerHTML = banks(report) + trust(report)
@@ -241,12 +247,19 @@ function drawRefusal(text: string, error: { name: string; message: string }) {
       : 'This change cannot be measured in one epoch.'
   $('plain').textContent = text
   $('computed').textContent = ''
-  for (const id of ['map', 'results', 'closing', 'next']) $(id).innerHTML = ''
+  for (const id of ['asked', 'map', 'results', 'closing', 'next']) $(id).innerHTML = ''
+}
+
+/** the question to open with: the lead if this file still has winners and losers for it, else the first of the list */
+const opening = (s: Subnet) => {
+  const lead = LEAD[s.netuid]
+  const run = s.built?.reports.runs.find((r) => r.text === lead)
+  return run?.report?.slots.some((x) => x.moved) ? run.text : s.offered[0]!
 }
 
 /** an example that shows winners and losers, so that an empty answer is never the end */
 const ready = () =>
-  `<button type="button" class="try" data-netuid="44" data-change="--set epoch_consensus=null">See winners and losers on subnet 44</button>`
+  `<button type="button" class="try" data-netuid="44">See winners and losers on subnet 44</button>`
 /** the subnets that need no node at all, as buttons */
 const readyNow = () =>
   BUNDLED.map((x) => `<button type="button" class="try" data-netuid="${x}">Subnet ${x}</button>`).join(' ')
@@ -288,7 +301,7 @@ function cancel() {
 function fallBack(change: string, lead: string, failed = true) {
   const runs = subnet.built!.reports.runs
   const asked = runs.some((r) => r.text === change)
-  const shown = asked ? change : subnet.offered[0]!
+  const shown = asked ? change : opening(subnet)
   $<HTMLInputElement>('live').checked = false
   const select = $<HTMLSelectElement>('change')
   select.value = shown
@@ -487,7 +500,7 @@ function load(netuid: number) {
     'No file came with the page for this one, so your browser reads it from the public archive node. About two minutes.'
   notice(`Do not want to wait? Ready now: ${readyNow()}`)
   $('computed').textContent = ''
-  for (const id of ['map', 'results', 'closing', 'next']) $(id).innerHTML = ''
+  for (const id of ['asked', 'map', 'results', 'closing', 'next']) $(id).innerHTML = ''
   send({ type: 'load', id: loading, netuid })
 }
 
@@ -536,7 +549,7 @@ async function choose(netuid: number, change?: string) {
   fillControls()
   showAge()
   const select = $<HTMLSelectElement>('change')
-  const wanted = change ?? subnet.offered[0]!
+  const wanted = change ?? opening(subnet)
   if (subnet.offered.includes(wanted)) select.value = wanted
   else select.value = 'own'
   showKind()
@@ -724,13 +737,13 @@ narrow.addEventListener('change', () => {
 })
 
 const q = new URLSearchParams(location.search)
-const first = Number(q.get('subnet')) || 114
+const first = Number(q.get('subnet')) || BUNDLED[0]!
 const change = q.get('change') ? `--${q.get('change')}` : undefined
 buildButtons()
   .then(async () => {
     if (BUNDLED.includes(first)) await choose(first, change)
     else {
-      await choose(114)
+      await choose(BUNDLED[0]!)
       load(first)
     }
   })

@@ -222,14 +222,11 @@ function course(path: Pt[], list: Thread[], widths: number[], shape: Shape, fan:
 
 const DASH = '40 7 6 7 6 7 6 7'
 const name = (t: Thread) =>
-  t.uid === 'withheld' ? 'held back' : t.uid === 'rest' ? 'the rest' : `slot ${t.uid}`
+  t.uid === 'withheld' ? 'to nobody' : t.uid === 'rest' ? 'the rest' : `slot ${t.uid}`
 const tip = (t: Thread, pct: string) =>
   `<title>${name(t)}: ${t.before.toFixed(4)} → ${t.after.toFixed(4)} alpha (${pct})</title>`
 const change = (t: Thread) =>
-  percentText({ pct: t.before > 0 ? ((t.after - t.before) / t.before) * 100 : null, after: t.after }).replace(
-    /^x/,
-    '×',
-  )
+  percentText({ ...t, pct: t.before > 0 ? ((t.after - t.before) / t.before) * 100 : null }).replace(/^x/, '×')
 
 /**
  * labels for the threads that matter, pushed apart so that none covers another: on mainnet's course the largest, on the

@@ -29,14 +29,17 @@ export function describeProof(p: Proof): string {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export const amount = (n: number) =>
   n > 0 && n < 0.0001 ? '<0.0001' : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4)
-export const percentText = (s: Pick<SlotReport, 'pct' | 'after'>): string =>
-  s.pct === null
-    ? s.after > 0
-      ? 'new'
-      : '0%'
-    : s.pct >= 1000
-      ? `x${(1 + s.pct / 100).toFixed(1)}`
-      : `${s.pct > 0 ? '+' : ''}${s.pct.toFixed(1)}%`
+/** below one alpha a multiple is a big number about almost nothing, so the alpha is shown instead */
+export const percentText = (s: Pick<SlotReport, 'pct' | 'after' | 'before'>): string =>
+  s.pct !== null && s.pct >= 1000 && s.before < 1
+    ? `+${amount(s.after - s.before)} alpha`
+    : s.pct === null
+      ? s.after > 0
+        ? 'new'
+        : '0%'
+      : s.pct >= 1000
+        ? `x${(1 + s.pct / 100).toFixed(1)}`
+        : `${s.pct > 0 ? '+' : ''}${s.pct.toFixed(1)}%`
 
 /** the most money first: a slot that goes from dust to a little more dust is not the news */
 const byAlpha = (a: SlotReport, b: SlotReport) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before)
