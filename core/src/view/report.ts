@@ -139,7 +139,7 @@ function pots(r: Report): string {
   ]
   const parents =
     t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA
-      ? `Of the validators’ part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists below cannot show it. ${line(root)} is for root stake.`
+      ? `Of the validators’ part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists here cannot show it. ${line(root)} is for root stake.`
       : `Of the validators’ part, ${line(root)} is for root stake.`
   return `<p class="pots">Alpha in this epoch: ${cells.map((c) => `<span>${c}</span>`).join('')}</p><p class="tail">${parents}${rootFirst(r)}</p>`
 }

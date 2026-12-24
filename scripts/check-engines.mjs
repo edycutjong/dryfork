@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs'
 
 const { webkit, firefox, devices } = await import(process.env.PLAYWRIGHT ?? 'playwright')
-const url = process.argv[2] ?? 'https://dryfork.vercel.app/'
+const url = process.argv[2] ?? 'https://dryfork.edycu.dev/'
 const window = { viewport: { width: 1440, height: 789 } }
 const runs = []
 for (const [name, engine, context] of [

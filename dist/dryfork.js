@@ -4946,7 +4946,7 @@ function pots(r) {
       `never paid <strong>${paid(never)}</strong>, ${Number((t.neverPaidPercent ?? 0).toFixed(1))}% of the output`
     ] : []
   ];
-  const parents = t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA ? `Of the validators\u2019 part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists below cannot show it. ${line(root)} is for root stake.` : `Of the validators\u2019 part, ${line(root)} is for root stake.`;
+  const parents = t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA ? `Of the validators\u2019 part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists here cannot show it. ${line(root)} is for root stake.` : `Of the validators\u2019 part, ${line(root)} is for root stake.`;
   return `<p class="pots">Alpha in this epoch: ${cells.map((c) => `<span>${c}</span>`).join("")}</p><p class="tail">${parents}${rootFirst(r)}</p>`;
 }
 function neverPaid(r) {
@@ -6696,7 +6696,7 @@ var init_snapshots = __esm({
     init_run();
     RUNTIME_FILE = "runtime.wasm.gz";
     SERVED = Object.fromEntries(
-      [114, 44, 80, 13].map((n2) => [n2, `https://dryfork.vercel.app/data/${n2}`])
+      [114, 44, 80, 13].map((n2) => [n2, `https://dryfork.edycu.dev/data/${n2}`])
     );
     servedAt = (netuid) => SERVED[netuid];
     pulledTo = (netuid) => join4(process.env.DRYFORK_SNAPSHOTS ?? join4(homedir4(), ".cache", "dryfork", "snapshots"), String(netuid));

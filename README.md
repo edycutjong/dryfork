@@ -1,20 +1,20 @@
 <div align="center">
-  <img src="docs/assets/icon.svg" alt="dryfork icon" width="72">
+  <img src="docs/assets/icon-animated.svg" alt="dryfork icon" width="144">
   <h1>dryfork 🌊</h1>
   <p><em>See who gains and who loses before you change your subnet.</em></p>
 
 [![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml)
 
-  <a href="https://dryfork.vercel.app/">
+  <a href="https://dryfork.edycu.dev/">
     <picture>
       <source media="(max-width: 600px)" srcset="docs/assets/readme-hero-mobile.png">
       <img src="docs/assets/readme-hero-animated.svg" alt="Dryfork: one river splits in two; on the dry side, some threads run wide and some run thin. Subnet 44 with one setting changed: miner 155 falls 50%, validator 65 falls 51%, validator 184 gains 138%, and half the miners’ pay goes to nobody." width="100%">
     </picture>
   </a>
 
-When a subnet owner changes a setting, miners and validators usually find out what it did to their pay when it has happened.
-dryfork tries the change first: on a copy of the subnet, in a past epoch, run by Bittensor's own released runtime. It is not a simulator.
-You read who gains and who loses, slot by slot, and the unchanged copy is compared with mainnet every time. One line, no key:
+Change a subnet's settings on mainnet, and miners and validators find out what it did to their pay after it has happened.
+dryfork tries the change first, on a copy of the subnet, in a past epoch, run by Bittensor's own released runtime. It is not a simulator.
+You read who gains and who loses, slot by slot, and every run checks the unchanged copy against mainnet. One line, no key:
 
 ```sh
 npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
@@ -22,9 +22,9 @@ npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41
 
 For your own subnet, change the number and drop `--offline`: it then reads a public node, so give it a minute or more.
 
-[![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.vercel.app/)
-[![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.vercel.app/proof/)
-[![Pitch Deck](https://img.shields.io/badge/📽️_Pitch-Deck-7A2A8C?style=for-the-badge)](https://dryfork.vercel.app/pitch/)
+[![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.edycu.dev/)
+[![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.edycu.dev/proof/)
+[![Pitch Deck](https://img.shields.io/badge/📽️_Pitch-Deck-7A2A8C?style=for-the-badge)](https://dryfork.edycu.dev/pitch/)
 [![Built for Bittensor Global Hackathon](https://img.shields.io/badge/HackQuest-Bittensor_Global_Hackathon-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/edycutjong/dryfork)
@@ -45,16 +45,16 @@ For your own subnet, change the number and drop `--offline`: it then reads a pub
 | 117 past epochs, 62 subnets, 4 runtime versions        | **117 of 117** (19 only with their block's own transactions)             | 54,158 of 54,158 |
 | 24 changes owners really made, 21 subnets, 16 runtimes | **24 of 24** (3 only with their block's transactions; 1 altered nothing) | 12,212 of 12,212 |
 
-<sub>Each list and its hash were committed before any of its own rows ran. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.vercel.app/proof/)</sub>
+<sub>Each list and its hash were committed before any of its own rows ran. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.edycu.dev/proof/)</sub>
 
 **Judging this?** The six Track 2 criteria, each with where to check it, are in one [table](#-track-2-developer-tools--infrastructure-integration).
 
 ## 📸 See it in Action
 
-[![A map with one blue river, Bittensor's mainnet. A purple dashed fork is laid over it and turns blue slot by slot: 454 of 454 values equal mainnet's. Then one setting is changed and the fork breaks away: half the miners' pay goes to nobody, 3 miners and 7 validators lose, 1 validator gains 138%.](docs/broll.gif)](https://dryfork.vercel.app/)
+[![A map with one blue river, Bittensor's mainnet. A purple dashed fork is laid over it and turns blue slot by slot: 454 of 454 values equal mainnet's. Then one setting is changed and the fork breaks away: half the miners' pay goes to nobody, 3 miners and 7 validators lose, 1 validator gains 138%.](docs/broll.gif)](https://dryfork.edycu.dev/)
 
 One real run of the live page on subnet 44, nothing cut out; sped-up and slow parts are labelled. Its numbers are in
-[`evidence/broll-run.json`](evidence/broll-run.json). **Try it in a browser, nothing to install:** <https://dryfork.vercel.app/>
+[`evidence/broll-run.json`](evidence/broll-run.json). **Try it in a browser, nothing to install:** <https://dryfork.edycu.dev/>
 
 ## 💡 The Problem & Solution
 
@@ -73,7 +73,7 @@ subnet?_
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
 workflow is scheduled to compare each new release with the one before it, on subnets 114, 44 and 80, and to put the result on the
-[proof page](https://dryfork.vercel.app/proof/); the one comparison recorded so far was started by hand. dryfork is free and MIT licensed; the next steps are packages on npm and PyPI,
+[proof page](https://dryfork.edycu.dev/proof/); the one comparison recorded so far was started by hand. dryfork is free and MIT licensed; the next steps are packages on npm and PyPI,
 and state files for more subnets.
 
 ## 🏗️ Architecture & Tech Stack
@@ -94,7 +94,7 @@ Blue is the chain's own, green is Chopsticks, black is ours, purple is your chan
 | Criterion (weight)                     | What to check                                                                                                                                                                                         |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Problem relevance (10%)                | [The problem](#the-problem). Release v501 → v502 moved two validators' pay with unchanged dividends ([below](#compare-two-releases-of-the-runtime))                                                   |
-| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.vercel.app/), no install                                                                                                |
+| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.edycu.dev/), no install                                                                                                 |
 | Technical execution, reliability (25%) | the proof table above; [Engineering Rigor](#-engineering-rigor): tests, refused attacks, limits                                                                                                       |
 | Originality (10%)                      | It runs the chain's released runtime instead of re-implementing Yuma consensus, and checks the unchanged side against mainnet byte for byte. The nearest neighbour is subtensor's own `mainnet-clone` |
 | Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                                  |
@@ -108,11 +108,11 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 **No wallet needed anywhere: dryfork only reads from the real chain.** There is no contract and no transaction to show.
 
-| What       | Where                               |
-| ---------- | ----------------------------------- |
-| The page   | <https://dryfork.vercel.app/>       |
-| Proof page | <https://dryfork.vercel.app/proof/> |
-| Pitch deck | <https://dryfork.vercel.app/pitch/> |
+| What       | Where                              |
+| ---------- | ---------------------------------- |
+| The page   | <https://dryfork.edycu.dev/>       |
+| Proof page | <https://dryfork.edycu.dev/proof/> |
+| Pitch deck | <https://dryfork.edycu.dev/pitch/> |
 
 ## 📊 Engineering Rigor
 
@@ -178,7 +178,7 @@ docker run --rm ghcr.io/edycutjong/dryfork what-if --netuid 114 --set epoch_cons
 ```
 
 `node cli/src/bin.ts doctor` checks the Node version, the free disk and what the public node answers.
-[`llms.txt`](llms.txt) has five copy-paste recipes and the exit codes.
+[`llms.txt`](llms.txt) has five copy-paste recipes and the exit codes; [the guide](docs/guide.md) has every command in full.
 
 ### Ask what a change does
 
@@ -202,9 +202,8 @@ Lose (10)
 Next: 10 slots would lose more than 10%. Tell them before you send this.
 ```
 
-Once installed, `--split miner=33,validator=rest` was answered from the snapshot in 16.6 to 16.8 seconds in 5 runs on an M1 Max
-laptop ([`evidence/bench.json`](evidence/bench.json)). Without `--offline` dryfork takes the subnet's newest finished epoch from a public archive node, and has to read its state first. The same question about the same past epoch (`--block 9780113`) took 57.1 to 60.5 seconds that way, from an empty cache, in 5 runs
-in which the node never asked us to slow down. When it does, the same can take many minutes.
+Without `--offline` dryfork takes the subnet's newest finished epoch from a public archive node: about a minute from an empty cache,
+many when the node asks us to slow down.
 
 | Change                           | Example                             |
 | -------------------------------- | ----------------------------------- |
@@ -215,40 +214,12 @@ in which the node never asked us to slow down. When it does, the same can take m
 | stake added or taken away        | `--stake 0=+100`                    |
 | weights of a validator           | `--weights weights.json`            |
 
-Settings that act in an epoch: `epoch_consensus`, `activity_cutoff_factor`, `mechanism_split`, `yuma3_enabled`,
-`liquid_alpha_enabled`, `liquid_alpha_consensus_mode`, `alpha_values`, `bonds_moving_avg`, `bonds_penalty`, `kappa`, `max_validators`.
-
 **The answer travels as a link.** The page writes the question into its address, with the epoch it answered for and, if you ask for one, a slot:
-[subnet 44, both mechanisms paid equally, slot 155](https://dryfork.vercel.app/?subnet=44&change=set+mechanism_split%3D32768%2C32767&block=9787743&slot=155).
+[subnet 44, both mechanisms paid equally, slot 155](https://dryfork.edycu.dev/?subnet=44&change=set+mechanism_split%3D32768%2C32767&block=9787743&slot=155).
 Whoever opens it sees that slot's pay before and after.
 
-**Offline for more subnets.** Subnet 114's state comes with the package. `dryfork snapshot pull --netuid 44` (or 80, or 13) fetches the
-state the page uses, 5 to 6 MB; after that `--offline` works for it too. These files hold what the page's own questions read. A question that
-needs more is refused with the name of the missing key, never answered from a guess.
-
-- **The same epoch runs twice**, unchanged and changed. The unchanged one is compared with what mainnet stored, byte for
-  byte, and the counts are printed.
-- **Every storage value we set by hand for these two epochs is listed** under "edits we made", with what it was before.
-- **A value that is in force already is called that.** A loss of 0.000001 alpha or less is rounding and is not counted.
-- `--fail-if-loss 10%` ends with exit code 7 when a slot would lose more, for a check in CI. The
-  [GitHub Action](#in-ci-and-in-pytest) does that. `--json` prints the report in a [published format](schemas).
-- A setting that decides nothing in an epoch is refused with the reason (exit 8). A value or a sender the chain refuses is
-  refused with the chain's own error (exit 9). The freeze window and the owner's waiting time are put aside for that one
-  call and listed; "sending it" says from which block mainnet would take it.
-
-For `--split`, dryfork divides the epoch's full pots again. We checked that rule on the latest split change of each of
-the 58 subnets whose owner made one in the 90 days before block 9,780,432. 54 could be scored. In each of them the miners' pot,
-the owner's pot, and the validators' and root's pots taken together were within 0.000001 alpha of what the rule gives. The line
-between validators and root moves by itself from epoch to epoch: the validators' pot alone was off by up to 0.13 alpha. The
-other four are listed with the reason ([`evidence/split-check.json`](evidence/split-check.json)). This is arithmetic on
-mainnet's own numbers, not a fork run.
-
-`--mode tempo` leaves our rule out. It starts after the last real epoch, builds new blocks on both sides, lets the chain fill
-the pots by itself, and then runs the epoch. Mainnet never had those blocks, so there is nothing to check them against, and
-nobody sends new weights in them; the report says both. We ran `--split owner=18,validator=41,miner=rest` in both modes, with 36 of the 360 blocks: all 10
-miners change by the same -42.66%, and each validator's change, new pay over old, is within 0.32% of the other mode's. That took
-4.4 minutes with the state of the chain already on disk
-([`evidence/split-modes-114.json`](evidence/split-modes-114.json)).
+`--fail-if-loss 10%` ends with exit code 7 when a slot would lose more, and `--json` prints a [published format](schemas).
+All settings, `--mode tempo`, how `--split` was checked, and offline use for more subnets: [the guide](docs/guide.md#ask-what-a-change-does).
 
 ### One change an owner really made
 
@@ -257,17 +228,7 @@ it again through dryfork, and ran the epoch. One slot gained 50%, 22 lost about 
 the last digit. Mainnet's column is read from its own block, not from the fork
 ([`evidence/owner-case-107.json`](evidence/owner-case-107.json); `node scripts/owner-case.mjs M2` makes it again).
 
-A change of the split is another kind: dryfork divides the pots by its own rule first. In block 9,779,022 the owner of subnet 114 raised the miners' share from 52% to 71.5% and lowered the validators' from 30% to
-10.5%. We ran the first epoch paid wholly under the new split, block 9,779,393, with that change and without it. The side with
-it equals mainnet in 440 of 440 values. Slot by slot, in [`evidence/real-split-114.json`](evidence/real-split-114.json):
-
-| Alpha in this epoch       | without the change | as it was |
-| ------------------------- | ------------------ | --------- |
-| miners                    | 187.2              | 257.4     |
-| validators, root included | 108.0              | 37.8      |
-| owner                     | 64.8               | 64.8      |
-
-10 slots gained and 6 lost, counting those that moved by 1% or more and are paid at least 0.001 alpha.
+The same check for a change of the miners' share, on subnet 114, is in [the guide](docs/guide.md#one-change-an-owner-really-made).
 
 ### Compare two releases of the runtime
 
@@ -304,24 +265,8 @@ that the chain still records; it keeps the latest per owner, subnet and kind. Re
 - **The 24 owner changes are done.** They are on 21 subnets and 16 versions of the runtime. In 23 of them the change altered what the epoch stored, and in 14 of those it moved a slot's pay by 1% or more. All 23 came out equal to mainnet: 11 under Yuma consensus, 12 under `null`. 1 altered nothing. 3 were equal only with their block's own transactions.
 - **Of the 117 epochs, 117 have run and 117 are equal to mainnet**, 19 of them only with their block's own transactions. None differs.
 
-Row C5 could not run at first: the list gives no value for it, and our check expected one. We fixed the check and ran it again.
-The first eight epoch rows could not run either: with `--set`, a bug of ours asked for subnet 0 instead of the row's own subnet.
-We fixed that, added a test over all 117 rows, and started them again. The first lines of these nine rows are in the history.
-
-If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says so in
-the verdict, and lists every transaction it could not apply.
-
-### Build a past block again
-
-```sh
-npx github:edycutjong/dryfork replay 9780000
-```
-
-It forks the block before, runs the block's own transactions in order, and compares every value the fork wrote with mainnet's.
-For block 9,780,000 5,745 of 5,754 values were the same bytes as mainnet's
-([`evidence/replay-9780000.json`](evidence/replay-9780000.json)). The other nine are named. They are the block's own records
-(events, weight, digest, Ethereum block data) and three values of the randomness beacon: 4 of the 16 transactions carry beacon
-pulses, and the fork's engine lacks the function that checks them. Values that only mainnet wrote, such as what those four stored, are not in this count.
+Nine rows needed a fix of ours before they could run; which, and why, is in [the guide](docs/guide.md#repeat-a-past-epoch-and-check-it-against-mainnet).
+`dryfork replay 9780000` builds a whole past block again: 5,745 of 5,754 values were mainnet's bytes, and [the other nine are named](docs/guide.md#build-a-past-block-again).
 
 ### In CI and in pytest
 
@@ -336,13 +281,7 @@ A pull request that changes a subnet's settings can fail when a slot would lose 
     offline: "true" # saved state of subnet 114, 44, 80 or 13; leave it out to read the newest epoch
 ```
 
-The change can also be a file in your repository, so that new weights are tried before a validator sets them:
-`change: --weights weights.json`, with `[{"validator": 0, "weights": {"180": 0.5, "182": 0.5}}]` in the file. Leave `offline` out for this:
-the saved states hold few validators' accounts, and dryfork then stops and names the missing storage key (limit 11: a change through
-the Action with a live node is not tested yet).
-
-A test can have a fork of its own. After the `pip install` above, or `pip install git+https://github.com/edycutjong/dryfork` with
-the two commands under [btcli and the SDK](#use-btcli-and-the-sdk-on-the-fork):
+A test can have a fork of its own, with the network off:
 
 ```python
 def test_owner_can_switch_consensus(dryfork_fork):
@@ -351,9 +290,7 @@ def test_owner_can_switch_consensus(dryfork_fork):
     assert report["control"]["equal"] == report["control"]["entries"]
 ```
 
-By default the fixture starts from the bundled state of subnet 114 with the network off, and the test process can connect to
-nothing but its fork. Offline, owner calls through `as_` and the SDK's ordinary reads work. Sending transactions with the SDK, or
-building more than four blocks, needs `@pytest.mark.dryfork(live=True)`, which reads the missing state from the public node.
+Installing the fixture, weights from a file, and what needs a live node: [the guide](docs/guide.md#in-ci-and-in-pytest).
 
 ### Use btcli and the SDK on the fork
 
@@ -366,13 +303,9 @@ dryfork run -- python my_script.py
 dryfork as owner -- adminUtils.sudoSetTempo 114 360
 ```
 
-`btcli` and the SDK are not part of dryfork: install them as you do today. `dryfork run` starts the program with an empty home, a test wallet, and a guard that refuses Python's sockets every network
-address but this fork's. That matters: in the version we checked, 11.3.16, the SDK's `Subtensor()` without arguments ignores the
-`BT_*` network variables and goes to mainnet. [`scripts/check-clients.mjs`](scripts/check-clients.mjs) runs the published
-`btcli` and SDK on a local fork: a transfer, an owner's setting changed and read back, weights, a bare `Subtensor()`, and a
-node killed half way. [`scripts/check-escape.mjs`](scripts/check-escape.mjs) puts a recorder in the place of every other
-address Python's sockets ask for, and runs each program with and without the guard. Without it, a bare `Subtensor()` tries three public hosts;
-with it, none ([`evidence/escape.json`](evidence/escape.json)).
+Install `btcli` and the SDK as you do today. `dryfork run` gives the program a test wallet and a guard that refuses Python's sockets every
+address but this fork's: in SDK 11.3.16 a bare `Subtensor()` goes to mainnet, and with the guard it reached no public host
+([`evidence/escape.json`](evidence/escape.json)). How that was checked: [the guide](docs/guide.md#use-btcli-and-the-sdk-on-the-fork).
 
 ### What it will not do
 
@@ -411,9 +344,10 @@ and drives the page in Chrome, under its content security policy, with the publi
 
 | Folder      | What is in it                                                  |
 | ----------- | -------------------------------------------------------------- |
+| `docs`      | [the guide](docs/guide.md), the architecture map, pictures     |
 | `core`      | guard, storage loader, block builder, changes, pay, comparison |
 | `cli`       | the `dryfork` command and the local node                       |
-| `web`       | the same core in a browser: <https://dryfork.vercel.app/>      |
+| `web`       | the same core in a browser: <https://dryfork.edycu.dev/>       |
 | `python`    | start-up guard for Python programs that use a fork             |
 | `action`    | GitHub Action                                                  |
 | `snapshots` | everything one epoch reads, in one file, with its checksum     |
@@ -430,8 +364,8 @@ and drives the page in Chrome, under its content security policy, with the publi
 
 ## 📽️ Demo Materials
 
-- Live: <https://dryfork.vercel.app/> and <https://dryfork.vercel.app/proof/>
-- Pitch deck, ten slides: <https://dryfork.vercel.app/pitch/> (prints to PDF)
+- Live: <https://dryfork.edycu.dev/> and <https://dryfork.edycu.dev/proof/>
+- Pitch deck, ten slides: <https://dryfork.edycu.dev/pitch/> (prints to PDF)
 - The 12-second loop above, with its log: [`evidence/broll-run.json`](evidence/broll-run.json)
 
 ## 📄 License

@@ -370,13 +370,8 @@ input::placeholder {
 
 @media (min-width: 1400px) {
   .words h1 {
-    font-size: clamp(67px, calc(var(--high) * 0.115), 110px);
-  }
-  .words h1 .three.three {
-    display: inline;
-  }
-  .words h1 .four:not(.three) {
-    display: none;
+    font-size: clamp(64px, calc(var(--high) * 0.106), 100px);
+    line-height: 0.95;
   }
 }
 @media (max-width: 1199px) {
@@ -428,7 +423,8 @@ input::placeholder {
 .legend .lay {
   margin-top: 10px;
 }
-.results > .pots {
+.results > .pots,
+.results > .tail {
   padding-inline: 40px;
 }
 .results > .bank:first-of-type {
@@ -1181,6 +1177,7 @@ footer p {
   .reading .outcome,
   .results > .bank:first-of-type,
   .results > .pots,
+  .results > .tail,
   .repeat {
     padding-left: 26px;
   }
@@ -1371,6 +1368,7 @@ footer p {
   .reading .outcome,
   .results > .bank:first-of-type,
   .results > .pots,
+  .results > .tail,
   .repeat {
     padding-inline: 16px;
   }
@@ -1523,5 +1521,26 @@ footer p {
   #ask .other input {
     width: 116px;
     padding-inline: 10px 4px;
+  }
+}
+
+/* beside the river the box is narrow: each button is as wide as its subnet's name, and the number field gives way */
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .page .subnets {
+    grid-template-columns: repeat(4, auto);
+  }
+  .page .subnets button {
+    padding-inline: 8px;
+  }
+  .page .subnets button small {
+    font-size: 13px;
+  }
+  .page #ask .other input {
+    width: 94px;
+    padding-inline: 7px 2px;
+    font-size: 14px;
+  }
+  .page #ask .other button {
+    padding-inline: 9px;
   }
 }

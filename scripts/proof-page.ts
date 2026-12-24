@@ -133,7 +133,7 @@ const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dryfork: every proof row, against mainnet</title>
 <meta property="og:title" content="Dryfork: every proof row, against mainnet">
-<meta property="og:image" content="https://dryfork.vercel.app/og-image.png">
+<meta property="og:image" content="https://dryfork.edycu.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A blue river, mainnet, and a dashed purple dry fork: with one setting changed, half the miners’ pay goes to nobody; miner 155 falls 50%, validator 184 gains 138%.">
@@ -141,9 +141,9 @@ const html = `<!doctype html>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <meta name="description" content="Past Bittensor epochs run again on a fork and compared with what mainnet stored, row by row, with the command that repeats each.">
 <style>${css}</style></head><body>
-<header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a></header>
+<header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a><a href="../pitch/">Pitch deck</a><a href="https://github.com/edycutjong/dryfork">Code</a></header>
 <main class="page">
-<h1>Does the fork give mainnet's answer?</h1>
+<h1>Does the fork give mainnet’s answer?</h1>
 <p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. Each list was fixed, and its hash committed, before any of its own rows ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
 ${compared}
 ${groups.map(table).join('\n')}

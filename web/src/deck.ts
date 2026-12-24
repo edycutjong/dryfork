@@ -9,7 +9,8 @@ let at = 0
 const upright = matchMedia('(max-width: 699px) and (orientation: portrait)')
 
 function fit() {
-  root.style.setProperty('--z', String(upright.matches ? innerWidth / 1920 : 0.25))
+  // clientWidth, not innerWidth: on a phone the unscaled slides widen innerWidth before it is read
+  root.style.setProperty('--z', String(upright.matches ? root.clientWidth / 1920 : 0.25))
   const under = document.querySelector<HTMLElement>('.controls')!.offsetHeight
   const beside = root.classList.contains('presenting') ? notes.offsetHeight : 0
   const [w, h] = [innerWidth, innerHeight - under - beside]

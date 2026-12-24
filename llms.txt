@@ -7,7 +7,7 @@ Not a forecast. By default an answer is about an epoch that already happened; `-
 that mainnet never had. dryfork only reads from the real chain. It never signs or
 sends anything to it, and it never needs a real key or a wallet. Never give it one.
 
-Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). Page with no install: https://dryfork.vercel.app/
+Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). Page with no install: https://dryfork.edycu.dev/
 
 ## Rules for a coding agent
 

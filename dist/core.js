@@ -4717,7 +4717,7 @@ function pots(r) {
       `never paid <strong>${paid(never)}</strong>, ${Number((t.neverPaidPercent ?? 0).toFixed(1))}% of the output`
     ] : []
   ];
-  const parents = t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA ? `Of the validators\u2019 part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists below cannot show it. ${line(root)} is for root stake.` : `Of the validators\u2019 part, ${line(root)} is for root stake.`;
+  const parents = t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA ? `Of the validators\u2019 part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists here cannot show it. ${line(root)} is for root stake.` : `Of the validators\u2019 part, ${line(root)} is for root stake.`;
   return `<p class="pots">Alpha in this epoch: ${cells.map((c) => `<span>${c}</span>`).join("")}</p><p class="tail">${parents}${rootFirst(r)}</p>`;
 }
 function neverPaid(r) {
