@@ -1,13 +1,13 @@
 {
   "date": "2026-12-24",
   "command": "npm run test:coverage",
-  "tests": 277,
-  "testFiles": 26,
+  "tests": 284,
+  "testFiles": 28,
   "of": "core/src and cli/src; code run in a child process (the tool started as a program) is not counted",
   "percent": {
-    "lines": 84.41,
-    "statements": 82.76,
-    "functions": 82.45,
+    "lines": 84.89,
+    "statements": 83.26,
+    "functions": 83.01,
     "branches": 72.01
   }
 }

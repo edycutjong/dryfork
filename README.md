@@ -119,7 +119,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests on recorded chain data, no network | 284 TypeScript and 23 Python                                                                                                                                      |
-| Lines of `core` and `cli` the tests run  | 84.4%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
+| Lines of `core` and `cli` the tests run  | 84.9%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
