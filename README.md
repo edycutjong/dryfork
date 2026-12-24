@@ -73,7 +73,7 @@ subnet?_
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
 workflow is scheduled to compare each new release with the one before it, on subnets 114, 44 and 80, and to put the result on the
-[proof page](https://dryfork.edycu.dev/proof/); the one comparison recorded so far was started by hand. dryfork is free and MIT licensed; the next step is packages on npm and PyPI.
+[proof page](https://dryfork.edycu.dev/proof/). dryfork is free and MIT licensed; the next step is packages on npm and PyPI.
 
 ## 🏗️ Architecture & Tech Stack
 
@@ -122,7 +122,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
-| Newest epochs on runtime 602, 25 Dec     | 10 of 10 subnets equal to mainnet: 4,301 of 4,301 values, 2 with their block's transactions ([`evidence/final-check.jsonl`](evidence/final-check.jsonl))          |
+| Newest epochs on runtime 602, 24 Dec UTC | 10 of 10 subnets equal to mainnet: 4,301 of 4,301 values, 2 with their block's transactions ([`evidence/final-check.jsonl`](evidence/final-check.jsonl))          |
 
 ### Attacks defeated
 
@@ -150,7 +150,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 10. The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac ([`evidence/engines.json`](evidence/engines.json)). Not on a real phone.
 11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
 12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
-13. Scheduled jobs are new: `watch` has succeeded on its schedule; the nightly proof job has not yet run on its schedule. Its rows so far were started by hand, and the proof page says so.
+13. Scheduled jobs are new: `watch` has succeeded on its schedule. For the nightly proof job, the proof page says of each row whether the timetable or a person started it.
 
 ## 🚀 Getting Started
 
@@ -171,10 +171,10 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
 
-Or as a container, for the commands that answer and end:
+Or as a container, built from the clone, for the commands that answer and end:
 
 ```sh
-docker run --rm ghcr.io/edycutjong/dryfork what-if --netuid 114 --set epoch_consensus=null --offline
+docker build -t dryfork . && docker run --rm dryfork what-if --netuid 114 --set epoch_consensus=null --offline
 ```
 
 `node cli/src/bin.ts doctor` checks the Node version, the free disk and what the public node answers.
