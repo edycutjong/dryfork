@@ -1,0 +1,65 @@
+# Security
+
+Dryfork reads Bittensor's real state and lets you send calls to a copy of it. Two rules protect you. The code and its
+tests enforce the parts they can; the rest is yours to keep.
+
+## Rule 1: the real chain is only read
+
+- Every request to a public node passes one guard, [`core/src/guard.ts`](core/src/guard.ts). It lets through a fixed
+  list of read methods. Anything else, `author_submitExtrinsic` included, is refused before it leaves your machine
+  ([test](core/test/guard.test.ts#L31)). A method written with other capitals or spaces is refused too.
+- Nothing dryfork does signs or sends a transaction to mainnet or testnet. Calls you send go to the local fork.
+- It asks a public node for at most three things at a time, waits when the node is busy, and never moves to another
+  node to get around a limit.
+
+## Rule 2: no real key belongs near a fork
+
+**In general, a transaction signed with a real key against a fork of a chain can be valid on the real chain**: whoever
+sees the signed bytes may be able to send them to mainnet. Dryfork's local node closes this by giving itself a genesis
+hash of its own, so a signature made for it is refused by mainnet, and it refuses one made for mainnet
+([test](cli/test/offline.test.ts#L141)). That protects a client that asks the node for its genesis hash. It does not
+protect you from a tool that has mainnet's hash built in, or that signs something else than a transaction. So never
+bring a key that holds anything.
+
+- The fork uses `//Alice`, a published development key, in a wallet folder made for the run. To act as a real account,
+  the local node takes the call with no signature of that account: you need no one's key.
+- `dryfork run` starts your program with an empty home folder. When the program is `btcli`, a command that names a
+  wallet path, a hardware or extension signer, another network or a second endpoint is refused (exit 5).
+- The pytest fixture hands you the test wallet: `dryfork_fork.wallet()`.
+
+## The guard is not a sandbox
+
+`dryfork run` and the pytest fixture stop **Python's own sockets** from reaching anything but the fork, because the
+Bittensor SDK can fall back to public mainnet nodes. The guard does not cover:
+
+- programs that are not Python;
+- a Python started with `-S`, `-I` or `-E`, or with an empty environment;
+- a library that opens connections from C or Rust;
+- code that sets out to get around it.
+
+Do not use it to run code you do not trust.
+
+## The local node
+
+`dryfork up` listens on `127.0.0.1` only, refuses connections from web pages unless you name their origin, and never
+takes port 9944, where a real local node listens. It has no password: other programs on your machine can use it.
+
+## What leaves your machine
+
+- The command line tool connects to `archive.chain.opentensor.ai` (or the `--endpoint` you give) with read requests,
+  which show the node which state you ask about. With `--offline` it connects nowhere.
+- The web page sends a content security policy that allows connections to itself, that archive node and
+  `raw.githubusercontent.com` (the newest nightly data).
+- There is no telemetry, no account and no analytics.
+
+## Runtimes and snapshots
+
+A runtime from a release runs only if its SHA-256 matches the one the release names, and a snapshot with a changed bit
+is refused.
+
+## Reporting a problem
+
+Please do not open a public issue for a security problem. Use **Security → Report a vulnerability** on the GitHub
+repository. If that button is missing, open an issue that says only that you have a report, with no details.
+
+Only the newest version on `main` is fixed.

@@ -115,7 +115,8 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 259 TypeScript and 23 Python                                                                                                                                      |
+| Tests on recorded chain data, no network | 261 TypeScript and 23 Python                                                                                                                                      |
+| Lines of `core` and `cli` the tests run  | 83.6%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
@@ -162,9 +163,15 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 259 tests on recorded chain data, no network
+npm test                                    # 261 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
+```
+
+Or as a container, for the commands that answer and end:
+
+```sh
+docker run --rm ghcr.io/edycutjong/dryfork what-if --netuid 114 --set epoch_consensus=null --offline
 ```
 
 `node cli/src/bin.ts doctor` checks the Node version, the free disk and what the public node answers.
@@ -351,17 +358,19 @@ with it, none ([`evidence/escape.json`](evidence/escape.json)).
 - **It never guesses.** A value the snapshot does not hold is never taken for empty: it is named, and the epoch stops. If only
   "sending it" lacks it, that line says it could not be confirmed.
 - **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, then one
-  request at a time until it is calm. The state a fork starts from is kept on disk and not
+  request at a time until it is calm; a node that objects again gets a longer pause. The state a fork starts from is kept on disk and not
   read again; mainnet's values for the check are read each time.
 - **It is not a sandbox.** The guard covers Python programs that load Python's start-up files. It does not cover connections
   opened by C or Rust code, a child process started with `python -I`, `-S` or `-E` or with an empty environment, or programs
   that are not Python. `dryfork run` says so before it starts a program that is not Python, and afterwards when no guard
   reported in.
 
+[SECURITY.md](SECURITY.md) has the two rules to keep, what leaves your machine, and how to report a problem.
+
 ## 🧪 Testing & CI
 
 ```sh
-npm run lint && npm run typecheck && npm test
+npm run lint && npm run typecheck && npm test   # npm run test:coverage adds the floor CI holds
 pip install -e '.[dev]' && npm run test:python
 npm run build && npm run preview -w web          # serves the proof for a browser tab
 ```
@@ -369,6 +378,9 @@ npm run build && npm run preview -w web          # serves the proof for a browse
 [CI](.github/workflows/ci.yml) runs lint, type check, both test suites and the build on every push to main and every pull
 request, plus a gitleaks scan of the whole history, the packed package from an
 empty folder with the network off, the Action (a change that must pass and one that must fail) and a live proof against mainnet.
+It also holds a floor under test coverage, audits the dependencies, keeps the first screen of the page within a size budget,
+and drives the page in Chrome, under its content security policy, with the public node gone or busy.
+[CodeQL](.github/workflows/codeql.yml) is set up and runs once the repository is public.
 
 ## 📁 Project Structure
 
@@ -398,7 +410,7 @@ empty folder with the network off, the Action (a change that must pass and one t
 
 ## 📄 License
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). To take part: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 🙏 Acknowledgments
 

@@ -1,0 +1,10 @@
+name: A question about a change
+description: You want to try something on a fork and dryfork cannot yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you change on your subnet, and what do you need to see?
+    validations:
+      required: true
