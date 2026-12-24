@@ -19,7 +19,7 @@ import type { Checked, EpochFork, Steps } from './prove.ts'
 import { checkControl, NoEpoch, openEpoch } from './prove.ts'
 import { realCases } from './real-cases.ts'
 import { nextStep } from './report.ts'
-import type { Alpha, Report, SlotReport, SlotValues } from './report-types.ts'
+import type { Alpha, ControlCheck, Report, SlotReport, SlotValues } from './report-types.ts'
 import { MOVED_ALPHA, MOVED_PERCENT } from './report-types.ts'
 import type { Send } from './send.ts'
 import { sendableFrom } from './send.ts'
@@ -295,6 +295,8 @@ export interface WhatIfOptions {
   guard?: Guard
   cache?: Cache
   onStep?: Steps
+  /** the unchanged side compared with mainnet, told before the changed side has run */
+  onChecked?: (control: ControlCheck) => void
   /** in words, where the newest block comes from when it is not the node: "As of 23 December, ..." */
   asOf?: string
   /** false: do not ask when the owner could send it (needs the newest block) */
@@ -336,12 +338,14 @@ export async function whatIf(o: WhatIfOptions): Promise<Report> {
   try {
     const branches = new Branches(f)
     const split = await applyChange(branches, netuid, change)
-    onStep?.(`change is in place before the epoch: ${change.text}`)
+    onStep?.(`the change waits on a second copy: ${change.text}`)
     const a = await runEpoch(e, f, branches.control)
-    const b = await runEpoch(e, f, branches.changed)
-    onStep?.(`ran the epoch of block ${last.block} twice, unchanged and changed`)
+    onStep?.(`ran the epoch of block ${last.block} unchanged`)
     const control = await checkControl(e, branches.control, a.built, onStep)
     onStep?.(`unchanged side: ${control.equal} of ${control.entries} values equal mainnet's`)
+    o.onChecked?.(control)
+    const b = await runEpoch(e, f, branches.changed)
+    onStep?.('ran it again with the change')
     let fill: Pair['fill']
     if (split) {
       await loadNextBlock(f, { layer: a.built.layer, block: last.block })

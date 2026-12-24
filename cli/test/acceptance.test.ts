@@ -532,3 +532,23 @@ describe('what a report says', () => {
     expect(lines.some((l) => l.trimStart().startsWith('::'))).toBe(false)
   })
 })
+
+describe('the unchanged side is told first', () => {
+  it(
+    'its comparison with mainnet arrives before the epoch with the change has run',
+    async () => {
+      const seen: string[] = []
+      const change = parseChange('--set epoch_consensus=null')
+      const r = await whatIf({
+        ...{ netuid, block, guard: guard(), change, send: false },
+        onStep: (text) => seen.push(text),
+        onChecked: ({ entries, equal }) => seen.push(`checked ${equal}/${entries}`),
+      })
+      const told = seen.indexOf(`checked ${r.control.equal}/${r.control.entries}`)
+      expect(told).toBeGreaterThan(seen.findIndex((x) => x.endsWith('unchanged')))
+      expect(seen.indexOf('ran it again with the change')).toBeGreaterThan(told)
+      expect(r.control.equal).toBe(r.control.entries)
+    },
+    LONG,
+  )
+})
