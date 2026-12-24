@@ -2589,8 +2589,8 @@ function describeProof(p) {
 function nextStep(r) {
   const report = r;
   if (r.control.misses.length)
-    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.`;
-  if (r.change.inForce) return "This is already in force: sending it changes nothing.";
+    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "npx github:edycutjong/dryfork prove" on this epoch to see which values differ.`;
+  if (r.change.inForce) return "This is already in force: there is nothing to send.";
   const lost = losers(report);
   const heavy = overLimit(report, 10);
   const little = slightly(report, "down");
@@ -2600,10 +2600,10 @@ function nextStep(r) {
   if (little.length)
     return `${plural(little.length, "slot")} would lose, each less than ${MOVED_PERCENT}%. ${act}`;
   if (winners(report).length || slightly(report, "up").length)
-    return `No slot would lose pay in this epoch.${refusedNow(report)}`;
+    return `No slot would lose pay in this epoch.${refusedNow(report) || (r.kind === "upgrade" ? " Watch the first epoch after the release all the same." : " Check that the gains are the ones you meant before you send it.")}`;
   if (r.kind === "upgrade")
-    return potsMoved(r).length ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(", ")}): the next epochs will pay other amounts.` : "No change: no slot moved, and the pots fill as before.";
-  return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators, and may need more epochs to do so." : `No slot moved in this epoch. To see one that does, try: dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
+    return potsMoved(r).length ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(", ")}). Watch the first epochs after the release: they will pay other amounts.` : "No change: no slot moved, and the pots fill as before. Nothing to do before this release.";
+  return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it." : `No slot moved in this epoch. To see one that does, try: npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
 }
 function controlText(c) {
   const t = c.transactions;
@@ -4063,10 +4063,22 @@ function opened(s) {
   const rows = (values, prefix = "") => Object.entries(values).map(
     ([k, v]) => `<tr${v.before !== v.after ? ' class="differs"' : ""}><th>${prefix}${STORED[k] ?? escapeText(k)}</th><td>${value(v.before)}</td><td>${value(v.after)}</td></tr>`
   ).join("");
-  const mechs = s.mech.map(
-    (m) => `<tr><th>mechanism ${m.id}, pay</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : "")}`
+  const sources = [
+    ["miner", "for its work as a miner"],
+    ["own", "on its own stake"],
+    ["root", "on root stake"],
+    ["take", "its take from others"]
+  ].filter(([k]) => s.parts[k].before || s.parts[k].after).map(
+    ([k, label]) => `<tr${s.parts[k].before !== s.parts[k].after ? ' class="differs"' : ""}><th>${label}</th><td>${amount(s.parts[k].before)}</td><td>${amount(s.parts[k].after)}</td></tr>`
   ).join("");
-  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
+  const same = [s.values, ...s.mech.map((m) => m.values)].every(
+    (v) => Object.values(v).every((x) => x.before === x.after)
+  );
+  const why = same && s.moved ? '<p class="why">The stored scores are the same on both sides: the pay differs because the amount shared out does.</p>' : "";
+  const mechs = s.mech.map(
+    (m) => `<tr><th>miner pay, mechanism ${m.id}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : "")}`
+  ).join("");
+  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
 }
 function slotRow(s, max) {
   const d = s.after - s.before;
@@ -4087,7 +4099,8 @@ function banks(r, { limit = 8 } = {}) {
   const less = slightly(r, "down").length;
   const more = slightly(r, "up").length;
   const tail = less || more ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural2(less, "slot")} lose and ${n(more)} gain.</p>` : "";
-  return `${list2("Gain", "gain", up2, max, limit)}${list2("Lose", "loss", down, max, limit)}${tail}`;
+  const times = [...up2, ...down].some((s) => pct(s).includes("\xD7")) ? '<p class="tail">\xD7184 means 184 times as much as before.</p>' : "";
+  return `${list2("Gain", "gain", up2, max, limit)}${list2("Lose", "loss", down, max, limit)}${tail}${times}`;
 }
 function trust(r) {
   const control2 = controlText(r.control);
@@ -4102,10 +4115,12 @@ function trust(r) {
 <h3>Unchanged fork against mainnet</h3><p class="check${bad2 ? " bad" : ""}">${escapeText(control2)}</p>
 <h3>Your change</h3><p>Mainnet has no answer for it. ${escapeText(r.change.realCase.text)}</p>
 <h3>Pot</h3><p>${pot}</p>
+${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
+<details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
 <h3>Edits we made to the state</h3>${edits}
 <h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner's cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
-${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
 <h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
+</details>
 </section>`;
 }
 function outcome(r) {
@@ -4119,7 +4134,7 @@ function outcome(r) {
   const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0].pct ?? 0)) < 0.05);
   const miners = same && down.every((s) => s.role.includes("miner") && s.role.length === 1);
   if (miners)
-    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0].pct ?? 0)}.</span>${up2.length ? ` <span class="gains">${plural2(up2.length, "validator")} gain${up2.length === 1 ? "s" : ""}.</span>` : ""}`;
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0].pct ?? 0)}.</span>${up2.length ? ` <span class="gains">${plural2(up2.length, "validator")} gain${up2.length === 1 ? "s" : ""}.</span>` : ""}${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}${best.role.includes("owner") ? ", the owner's own" : ""}, ${amount(best.before)} \u2192 ${amount(best.after)} alpha.</span>` : ""}`;
   if (worst)
     return `<span class="loses">${plural2(down.length, "slot")} lose${down.length === 1 ? "s" : ""} pay</span>${up2.length ? `, <span class="gains">${up2.length} gain${up2.length === 1 ? "s" : ""}</span>` : ""}. <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} \u2192 ${amount(worst.after)} alpha).</span>`;
   return `<span class="gains">${plural2(up2.length, "slot")} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
@@ -4168,10 +4183,10 @@ var init_report2 = __esm({
     paid = (x) => x === 0 ? "0" : amount(x);
     signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
     command = (r) => {
-      const run = "npx github:edycutjong/dryfork";
+      const run2 = "npx github:edycutjong/dryfork";
       if (r.kind !== "upgrade")
-        return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
-      return r.upgradedTo?.source === "file" ? `${run} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === "skipped" ? " --no-migrations" : ""}` : `${run} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`;
+        return `${run2} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+      return r.upgradedTo?.source === "file" ? `${run2} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === "skipped" ? " --no-migrations" : ""}` : `${run2} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`;
     };
     STORED = {
       incentive: "incentive",
@@ -4278,7 +4293,13 @@ function course(path, list3, widths, shape, fan) {
   });
 }
 function labels(drawn, shape, side, floor, ceil) {
-  const chosen = drawn.filter((d) => d.t.uid !== "rest" && (side === "main" ? d.t.before : d.t.after) > DUST).slice(0, shape.labels).sort((a, b) => a.end[1] - b.end[1]);
+  const live = drawn.filter((d) => d.t.uid !== "rest" && (side === "main" ? d.t.before : d.t.after) > DUST);
+  const held = live.filter((d) => d.t.uid === "withheld");
+  const weight = (t) => side === "main" ? t.before : Math.abs(t.after - t.before);
+  const chosen = [
+    ...live.filter((d) => d.t.uid !== "withheld").sort((a, b) => weight(b.t) - weight(a.t)).slice(0, shape.labels - held.length),
+    ...held
+  ].sort((a, b) => a.end[1] - b.end[1]);
   const step = 20;
   const ys = chosen.map((d) => d.end[1]);
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + step);
@@ -4327,7 +4348,7 @@ ${contours(shape, r.netuid % 7)}
 <g class="course main">${bed(main3, "before")}${water(main3, "before", unproven || missed)}</g>
 <g class="mark"><circle cx="${mark[0]}" cy="${mark[1]}" r="10"/><text x="${mark[0]}" y="${mark[1] - 18}" text-anchor="middle">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8)}${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8)}</g>` : ""}
+${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8)}</g><g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8)}</g>` : ""}
 </svg>`;
 }
 var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change;
@@ -4390,7 +4411,7 @@ var init_river = __esm({
     };
     f1 = (n2) => n2.toFixed(1);
     DASH = "40 7 6 7 6 7 6 7";
-    name = (t) => t.uid === "withheld" ? "withheld" : t.uid === "rest" ? "the rest" : `slot ${t.uid}`;
+    name = (t) => t.uid === "withheld" ? "held back" : t.uid === "rest" ? "the rest" : `slot ${t.uid}`;
     tip = (t, pct2) => `<title>${name(t)}: ${t.before.toFixed(4)} \u2192 ${t.after.toFixed(4)} alpha (${pct2})</title>`;
     change = (t) => percentText({ pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null, after: t.after }).replace(
       /^x/,
@@ -4412,15 +4433,21 @@ html{background:var(--open)}
 body{margin:0;color:var(--ink);font:17px/1.45 var(--body);font-variant-numeric:lining-nums tabular-nums;-webkit-text-size-adjust:100%}
 h1,h2,h3{font-family:var(--display);font-weight:800;margin:0;line-height:1.1}
 h2{font-size:22px}h3{font-size:17px;margin-top:14px}
-p{margin:0 0 .5em}a{color:var(--before)}small{font-size:14px;color:var(--muted);font-weight:400}
-code{font:13px/1.5 var(--data);word-break:break-all}
+p{margin:0 0 .5em}a{color:var(--before);transition:color .15s}small{font-size:14px;color:var(--muted);font-weight:400}
+a:hover{color:var(--after);text-decoration-thickness:2px}a:active{color:var(--ink)}
+button{transition:background-color .15s,color .15s,transform .08s}
+button:not([disabled]):active{transform:translateY(1px) scale(.98)}
+tbody tr:hover>td,tbody tr:hover>th{background:#eef4e4}
+code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 :focus-visible{outline:3px solid var(--after);outline-offset:2px}
 .collar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 34px;padding:12px 26px;border-bottom:1.6px solid var(--ink)}
 .brand{font:italic 900 30px/1 var(--display);color:var(--after);text-decoration:none}
+.brand:hover{color:var(--ink)}
+.brand:active,.collar nav a:active{transform:translateY(1px)}
 .collar .name{color:var(--muted)}
 .outcome{padding:14px 26px 12px;border-bottom:1px solid var(--line)}
 .outcome h1{font-size:clamp(24px,3.1vw,38px);letter-spacing:-.01em}
-.outcome h1 .alpha{font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
+.outcome h1 .alpha{display:block;margin-top:4px;font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
 .outcome p{color:var(--muted);margin:6px 0 0}
 .loses{color:var(--loss)}.gains{color:var(--gain)}
 .map{background:var(--bg);border-bottom:1.6px solid var(--ink);position:relative;touch-action:pan-y}
@@ -4429,6 +4456,7 @@ code{font:13px/1.5 var(--data);word-break:break-all}
 .river .bed{fill:none;stroke:var(--bg)}
 .river .thread{fill:none;stroke:var(--before)}
 .river .dry .thread{stroke:var(--after)}
+.river g[hidden]{display:none}
 .river .tint{fill:none;stroke:#D3B4DB}
 .river .main .tint{stroke:#A9C9E3}
 .river .withheld{opacity:.55}
@@ -4464,20 +4492,21 @@ code{font:13px/1.5 var(--data);word-break:break-all}
 .bar{height:13px;position:relative;display:block}
 .bar i{position:absolute;top:0;bottom:0}
 .gains .bar i{left:0;background:var(--gain)}.loses .bar i{right:0;background:var(--loss)}
-.opened{padding:6px 0 12px;font-size:15px}
+.opened{padding:6px 0 12px;font-size:15px;color:var(--ink)}
 .opened table{width:100%;border-collapse:collapse;font-size:14px}
 .opened th{text-align:left;font-weight:400;padding:2px 0}
 .opened thead th{color:var(--muted)}
 .opened td{text-align:right;padding:2px 0 2px 8px;border-top:1px solid var(--line)}
 .opened th{border-top:1px solid var(--line)}
 .opened tr.differs{font-weight:700}
+.opened table+table{margin-top:10px}.why{margin:4px 0;color:var(--muted)}
 .hotkey{margin:0 0 6px}
 .more>summary{cursor:pointer;padding:8px 0;color:var(--before);min-height:32px}
 .more>summary:hover{text-decoration:underline}
 .none{color:var(--muted)}
 .results>.tail{grid-column:1/-1;border-top:1px solid var(--line);margin:0;padding:8px 20px;color:var(--muted);font-size:15px}
 .trust h2{margin-bottom:0}.trust p,.trust ul{margin:2px 0 0}.trust ul{padding-left:18px}
-.check{color:var(--before);font-weight:700}.check.bad{color:var(--loss)}
+.check{font-weight:700}.check.bad{color:var(--loss)}
 .hash{color:var(--muted)}
 .next{padding:14px 26px;border-top:1.6px solid var(--ink);font-size:20px;margin:0}
 .repeat{padding:0 26px 22px;margin:0;color:var(--muted);font-size:15px}
@@ -5020,9 +5049,9 @@ async function startNode(o) {
     if (method.startsWith("dryfork_")) {
       const [secret, params] = Array.isArray(given) ? given : [];
       if (secret !== token) throw rpcError(NOT_FOUND, `${method} needs the token of this run`);
-      const run = Object.hasOwn(control2, method) ? control2[method] : void 0;
-      if (!run) throw rpcError(NOT_FOUND, `Method not found: ${method}`);
-      return run(params ?? {});
+      const run2 = Object.hasOwn(control2, method) ? control2[method] : void 0;
+      if (!run2) throw rpcError(NOT_FOUND, `Method not found: ${method}`);
+      return run2(params ?? {});
     }
     const name2 = method === "account_nextIndex" ? "system_accountNextIndex" : method;
     let p = Array.isArray(given) ? given : [];
@@ -6057,13 +6086,23 @@ var leave = (code2) => {
 // cli/src/bin.ts
 process.env.LOG_LEVEL ??= "error";
 var { exitCode: exitCode2, main: main2 } = await Promise.resolve().then(() => (init_main(), main_exports));
+var run = "npx github:edycutjong/dryfork";
+var NEXT = {
+  1: "run it again with DEBUG=1 and keep what it prints.",
+  2: `${run} --help`,
+  3: `try again in a few minutes. "${run} doctor" shows whether the public node is throttling you, and what-if --offline answers from a snapshot.`,
+  5: 'use the test wallet "alice" and the address this fork printed; no real key belongs here.',
+  6: `run it without --offline, or make the snapshot again: ${run} snapshot build --netuid <n>`,
+  8: `choose a change that acts in an epoch, for example: ${run} what-if --netuid <n> --split miner=33,validator=rest`,
+  9: "nothing was sent anywhere. Change what the chain named above and run it again."
+};
 var code;
 try {
   code = await main2(process.argv.slice(2));
 } catch (e) {
   code = exitCode2(e);
   console.error(`dryfork: ${e.message}`);
-  if (code === 2) console.error('Run "dryfork --help" for usage.');
+  if (NEXT[code]) console.error(`Next: ${NEXT[code]}`);
   if (process.env.DEBUG) console.error(e.stack);
 }
 leave(code);

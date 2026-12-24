@@ -42,13 +42,34 @@ function opened(s: SlotReport): string {
           `<tr${v.before !== v.after ? ' class="differs"' : ''}><th>${prefix}${STORED[k] ?? escapeText(k)}</th><td>${value(v.before)}</td><td>${value(v.after)}</td></tr>`,
       )
       .join('')
+  const sources = (
+    [
+      ['miner', 'for its work as a miner'],
+      ['own', 'on its own stake'],
+      ['root', 'on root stake'],
+      ['take', 'its take from others'],
+    ] as const
+  )
+    .filter(([k]) => s.parts[k].before || s.parts[k].after)
+    .map(
+      ([k, label]) =>
+        `<tr${s.parts[k].before !== s.parts[k].after ? ' class="differs"' : ''}><th>${label}</th><td>${amount(s.parts[k].before)}</td><td>${amount(s.parts[k].after)}</td></tr>`,
+    )
+    .join('')
+  const same = [s.values, ...s.mech.map((m) => m.values)].every((v) =>
+    Object.values(v).every((x) => x.before === x.after),
+  )
+  const why =
+    same && s.moved
+      ? '<p class="why">The stored scores are the same on both sides: the pay differs because the amount shared out does.</p>'
+      : ''
   const mechs = s.mech
     .map(
       (m) =>
-        `<tr><th>mechanism ${m.id}, pay</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : '')}`,
+        `<tr><th>miner pay, mechanism ${m.id}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : '')}`,
     )
     .join('')
-  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`
+  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`
 }
 
 const shortRole = (role: SlotReport['role']) =>
@@ -87,7 +108,10 @@ export function banks(r: Report, { limit = 8 } = {}): string {
     less || more
       ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, 'slot')} lose and ${n(more)} gain.</p>`
       : ''
-  return `${list('Gain', 'gain', up, max, limit)}${list('Lose', 'loss', down, max, limit)}${tail}`
+  const times = [...up, ...down].some((s) => pct(s).includes('×'))
+    ? '<p class="tail">×184 means 184 times as much as before.</p>'
+    : ''
+  return `${list('Gain', 'gain', up, max, limit)}${list('Lose', 'loss', down, max, limit)}${tail}${times}`
 }
 
 /** A change that moves nobody is still an answer; it says so in one plain sentence. */
@@ -120,10 +144,12 @@ export function trust(r: Report): string {
 <h3>Unchanged fork against mainnet</h3><p class="check${bad ? ' bad' : ''}">${escapeText(control)}</p>
 <h3>Your change</h3><p>Mainnet has no answer for it. ${escapeText(r.change.realCase.text)}</p>
 <h3>Pot</h3><p>${pot}</p>
+${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
+<details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
 <h3>Edits we made to the state</h3>${edits}
 <h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner's cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
-${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
 <h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
+</details>
 </section>`
 }
 
@@ -142,7 +168,7 @@ export function outcome(r: Report): string {
   const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0]!.pct ?? 0)) < 0.05)
   const miners = same && down.every((s) => s.role.includes('miner') && s.role.length === 1)
   if (miners)
-    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}`
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}${best.role.includes('owner') ? ", the owner's own" : ''}, ${amount(best.before)} → ${amount(best.after)} alpha.</span>` : ''}`
   if (worst)
     return `<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''} pay</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}</span>` : ''}. <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} → ${amount(worst.after)} alpha).</span>`
   return `<span class="gains">${plural(up.length, 'slot')} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`

@@ -92,6 +92,8 @@ async function visit(name, { node, width = 1440, height = 900, query = '' }, wal
       // the real node is never asked: its name leads to the stand-in, or nowhere
       `--host-resolver-rules=MAP ${HOST} 127.0.0.1:${node ?? 1}`,
       '--ignore-certificate-errors',
+      // the stand-in is on this machine; Chrome would not let a public page reach it, and the test is not about that
+      '--disable-features=LocalNetworkAccessChecks',
     ],
   })
   const t0 = Date.now()
@@ -195,6 +197,8 @@ const states = {
       await waitText(page, '#computed', 'Computed in your browser', 120_000)
       const after = await wide()
       expect(before <= 390 && after <= 390, `no sideways scroll: ${before}, ${after}`)
+      if (values.shots)
+        await page.screenshot({ path: join(values.shots, 'phone-390px-home.png'), fullPage: true })
       // colour is never the only sign: every moved amount carries its sign or a word
       const computed = await textOf(page, '#computed')
       await page.goto(`${url}proof/`, { waitUntil: 'load' })

@@ -223,10 +223,6 @@ input:not([type="checkbox"]):hover {
   margin: 10px 0 0;
   overflow: auto;
 }
-.cli code {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
 #main {
   min-width: 0;
 }
@@ -234,7 +230,7 @@ input:not([type="checkbox"]):hover {
   font-size: 15px;
 }
 .computed strong {
-  color: var(--before);
+  color: var(--ink);
 }
 .notice {
   padding: 10px 26px;
@@ -414,4 +410,39 @@ footer td {
 .notice .try:hover {
   background: var(--ink);
   color: var(--open);
+}
+
+.cli {
+  white-space: pre;
+  overflow-x: auto;
+}
+.cli code {
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  font-size: 12px;
+}
+.copy,
+.overlay {
+  font: inherit;
+  font-size: 15px;
+  min-height: 36px;
+  padding: 2px 12px;
+  border: 1.4px solid var(--ink);
+  background: var(--open);
+  cursor: pointer;
+}
+.copy:hover,
+.overlay:hover {
+  background: #eef4e4;
+}
+.overlay[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--open);
+}
+#next .next {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
 }

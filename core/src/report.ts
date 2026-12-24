@@ -82,8 +82,8 @@ const whatToDo = (r: Report): string => {
 export function nextStep(r: Omit<Report, 'next'>): string {
   const report = r as Report
   if (r.control.misses.length)
-    return `Do not act on this report: ${r.tempo ? 'the epoch it starts after' : 'its unchanged side'} does not equal mainnet. Run "dryfork prove" on this epoch to see which values differ.`
-  if (r.change.inForce) return 'This is already in force: sending it changes nothing.'
+    return `Do not act on this report: ${r.tempo ? 'the epoch it starts after' : 'its unchanged side'} does not equal mainnet. Run "npx github:edycutjong/dryfork prove" on this epoch to see which values differ.`
+  if (r.change.inForce) return 'This is already in force: there is nothing to send.'
   const lost = losers(report)
   const heavy = overLimit(report, 10)
   const little = slightly(report, 'down')
@@ -93,14 +93,14 @@ export function nextStep(r: Omit<Report, 'next'>): string {
   if (little.length)
     return `${plural(little.length, 'slot')} would lose, each less than ${MOVED_PERCENT}%. ${act}`
   if (winners(report).length || slightly(report, 'up').length)
-    return `No slot would lose pay in this epoch.${refusedNow(report)}`
+    return `No slot would lose pay in this epoch.${refusedNow(report) || (r.kind === 'upgrade' ? ' Watch the first epoch after the release all the same.' : ' Check that the gains are the ones you meant before you send it.')}`
   if (r.kind === 'upgrade')
     return potsMoved(r).length
-      ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(', ')}): the next epochs will pay other amounts.`
-      : 'No change: no slot moved, and the pots fill as before.'
+      ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(', ')}). Watch the first epochs after the release: they will pay other amounts.`
+      : 'No change: no slot moved, and the pots fill as before. Nothing to do before this release.'
   return r.change.moves === 'validators only'
-    ? 'No slot moved in this epoch. This setting can only move validators, and may need more epochs to do so.'
-    : `No slot moved in this epoch. To see one that does, try: dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`
+    ? 'No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it.'
+    : `No slot moved in this epoch. To see one that does, try: npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`
 }
 
 export function controlText(c: Report['control']): string {

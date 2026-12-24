@@ -74,9 +74,10 @@
   </form>
   <p class="quiet">Re-runs one real epoch with this one change. Nothing is sent to Bittensor.</p>
   <p class="quiet">Also: weights, a split between mechanisms and a new runtime, on the command line, in pytest and as a GitHub Action.</p>
-  <pre class="cli"><code>npx github:edycutjong/dryfork what-if \
+  <pre class="cli"><code id="cli">npx github:edycutjong/dryfork what-if \
   --netuid <span id="cli-netuid">114</span> \
   <span id="cli-change"></span></code></pre>
+  <button type="button" class="copy" id="copy">Copy the command</button>
 </aside>
 
 <main id="main">
@@ -84,6 +85,7 @@
     <h1 id="outcome">Loading the subnet's last epoch…</h1>
     <p id="plain"></p>
     <p class="computed" id="computed"></p>
+    <div id="next"></div>
   </section>
   <div class="notice" id="notice" role="status" hidden></div>
   <ol class="steps" id="steps" aria-live="polite" hidden></ol>
@@ -91,7 +93,8 @@
   <div class="legend">
     <span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span>
     <span>thread width: a slot's pay</span><span>contour lines are scenery</span>
-    <span class="blink-hint">hold <kbd>B</kbd> or press the map to compare</span>
+    <button type="button" class="overlay" id="overlay" aria-pressed="false">Lay the fork over mainnet</button>
+    <span class="blink-hint">or hold <kbd>B</kbd></span>
   </div>
   <div class="results" id="results"></div>
   <div id="closing"></div>
@@ -109,7 +112,7 @@
       <thead><tr><th></th><th>What it does</th></tr></thead>
       <tbody>
         <tr><th><a href="https://github.com/AcalaNetwork/chopsticks">Chopsticks</a></th><td>The engine inside dryfork (Acala, Apache-2.0): runs a chain's own runtime on state read from a node. On its own it knows nothing about subnets, epochs or pay.</td></tr>
-        <tr><th>mainnet-clone</th><td>The official harness: builds the node and syncs the full state, for people who change the runtime.</td></tr>
+        <tr><th><a href="https://www.bittensor.com/docs/internals/mainnet-clone">mainnet-clone</a></th><td>The official harness: builds the node and syncs the full state, for people who change the runtime.</td></tr>
         <tr><th>Dryfork</th><td>For people who run a subnet: one subnet's state, one epoch, who gains and who loses, checked against what mainnet stored. Nothing to build.</td></tr>
       </tbody>
     </table></div>

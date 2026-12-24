@@ -48,6 +48,8 @@ const ask = (url, method, params = []) =>
   })
 await cryptoWaitReady()
 const node = await start()
+// the log names the client that was tried
+console.log(`btcli ${spawnSync(btcli, ['--version'], { encoding: 'utf8' }).stdout.trim()}`)
 
 /** does the newest block's last transaction carry a signature for this fork, and only for it? */
 const signature = async (who) => {

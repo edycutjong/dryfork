@@ -112,7 +112,13 @@ function label(text: string, f: SubnetFacts): string {
   if (flag === '--split') {
     const parts = Object.fromEntries(body.split(',').map((p) => p.split('=')))
     const say = (k: string) => (parts[k] === 'rest' ? 'the rest' : `${parts[k]}%`)
-    return `Divide: owner ${say('owner') === 'undefined%' ? `${f.split?.owner}%` : say('owner')}, validators ${say('validator')}, miners ${say('miner')}`
+    const owner = Number(parts.owner ?? f.split?.owner)
+    const given = (k: string, other: string) =>
+      parts[k] === 'rest' ? Number((100 - owner - Number(parts[other])).toFixed(1)) : Number(parts[k])
+    const [miners, validators] = [given('miner', 'validator'), given('validator', 'miner')]
+    return Number.isFinite(miners + validators)
+      ? `Miners ${miners}%, validators ${validators}%`
+      : `Miners ${say('miner')}, validators ${say('validator')}`
   }
   if (flag === '--silence') return `Validator in slot ${body} goes quiet`
   const [name, value] = body.split('=')
@@ -192,8 +198,21 @@ function showKind() {
 
 const narrow = matchMedia('(max-width: 699px)')
 
-function draw(report: Report, computed: string) {
+function draw(read: Report, computed: string, stateOf?: string) {
+  // "you can send this now" was true when the state was read, not necessarily when somebody reads it
+  const report =
+    stateOf && read.send
+      ? {
+          ...read,
+          send: {
+            ...read.send,
+            text: `As of ${date(stateOf)}, when the page's state was read: ${read.send.text}`,
+          },
+        }
+      : read
   shown = report
+  laid = false
+  $('overlay').setAttribute('aria-pressed', 'false')
   const head = document.createElement('div')
   head.innerHTML = collar(report)
   $('at-subnet').innerHTML = head.querySelector('span:nth-of-type(2)')!.innerHTML
@@ -204,7 +223,8 @@ function draw(report: Report, computed: string) {
   $('computed').innerHTML = computed
   $('map').innerHTML = river(report, { shape: narrow.matches ? NARROW : WIDE })
   $('results').innerHTML = banks(report) + trust(report)
-  $('closing').innerHTML = nextLine(report) + repeat(report)
+  $('next').innerHTML = nextLine(report)
+  $('closing').innerHTML = repeat(report)
   for (const el of [$('outcome'), $('map'), $('results'), $('closing')]) el.classList.remove('stale')
   document.title = `SN${report.netuid}: ${$('outcome').textContent} · Dryfork`
 }
@@ -221,12 +241,12 @@ function drawRefusal(text: string, error: { name: string; message: string }) {
       : 'This change cannot be measured in one epoch.'
   $('plain').textContent = text
   $('computed').textContent = ''
-  for (const id of ['map', 'results', 'closing']) $(id).innerHTML = ''
+  for (const id of ['map', 'results', 'closing', 'next']) $(id).innerHTML = ''
 }
 
 /** an example that shows winners and losers, so that an empty answer is never the end */
 const ready = () =>
-  `<button type="button" class="try" data-netuid="44" data-change="--set epoch_consensus=null">See one that moves 25 slots on subnet 44</button>`
+  `<button type="button" class="try" data-netuid="44" data-change="--set epoch_consensus=null">See winners and losers on subnet 44</button>`
 /** the subnets that need no node at all, as buttons */
 const readyNow = () =>
   BUNDLED.map((x) => `<button type="button" class="try" data-netuid="${x}">Subnet ${x}</button>`).join(' ')
@@ -265,7 +285,7 @@ function cancel() {
  * The node is down, or the visitor would rather not wait for it: the answer built into the page, with its age. When
  * the page has none for this change it shows another one and says which, never an invented one.
  */
-function fallBack(change: string, lead: string) {
+function fallBack(change: string, lead: string, failed = true) {
   const runs = subnet.built!.reports.runs
   const asked = runs.some((r) => r.text === change)
   const shown = asked ? change : subnet.offered[0]!
@@ -278,7 +298,7 @@ function fallBack(change: string, lead: string) {
   const other = asked
     ? ''
     : ` The page has no answer ready for <code>${escapeText(change)}</code>, so this is <code>${escapeText(shown)}</code>.`
-  notice(`<strong>${lead}</strong> Using ${snapshotNote()}.${other}`, true)
+  notice(`<strong>${lead}</strong> Using ${snapshotNote()}.${other}`, failed)
 }
 
 /** the answer computed when the page was built, if there is one for this change */
@@ -291,6 +311,7 @@ function showBuilt(text: string): boolean {
     draw(
       run.report!,
       `Computed when this page was built, ${date(subnet.built!.reports.computedAt)}. Press <strong>Run the epoch</strong> and your browser computes it again.`,
+      subnet.built!.builtAt,
     )
     if (!run.report!.slots.some((s) => s.moved)) notice(`Want to see winners and losers? ${ready()}`)
   }
@@ -397,7 +418,8 @@ function answer(a: Answer) {
       ? 'Node not reachable, and the page has no file for that subnet.'
       : 'That subnet could not be read.'
     $('plain').textContent = down ? 'Try again later, or take one that needs no node.' : ''
-    notice(`${escapeText(a.message)} Ready now: ${readyNow()}`, true)
+    const said = down ? 'The public node did not answer. Try again in a few minutes.' : escapeText(a.message)
+    notice(`${said} Ready now: ${readyNow()}`, true)
     return
   }
   if (!pending || pending.id !== a.id) return
@@ -419,7 +441,12 @@ function answer(a: Answer) {
         true,
       )
     }
-    return fail(a.name === 'Usage' ? 'Check the change' : 'It did not finish', a.message)
+    return a.name === 'Usage'
+      ? fail('Check the change', a.message)
+      : fail(
+          'It did not finish',
+          `${a.message}. Press Run the epoch again; the command beside the controls does the same in a terminal.`,
+        )
   }
   pending = undefined
   busy(false)
@@ -438,6 +465,7 @@ function answer(a: Answer) {
   draw(
     a.report,
     `<strong>Computed in your browser in ${a.seconds.toFixed(1)} s</strong>, ${where}.${agrees}${disagrees}`,
+    a.from === 'snapshot' ? subnet.built?.builtAt : undefined,
   )
   if (!a.report.slots.some((s) => s.moved)) notice(`Want to see winners and losers? ${ready()}`)
 }
@@ -459,7 +487,7 @@ function load(netuid: number) {
     'No file came with the page for this one, so your browser reads it from the public archive node. About two minutes.'
   notice(`Do not want to wait? Ready now: ${readyNow()}`)
   $('computed').textContent = ''
-  for (const id of ['map', 'results', 'closing']) $(id).innerHTML = ''
+  for (const id of ['map', 'results', 'closing', 'next']) $(id).innerHTML = ''
   send({ type: 'load', id: loading, netuid })
 }
 
@@ -600,16 +628,20 @@ document.addEventListener('click', (e) => {
   if (t.id === 'no-wait') {
     const change = pending!.change
     cancel()
-    return fallBack(change, 'You chose not to wait.')
+    return fallBack(change, 'You chose not to wait.', false)
   }
   choose(Number(t.dataset.netuid), t.dataset.change)
 })
 
 // the blink: the fork's threads lie over mainnet's course; what stands still is the same, what jumps has moved
-function blink(on: boolean) {
+/** set by the button: the two stay laid over each other until it is pressed again */
+let laid = false
+function blink(held: boolean) {
+  const on = held || laid
   for (const p of document.querySelectorAll<SVGPathElement>('.river .dry [data-on-main]'))
     p.setAttribute('d', (on ? p.dataset.onMain : p.dataset.own)!)
-  document.querySelector('.river .course.main')?.toggleAttribute('hidden', on)
+  for (const g of document.querySelectorAll('.river .course.main, .river .on-the-fork'))
+    g.toggleAttribute('hidden', on)
 }
 const typing = (e: KeyboardEvent) => (e.target as Element).matches('input, select, textarea')
 document.addEventListener('keydown', (e) => {
@@ -630,6 +662,21 @@ document.addEventListener('keydown', (e) => {
 })
 document.addEventListener('keyup', (e) => {
   if (e.key === 'b' || e.key === 'B') blink(false)
+})
+$('overlay').addEventListener('click', () => {
+  laid = !laid
+  $('overlay').setAttribute('aria-pressed', String(laid))
+  blink(false)
+})
+$('copy').addEventListener('click', async () => {
+  const b = $('copy')
+  try {
+    await navigator.clipboard.writeText($('cli').textContent ?? '')
+    b.textContent = 'Copied'
+  } catch {
+    b.textContent = 'Select the text to copy it'
+  }
+  setTimeout(() => (b.textContent = 'Copy the command'), 2000)
 })
 $('map').addEventListener('pointerdown', () => blink(true))
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel'] as const)

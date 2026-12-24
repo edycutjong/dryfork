@@ -222,7 +222,7 @@ function course(path: Pt[], list: Thread[], widths: number[], shape: Shape, fan:
 
 const DASH = '40 7 6 7 6 7 6 7'
 const name = (t: Thread) =>
-  t.uid === 'withheld' ? 'withheld' : t.uid === 'rest' ? 'the rest' : `slot ${t.uid}`
+  t.uid === 'withheld' ? 'held back' : t.uid === 'rest' ? 'the rest' : `slot ${t.uid}`
 const tip = (t: Thread, pct: string) =>
   `<title>${name(t)}: ${t.before.toFixed(4)} → ${t.after.toFixed(4)} alpha (${pct})</title>`
 const change = (t: Thread) =>
@@ -231,12 +231,22 @@ const change = (t: Thread) =>
     '×',
   )
 
-/** labels for the largest threads, pushed apart so that none covers another */
+/**
+ * labels for the threads that matter, pushed apart so that none covers another: on mainnet's course the largest, on the
+ * fork's the ones that changed most (the biggest winner was often a slot that had been paid very little). What the
+ * chain holds back is always named: unnamed, it reads as a second river
+ */
 function labels(drawn: Drawn[], shape: Shape, side: 'main' | 'dry', floor: number, ceil: number): string {
-  const chosen = drawn
-    .filter((d) => d.t.uid !== 'rest' && (side === 'main' ? d.t.before : d.t.after) > DUST)
-    .slice(0, shape.labels)
-    .sort((a, b) => a.end[1] - b.end[1])
+  const live = drawn.filter((d) => d.t.uid !== 'rest' && (side === 'main' ? d.t.before : d.t.after) > DUST)
+  const held = live.filter((d) => d.t.uid === 'withheld')
+  const weight = (t: Thread) => (side === 'main' ? t.before : Math.abs(t.after - t.before))
+  const chosen = [
+    ...live
+      .filter((d) => d.t.uid !== 'withheld')
+      .sort((a, b) => weight(b.t) - weight(a.t))
+      .slice(0, shape.labels - held.length),
+    ...held,
+  ].sort((a, b) => a.end[1] - b.end[1])
   const step = 20
   const ys = chosen.map((d) => d.end[1])
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + step)
@@ -312,6 +322,6 @@ ${contours(shape, r.netuid % 7)}
 <g class="course main">${bed(main, 'before')}${water(main, 'before', unproven || missed)}</g>
 <g class="mark"><circle cx="${mark[0]}" cy="${mark[1]}" r="10"/><text x="${mark[0]}" y="${mark[1] - 18}" text-anchor="middle">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8)}${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8)}</g>` : ''}
+${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8)}</g><g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8)}</g>` : ''}
 </svg>`
 }
