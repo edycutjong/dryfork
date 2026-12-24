@@ -7,6 +7,7 @@ import {
   ARCHIVE,
   ChainRefused,
   describeProof,
+  describeReplay,
   describeReport,
   Guard,
   Integrity,
@@ -22,6 +23,7 @@ import {
   parseVersion,
   proveEpoch,
   RefusedUpstream,
+  replayBlock,
   SETTINGS,
   SPLIT_PARTS,
   Unsafe,
@@ -54,6 +56,7 @@ Usage
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
+  dryfork replay <block>                   build a past block again with its own transactions and compare all it wrote
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
   dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
@@ -147,6 +150,7 @@ const OPTIONS: Record<string, readonly string[]> = {
     'wallet-home',
   ],
   snapshot: [...READ.filter((o) => o !== 'json'), 'block', 'from', 'snapshot', 'local-node', 'offline'],
+  replay: READ.filter((o) => o !== 'netuid'),
   run: ['port'],
   as: ['port', 'json'],
   delegate: ['port', 'json'],
@@ -408,6 +412,7 @@ export async function main(argv: string[]): Promise<number> {
   const [command, second, ...rest] = positionals
   const kinds: Record<string, number> = {
     snapshot: 1,
+    replay: 1,
     as: 1,
     delegate: 1,
     jump: 0,
@@ -447,7 +452,10 @@ export async function main(argv: string[]): Promise<number> {
         ...(values.set?.[0] !== undefined && { set: values.set[0] }),
       })
     : []
-  const netuid = listed ? 0 : wholeNumber('netuid', values.netuid)
+  const past = command === 'replay' ? Number(second) : undefined
+  if (past !== undefined && !(/^\d+$/.test(second!) && past > 1))
+    throw new Usage(`replay needs a block number, for example: dryfork replay 9780113`)
+  const netuid = listed || past ? 0 : wholeNumber('netuid', values.netuid)
   const limit = lossLimit(values['fail-if-loss'])
   const change = command === 'what-if' ? parseChange(changeText(values)) : undefined
   const build = command === 'upgrade' && values.wasm !== undefined ? localBuild(values.wasm) : undefined
@@ -486,6 +494,11 @@ export async function main(argv: string[]): Promise<number> {
   const reading = { guard, ...(cache && { cache }), onStep: say }
   const shared = { netuid, ...reading }
   try {
+    if (past) {
+      const replay = await replayBlock({ ...reading, block: past })
+      console.log(values.json ? JSON.stringify(replay, null, 2) : describeReplay(replay))
+      return 0
+    }
     if (command === 'snapshot')
       return await snapshotCommand(second!, {
         folder,
