@@ -1,59 +1,14 @@
 {
   "url": "https://dryfork.edycu.dev/",
-  "at": "2026-12-24T14:49:00.414Z",
+  "at": "2026-12-24T18:33:10.528Z",
   "browser": "Chrome/159.0.8154.113",
   "passed": 5,
   "of": 5,
   "runs": [
     {
       "ok": true,
-      "secondsToFirstAnswer": 1.892,
-      "secondsToRun": 12.839,
-      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
-      "computed": "Computed in your browser in 12.2 s, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,787,743, read today",
-      "notice": null,
-      "problems": [],
-      "hosts": [
-        "dryfork.edycu.dev",
-        "raw.githubusercontent.com"
-      ]
-    },
-    {
-      "ok": true,
-      "secondsToFirstAnswer": 0.462,
-      "secondsToRun": 10.589,
-      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
-      "computed": "Computed in your browser in 10.3 s, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,787,743, read today",
-      "notice": null,
-      "problems": [],
-      "hosts": [
-        "dryfork.edycu.dev",
-        "raw.githubusercontent.com"
-      ]
-    },
-    {
-      "ok": true,
-      "secondsToFirstAnswer": 0.467,
-      "secondsToRun": 10.379,
-      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
-      "computed": "Computed in your browser in 10.1 s, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,787,743, read today",
-      "notice": null,
-      "problems": [],
-      "hosts": [
-        "dryfork.edycu.dev",
-        "raw.githubusercontent.com"
-      ]
-    },
-    {
-      "ok": true,
-      "secondsToFirstAnswer": 0.396,
-      "secondsToRun": 11.323,
+      "secondsToFirstAnswer": 1.157,
+      "secondsToRun": 11.642,
       "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
       "computed": "Computed in your browser in 11.0 s, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
@@ -67,10 +22,55 @@
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.418,
-      "secondsToRun": 10.823,
+      "secondsToFirstAnswer": 0.373,
+      "secondsToRun": 9.822,
       "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
-      "computed": "Computed in your browser in 10.4 s, with no other request. Same numbers as when the page was built.",
+      "computed": "Computed in your browser in 9.6 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
+      "notice": null,
+      "problems": [],
+      "hosts": [
+        "dryfork.edycu.dev",
+        "raw.githubusercontent.com"
+      ]
+    },
+    {
+      "ok": true,
+      "secondsToFirstAnswer": 0.396,
+      "secondsToRun": 10.099,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 9.6 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
+      "notice": null,
+      "problems": [],
+      "hosts": [
+        "dryfork.edycu.dev",
+        "raw.githubusercontent.com"
+      ]
+    },
+    {
+      "ok": true,
+      "secondsToFirstAnswer": 0.385,
+      "secondsToRun": 9.848,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 9.5 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
+      "notice": null,
+      "problems": [],
+      "hosts": [
+        "dryfork.edycu.dev",
+        "raw.githubusercontent.com"
+      ]
+    },
+    {
+      "ok": true,
+      "secondsToFirstAnswer": 0.361,
+      "secondsToRun": 9.884,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 9.6 s, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
       "age": "state: block 9,787,743, read today",
       "notice": null,

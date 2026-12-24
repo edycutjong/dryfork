@@ -1,11 +1,11 @@
 {
-  "url": "local build",
-  "measured": "2026-12-24T15:57:44.157Z",
+  "url": "https://dryfork.edycu.dev/",
+  "measured": "2026-12-24T18:37:10.694Z",
   "states": [
     {
       "state": "node-down",
       "ok": true,
-      "seconds": 90.612,
+      "seconds": 90.739,
       "offeredAtOnce": "Do not wait: show the ready answer (block 9,787,743, read today)",
       "notice": "Node not reachable. Using block 9,787,743, read today.",
       "errors": []
@@ -13,7 +13,7 @@
     {
       "state": "node-throttled",
       "ok": true,
-      "seconds": 25.668,
+      "seconds": 25.748,
       "countdown": "the public node asked us to slow down: waiting 20 s",
       "notice": "You chose not to wait. Using block 9,787,743, read today.",
       "requestsToTheStandIn": 1,
@@ -22,32 +22,32 @@
     {
       "state": "node-down-other-subnet",
       "ok": true,
-      "seconds": 90.898,
+      "seconds": 90.793,
       "notice": "The public node did not answer. Try again in a few minutes. Ready now: Subnet 44 Subnet 114 Subnet 80 Subnet 13 Subnet 107 Subnet 64 Subnet 51 Subnet 8 Subnet 4 Subnet 1",
       "errors": []
     },
     {
       "state": "leaving-a-slow-load",
       "ok": true,
-      "seconds": 5.754,
+      "seconds": 5.989,
       "errors": []
     },
     {
       "state": "phone-390px",
       "ok": true,
-      "seconds": 13.157,
+      "seconds": 10.588,
       "widths": {
         "page": 390,
         "afterRun": 390,
         "proof": 390
       },
-      "computed": "Computed in your browser in 12.6 s, with no other request. Same numbers as when the page was built.",
+      "computed": "Computed in your browser in 9.6 s, with no other request. Same numbers as when the page was built.",
       "errors": []
     },
     {
       "state": "keyboard-only",
       "ok": true,
-      "seconds": 12.349,
+      "seconds": 10.161,
       "tabStops": 14,
       "errors": []
     }

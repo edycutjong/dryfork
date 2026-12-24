@@ -122,6 +122,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
+| Newest epochs on runtime 602, 25 Dec     | 10 of 10 subnets equal to mainnet: 4,301 of 4,301 values, 2 with their block's transactions ([`evidence/final-check.jsonl`](evidence/final-check.jsonl))          |
 
 ### Attacks defeated
 
