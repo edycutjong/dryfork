@@ -117,7 +117,9 @@ class Fork:
         # 7 means a loss above --fail-if-loss: the report is there, and judging it is the test's job
         if done.returncode not in (0, 7) or result is None:
             said = done.stderr.strip().splitlines()
-            raise ForkError(said[-1] if said else f"dryfork exit {done.returncode}", done.returncode, result)
+            # what went wrong, and after it what to do about it
+            tail = said[-2 if said and said[-1].startswith("Next: ") else -1 :]
+            raise ForkError("\n".join(tail) or f"dryfork exit {done.returncode}", done.returncode, result)
         return result
 
 

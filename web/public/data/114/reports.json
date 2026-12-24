@@ -7580,7 +7580,7 @@
           "wait": 720,
           "text": "You can send this now (read at block 9785822). It is one try: after that, not again for 720 blocks, if epochs keep their schedule."
         },
-        "next": "No slot moved in this epoch. To see one that does, try: dryfork what-if --netuid 114 --split miner=33,validator=rest",
+        "next": "No slot moved in this epoch. To see one that does, try: npx github:edycutjong/dryfork what-if --netuid 114 --split miner=33,validator=rest",
         "timing": { "seconds": 10.317, "requests": 242, "throttled": 0 }
       }
     },

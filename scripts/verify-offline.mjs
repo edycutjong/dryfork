@@ -16,7 +16,9 @@ for (const netuid of netuids) {
   const snapshot = await openSnapshot(manifest, readFileSync(`${folder}/${netuid}/state.bin.gz`))
   snapshot.partial = true
   const code = u8aToHex(gunzipSync(readFileSync(`${folder}/runtime-${manifest.spec}.wasm.gz`)))
-  for (const [hash, state] of snapshot.states) if (hash !== manifest.blockHash) state.kv.set(CODE, code)
+  // as the page does: the epoch's runtime goes back where no runtime is held
+  for (const [hash, state] of snapshot.states)
+    if (hash !== manifest.blockHash && !state.kv.has(CODE)) state.kv.set(CODE, code)
   const { runs } = json('reports.json')
   for (const { text, report, error } of runs) {
     const started = Date.now()
@@ -35,7 +37,13 @@ for (const netuid of netuids) {
     }
     const want = same(report, error)
     const ok = got === want
-    if (!ok) bad++
+    if (!ok) {
+      bad++
+      // where the two answers part, so that a red run says why
+      let i = 0
+      while (got[i] === want[i]) i++
+      console.log(`  here ${got.slice(Math.max(0, i - 80), i + 160)}\n  page ${want.slice(Math.max(0, i - 80), i + 160)}`)
+    }
     console.log(
       `${ok ? 'ok    ' : 'FAILED'} subnet ${netuid} ${text} (${((Date.now() - started) / 1000).toFixed(1)} s)`,
     )
