@@ -4045,6 +4045,9 @@ function banks(r, { limit = 8 } = {}) {
   return `${pots(r)}${list2("Gain", "gain", up, max, limit, sharesOnly)}${list2("Lose", "loss", down, max, limit, sharesOnly)}${tail}${times}`;
 }
 var noMove = (r) => winners(r).length || losers(r).length ? "" : r.change.inForce ? "This is already in force on this subnet, so sending it changes nothing." : `This change moves no slot by ${MOVED_PERCENT}% or more in this epoch.`;
+var prose = (s) => escapeText(
+  s.replace(/(?<=\bblock )\d{4,}\b|\b\d{4,}(?= blocks\b)/g, (x) => n(Number(x))).replace(/(?<=[a-z])'(?=[a-z\s])/g, "\u2019")
+);
 function trust(r) {
   const control = controlText(r.control);
   const bad2 = r.control.misses.length > 0;
@@ -4055,13 +4058,13 @@ function trust(r) {
   const send = r.send ? r.send.text : r.change.sender === "root" ? "An owner cannot send this: only root can." : "";
   return `<section class="trust" aria-label="Can you trust it?">
 <h2>Can you trust it?</h2>
-<h3>Unchanged fork against mainnet</h3><p class="check${bad2 ? " bad" : ""}">${escapeText(control)}</p>
-<h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${escapeText(r.change.realCase.text)}</p>
-<h3>Pay shared out</h3><p>${pot}</p>
-${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
-<details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
+<h3>Unchanged fork against mainnet</h3><p class="check${bad2 ? " bad" : ""}">${prose(control)}</p>
+<h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${prose(r.change.realCase.text)}</p>
+<h3>Pay shared out</h3><p>${prose(pot)}</p>
+${send ? `<h3>Sending it</h3><p>${prose(send)}</p>` : ""}
+<details class="more"><summary>Edits, what is not listed, and the runtime\u2019s hash</summary>
 <h3>Edits we made to the state</h3>${edits}
-<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner's cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
+<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner\u2019s cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
 <h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
 </details>
 </section>`;
@@ -4540,7 +4543,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river text.hot{text-decoration:underline}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px;padding:6px 26px;font-size:14px;color:var(--muted);border-bottom:1px solid var(--line)}
 .legend i{display:inline-block;width:34px;height:0;border-top:4px solid var(--before);vertical-align:middle;margin-right:6px}
-.legend .fork i{border-top-style:dashed;border-color:var(--after)}
+.legend .fork i{width:52px;height:4px;border:0;background:linear-gradient(90deg,var(--after) 26px,transparent 26px 31px,var(--after) 31px 35px,transparent 35px 40px,var(--after) 40px 44px,transparent 44px 48px,var(--after) 48px)}
 .results{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(230px,.85fr)}
 .results>*{padding:16px 20px 20px}
 .bank{border-right:1px solid var(--line)}

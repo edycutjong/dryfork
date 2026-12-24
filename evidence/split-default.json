@@ -1,0 +1,13 @@
+{
+  "what": "How many subnets had left the default split of 18% owner, 41% validators, 41% miners",
+  "measured_by": "Own Your Mind, not by us: we read their post and did not repeat the count on chain",
+  "source": "https://buttondown.com/ownyourmind/archive/bittensor-changed-its-code-five-times-in-eight/",
+  "block": 9382996,
+  "date": "2026-10-28",
+  "owners_could_choose_from": "2026-10-19",
+  "subnets": 128,
+  "left_the_default": 18,
+  "pushed_miners_to_their_floor": 3,
+  "miners_percent": { "default": 41, "floor": 33 },
+  "read_by_us": "2026-12-24"
+}

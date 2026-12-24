@@ -239,6 +239,9 @@ input::placeholder {
   align-items: center;
   gap: 0 20px;
 }
+.check-line:hover input {
+  box-shadow: 0 0 0 3px var(--line);
+}
 .check-line {
   display: flex;
   gap: 8px;
@@ -302,6 +305,13 @@ input::placeholder {
   .before-script .river {
     width: 218%;
     margin-left: -118%;
+  }
+}
+/* the wide river on a tablet is drawn smaller: its names are set larger */
+@media (min-width: 700px) and (max-width: 1199px) {
+  .hero .labels:not(.on-the-fork) text,
+  .hero .mark text {
+    font-size: 19px;
   }
 }
 @media (min-width: 1200px) {
@@ -462,6 +472,9 @@ input::placeholder {
   font-size: 17px;
   color: var(--ink);
   font-weight: 700;
+}
+.blink-hint {
+  margin-left: 8px;
 }
 .blink-hint kbd {
   font: 13px var(--data);
@@ -628,8 +641,12 @@ input::placeholder {
   background: var(--bg);
   border-bottom: 1.6px solid var(--ink);
 }
+/* one pixel over its neighbour: no seam where a screen's pixel falls between two sheets */
 .moves li + li .river {
-  margin-left: -31px;
+  margin-left: -32px;
+}
+.moves li:first-child .river {
+  margin-right: -41px;
 }
 .moves h3 {
   font-size: 30px;
@@ -989,6 +1006,11 @@ input::placeholder {
 .last .which {
   font-size: 16px;
 }
+/* words on the map stand on cleared ground, as the names on it do */
+.last > div > p:not(.ways) {
+  -webkit-text-stroke: 7px var(--bg);
+  paint-order: stroke fill;
+}
 .last p {
   font-size: 20px;
   margin: 14px 0 0;
@@ -1029,10 +1051,15 @@ footer p {
     width: auto;
     padding: 44px 26px 20px;
   }
+  /* the picture first: its water comes in from the ruled edge above it */
   .proof-band,
   .last {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
+  }
+  .proof-band > .proof-river,
+  .last > .river {
+    order: -1;
   }
   /* the water without the empty land beside it */
   .proof-river,
@@ -1153,6 +1180,7 @@ footer p {
   }
   .hero .map {
     order: 2;
+    min-height: 0;
     aspect-ratio: 390 / 232;
     overflow: hidden;
     border-bottom: 1.6px solid var(--ink);
@@ -1170,15 +1198,20 @@ footer p {
   .hero .mark text {
     display: none;
   }
-  .words .sub {
-    order: 3;
-    font-size: 17px;
-    margin: 12px 16px 14px;
-  }
+  /* the button to press is in the first screen; what happens then is said under it */
   #ask {
-    order: 4;
-    margin: 0 16px 18px;
+    order: 3;
+    margin: 14px 16px 0;
     padding: 10px 12px;
+  }
+  .words .sub {
+    order: 4;
+    font-size: 17px;
+    margin: 14px 16px 18px;
+  }
+  .page .slot-head,
+  .page .slot > summary {
+    grid-template-columns: 32px minmax(58px, 1fr) 56px minmax(20px, 42px) 56px 66px;
   }
   #ask > fieldset,
   .one-change,

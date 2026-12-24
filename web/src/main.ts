@@ -572,6 +572,7 @@ function load(netuid: number) {
     return notice('A subnet number is a whole number, for example 1.', true)
   if (BUNDLED.includes(netuid)) return choose(netuid)
   cancel()
+  asking = undefined
   notice('')
   loading = ++asked
   clearSteps()
@@ -831,11 +832,17 @@ const first = Number(q.get('subnet')) || BUNDLED[0]!
 const change = q.get('change') ? `--${q.get('change')}` : undefined
 buildButtons()
   .then(async () => {
-    if (BUNDLED.includes(first)) await choose(first, change)
-    else {
+    if (BUNDLED.includes(first)) {
+      await choose(first, change)
+      // the ready answer comes first; pressing Run then asks for the newest epoch, as the one who sent the link did
+      $<HTMLInputElement>('live').checked = q.get('newest') === '1'
+    } else {
+      const shared = location.search
       await choose(BUNDLED[0]!)
-      asking = change
       load(first)
+      asking = change
+      // the address keeps the question it came with while that subnet is read
+      history.replaceState(null, '', shared)
     }
   })
   .catch((e) =>

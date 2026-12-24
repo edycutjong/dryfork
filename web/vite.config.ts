@@ -42,7 +42,7 @@ const FILL: Record<string, () => string> = {
   PROOF: () => proof(epochs),
   UPGRADE: () => upgrade(JSON.parse(text('../evidence/upgrade-502.json'))),
   TERMINAL: () => terminal(text('../evidence/terminal-114.txt')),
-  TERMINAL_SHORT: () => terminal(text('../evidence/terminal-114.txt'), /^ {2}(forked|loaded|ran the epoch)/),
+  TERMINAL_SHORT: () => terminal(text('../evidence/terminal-114.txt'), /^ {2}(forked|loaded|ran )|slot +1 /),
   RIVER114: () => lastSlide(split114),
   RIVER44: () => show(lead),
   SUBNETS128: subnets128,

@@ -140,6 +140,7 @@ body {
   fill: var(--ink);
 }
 .subnets-128 text.cut {
+  stroke: none;
   fill: var(--loss);
 }
 .subnets-128 text.most {
@@ -157,6 +158,13 @@ body {
 .answer .note p {
   margin-top: 20px;
   font-size: 28px;
+}
+/* words on the map stand on cleared ground, as the names on it do */
+.answer .note p,
+.ask .note > p,
+.map-sheet .which {
+  -webkit-text-stroke: 9px var(--bg);
+  paint-order: stroke fill;
 }
 
 .how .plain {
@@ -244,8 +252,8 @@ body {
 }
 .dark pre {
   margin: 44px 0 0;
-  width: 1224px;
-  font: 26px / 1.5 var(--data);
+  width: 1164px;
+  font: 24.5px / 1.62 var(--data);
   color: #d9e2d6;
 }
 .dark pre span {
@@ -290,23 +298,23 @@ body {
   max-width: 1500px;
 }
 .engine dl {
-  margin: 6px 0 0;
-}
-.engine .big {
-  margin-top: 34px;
-  max-width: 1500px;
-  font-size: 40px;
+  margin: 14px 0 0;
 }
 .engine dt {
   font-size: 38px;
-  margin-top: 30px;
+  margin-top: 44px;
 }
 .engine .same-epoch i {
-  height: 54px;
+  height: 72px;
 }
 .engine dd span {
-  font-size: 44px;
-  margin-top: 12px;
+  font-size: 40px;
+  margin-top: 10px;
+}
+.engine dd strong {
+  font: 800 68px / 1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  margin-right: 0.1em;
 }
 
 .market .link {

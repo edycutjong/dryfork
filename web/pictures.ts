@@ -116,6 +116,8 @@ const curve = (p: readonly Pt[], t: number): Pt => {
 }
 
 const STEPS = 84
+/** one long and three short, as on the other rivers: drawn, blank, drawn, blank … along the middle of the river */
+const SIGN = [60, 7, 6, 7, 6, 7, 6, 7]
 
 /** as wide as the values compared; dashed while only the fork had run it, solid from where every value was equal */
 export function proof(rows: ProofRow[]): string {
@@ -137,17 +139,30 @@ export function proof(rows: ProofRow[]): string {
     [1070, h / 2],
     [1290, h / 2],
   ]
+  // how far along its middle the river has come at each step, and back
+  const FINE = 500
+  const far = [0]
+  for (let j = 1; j <= FINE; j++) {
+    const [a, b] = [curve(centre, (j - 1) / FINE), curve(centre, j / FINE)]
+    far.push(far[j - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1]))
+  }
+  const when = (s: number) => {
+    const j = Math.max(
+      1,
+      far.findIndex((x) => x >= s),
+    )
+    return s >= far[FINE]! ? 1 : (j - 1 + (s - far[j - 1]!) / (far[j]! - far[j - 1]!)) / FINE
+  }
   let along = -TRUNK / 2
   const threads = list.map((r, i) => {
-    const wide = Math.max(1, r.entries * k)
+    const wide = r.entries * k
     const lane = along + (r.entries * k) / 2
     along += r.entries * k
     const y = 20 + pitch * (i + 0.5) + 34 * specs.indexOf(r.spec)
     const group = list.filter((x) => x.spec === r.spec)
     const place = group.indexOf(r) / (group.length - 1)
     // in the trunk side by side, then each to its own line at the mouth
-    const points = Array.from({ length: STEPS + 1 }, (_, j): Pt => {
-      const t = j / STEPS
+    const at = (t: number): Pt => {
       const [x, mid] = curve(centre, t)
       const [a, b] = [curve(centre, Math.max(0, t - 0.02)), curve(centre, Math.min(1, t + 0.02))]
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
@@ -155,7 +170,8 @@ export function proof(rows: ProofRow[]): string {
       const own = u * u * u * (10 - 15 * u + 6 * u * u)
       const across = [x - ((b[1] - a[1]) / l) * lane, mid + ((b[0] - a[0]) / l) * lane] as const
       return [across[0] * (1 - own) + x * own, across[1] * (1 - own) + y * own]
-    })
+    }
+    const points = Array.from({ length: STEPS + 1 }, (_, j) => at(j / STEPS))
     // where the dash ends: staggered, so that the change of water reads as a shore and not as a cut
     const until = Math.round(STEPS * (0.45 + 0.25 * place))
     // straight at the mouth: its two ends are enough
@@ -166,12 +182,22 @@ export function proof(rows: ProofRow[]): string {
         .join('L')}`
     const own = r.verdict !== 'equal'
     const ran = points.slice(0, until + 1)
+    // every thread is cut where the river's middle has come equally far, so that a dash is one clean bar across the water;
+    // the epochs of one runtime are one stream, and each stream starts its dashes a little later than the one beside it
+    const end = until / STEPS
+    let dashes = ''
+    for (let s = -specs.indexOf(r.spec) * 31, n = 0; ; s += SIGN[n++ % SIGN.length]!) {
+      const [from, to] = [when(Math.max(0, s)), Math.min(end, when(Math.max(0, s + SIGN[n % SIGN.length]!)))]
+      if (from >= end) break
+      if (n % 2 || to <= from) continue
+      const part = [at(from), ...points.filter((_, j) => j / STEPS > from && j / STEPS < to), at(to)]
+      dashes += `M${part.map((p) => `${f(p[0])} ${f(p[1])}`).join('L')}`
+    }
     return {
       y,
       // under the dashes a light tint, so that they read as one water; a third of the points is enough for it
       bed: `<path d="${d(ran.filter((_, j) => j % 3 === 0 || j === until))}" stroke-width="${(wide + 0.6).toFixed(2)}"/>`,
-      // the dashes of one runtime's epochs run side by side: four streams, not a weave
-      dry: `<path d="${d(ran)}" stroke-width="${wide.toFixed(2)}" stroke-dashoffset="${(specs.indexOf(r.spec) * 34 + group.indexOf(r) * 1.7).toFixed(1)}"/>`,
+      dry: `<path d="${dashes}" stroke-width="${wide.toFixed(2)}"/>`,
       wet: `<path d="${d(points.slice(until))}" stroke-width="${wide.toFixed(2)}" style="--i:${i}"><title>Subnet ${r.netuid}, block ${n(r.block)}: ${n(r.equal)} of ${n(r.entries)} values equal${own ? ", with the block's own transactions" : ''}</title></path>${own ? `<circle cx="1297" cy="${f(y)}" r="2.6"/>` : ''}`,
     }
   })
@@ -326,7 +352,7 @@ export const subnets128 = (): string => {
     return `<path${cut ? ' class="cut"' : left ? ' class="left"' : ''} d="M${line.slice(cut ? parts : 0).join('L')}"/>`
   }).join('')
   return still(
-    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1316" y="160">110 kept the default</text><text class="left" x="1316" y="402">15 left it</text><text class="cut" x="1316" y="544">3 left and cut miners</text><text class="cut most" x="1313" y="618">41% → 33%</text></svg>`,
+    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1316" y="160">110 kept the default</text><text class="left" x="1316" y="402">15 left it</text><text class="cut" x="1316" y="544">3 cut miners to the floor</text><text class="cut most" x="1313" y="618">41% → 33%</text></svg>`,
   )
 }
 
@@ -380,8 +406,8 @@ const LAST_SLIDE: Shape = {
     [930, 296],
     [1044, 262],
     [1124, 200],
-    [1176, 172],
-    [1224, 168],
+    [1176, 169],
+    [1224, 157],
   ],
   dry: [
     [820, 254],

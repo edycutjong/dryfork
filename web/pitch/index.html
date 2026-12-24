@@ -106,20 +106,19 @@
     <h2>Chopsticks runs the runtime. <em class="on-fork">Dryfork knows the epoch.</em></h2>
     <dl class="same-epoch">
       <dt>Chopsticks 1.6.5 with a config file, without its prefetch</dt>
-      <dd><i class="long"></i><span>no block after <strong>45 minutes</strong>: 8,574 values, asked for one at a time</span></dd>
+      <dd><i class="long"></i><span><strong>45 minutes</strong> and no block: 8,574 values, asked for one at a time</span></dd>
       <dt>Dryfork</dt>
-      <dd><i class="short"></i><span>built and checked in <strong>42.6 s</strong>: it knows what an epoch reads, 117,010 values in bulk</span></dd>
+      <dd><i class="short"></i><span><strong>42.6 seconds</strong> to build and check it: 117,010 values, asked for in bulk</span></dd>
     </dl>
-    <p class="big">No rule of Yuma consensus is written again here. The official harness, <span class="pair">mainnet-clone</span>, is for people who change the runtime; this is for people who run a subnet.</p>
-    <p class="source">The same epoch block of subnet 114, one run each on an Apple M1 Max. Engine by Acala, Apache-2.0.</p>
+    <p class="source">The same epoch block of subnet 114, one run each on an Apple M1 Max. Chopsticks, by Acala (Apache-2.0), is the engine inside Dryfork.<br>The nearest neighbour is the official harness, <span class="pair">mainnet-clone</span>, for people who change the runtime.</p>
   </div>
 </section>
 
 <section class="slide market" aria-label="Go to market">
   <div class="sheet plain">
     <h2>The question travels as a link.</h2>
-    <p class="link"><span>dryfork.vercel.app/?</span>subnet=<b>44</b>&amp;change=<b>set mechanism_split=32768,32767</b></p>
-    <svg class="ways-out" viewBox="0 0 1690 190" aria-hidden="true"><path d="M845 0V40C845 120 250 60 250 190M845 40V190M845 40C845 120 1440 60 1440 190"/></svg>
+    <p class="link"><span>dryfork.vercel.app/?</span>subnet=<b>44</b>&amp;change=<b>set+mechanism_split=32768,32767</b></p>
+    <svg class="ways-out" viewBox="0 0 1690 190" aria-hidden="true"><path d="M845 0V40M845 40C845 120 281 60 281 190M845 40V190M845 40C845 120 1407 60 1407 190"/></svg>
     <ol>
       <li><h3>Subnet owner</h3><p>sends it with the proposal</p></li>
       <li><h3>Miner or validator</h3><p>opens it, finds their own slot</p></li>
@@ -151,8 +150,8 @@
   <p>One thread is one epoch, as wide as the values compared. The list was fixed before the first recorded result. %WITH_TX% of them needed their block’s own transactions, and are marked.</p>
   <p>Run under v502 instead of v501, the same epoch paid validator 112 on subnet 44 12.95% less, with the same dividends. It is a small slot: 0.38 alpha before, 0.33 after. The fork said 80.28 per million; mainnet’s next epochs paid 80.29 and 80.26. We ran this afterwards, so it is a check and not a forecast.</p>
   <p>The terminal run is a recording from 24 December, shortened. The Action can stop a pull request in which a slot would lose too much.</p>
-  <p>Chopsticks is the engine and deserves the credit. It does not know which state a Bittensor epoch reads: it asked for 8,574 values one at a time and we stopped it at 45 minutes. The official mainnet-clone harness is for people who change the runtime; this is for people who run a subnet.</p>
-  <p>It keeps up with the chain because it runs the chain’s own runtime: %RUNTIMES% versions in the proof rows alone. No users are claimed here. The first ones to reach are the owners and developers of the active subnets, in their own channels. What it will not do: predict what miners do next.</p>
+  <p>Chopsticks is the engine and deserves the credit. It does not know which state a Bittensor epoch reads: it asked for 8,574 values one at a time and we stopped it at 45 minutes. No rule of Yuma consensus is written again here. The official mainnet-clone harness is for people who change the runtime; this is for people who run a subnet.</p>
+  <p>It keeps up with the chain because it runs the chain’s own runtime: %RUNTIMES% versions in the proof rows alone. No users are claimed here. The first ones to reach are the owners of active subnets, in their own channels. What it will not do: predict what miners do next.</p>
   <p>Open the page now and type your subnet’s number. Four subnets answer at once; any other is read from the public node first, which can take several minutes.</p>
 </aside>
 

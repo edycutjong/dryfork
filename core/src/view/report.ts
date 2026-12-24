@@ -148,6 +148,14 @@ export const noMove = (r: Report): string =>
       ? 'This is already in force on this subnet, so sending it changes nothing.'
       : `This change moves no slot by ${MOVED_PERCENT}% or more in this epoch.`
 
+/** a sentence of the report as it is printed: block numbers with their commas, and a curved apostrophe */
+const prose = (s: string) =>
+  escapeText(
+    s
+      .replace(/(?<=\bblock )\d{4,}\b|\b\d{4,}(?= blocks\b)/g, (x) => n(Number(x)))
+      .replace(/(?<=[a-z])'(?=[a-z\s])/g, '’'),
+  )
+
 export function trust(r: Report): string {
   const control = controlText(r.control)
   const bad = r.control.misses.length > 0
@@ -167,13 +175,13 @@ export function trust(r: Report): string {
       : ''
   return `<section class="trust" aria-label="Can you trust it?">
 <h2>Can you trust it?</h2>
-<h3>Unchanged fork against mainnet</h3><p class="check${bad ? ' bad' : ''}">${escapeText(control)}</p>
-<h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${escapeText(r.change.realCase.text)}</p>
-<h3>Pay shared out</h3><p>${pot}</p>
-${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
-<details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
+<h3>Unchanged fork against mainnet</h3><p class="check${bad ? ' bad' : ''}">${prose(control)}</p>
+<h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${prose(r.change.realCase.text)}</p>
+<h3>Pay shared out</h3><p>${prose(pot)}</p>
+${send ? `<h3>Sending it</h3><p>${prose(send)}</p>` : ''}
+<details class="more"><summary>Edits, what is not listed, and the runtime’s hash</summary>
 <h3>Edits we made to the state</h3>${edits}
-<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner's cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
+<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner’s cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
 <h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
 </details>
 </section>`

@@ -51,7 +51,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river text.hot{text-decoration:underline}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px;padding:6px 26px;font-size:14px;color:var(--muted);border-bottom:1px solid var(--line)}
 .legend i{display:inline-block;width:34px;height:0;border-top:4px solid var(--before);vertical-align:middle;margin-right:6px}
-.legend .fork i{border-top-style:dashed;border-color:var(--after)}
+.legend .fork i{width:52px;height:4px;border:0;background:linear-gradient(90deg,var(--after) 26px,transparent 26px 31px,var(--after) 31px 35px,transparent 35px 40px,var(--after) 40px 44px,transparent 44px 48px,var(--after) 48px)}
 .results{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(230px,.85fr)}
 .results>*{padding:16px 20px 20px}
 .bank{border-right:1px solid var(--line)}

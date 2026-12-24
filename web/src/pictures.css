@@ -95,7 +95,6 @@ pre {
 }
 .proof-river .ran path {
   stroke: var(--after);
-  stroke-dasharray: 60 7 6 7;
 }
 .proof-river .is-equal path {
   stroke: var(--before);
