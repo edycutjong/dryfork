@@ -5,6 +5,11 @@ html {
   scroll-behavior: smooth;
   scrollbar-color: var(--ink) var(--line);
 }
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
 ::selection {
   background: var(--ink);
   color: var(--open);
@@ -159,6 +164,9 @@ input::placeholder {
 .subnets button[aria-pressed="true"] small {
   color: #d6ddd0;
 }
+.subnets button[aria-pressed="true"]:hover {
+  background: #2c3a32;
+}
 .other {
   display: flex;
 }
@@ -287,10 +295,6 @@ input::placeholder {
   opacity: 0.45;
 }
 @media (max-width: 1199px) {
-  .hero {
-    display: flex;
-    flex-direction: column-reverse;
-  }
   .hero .map {
     border-top: 1.6px solid var(--ink);
   }
@@ -317,6 +321,7 @@ input::placeholder {
   }
   .words {
     position: relative;
+    z-index: 1;
     width: 50vw;
     max-width: 1000px;
     padding: 26px 0 20px 40px;
@@ -906,12 +911,11 @@ input::placeholder {
   margin: 0;
 }
 .limits blockquote p {
-  font: 800 21px / 1.25 var(--display);
+  font-size: 18px;
   margin: 0;
 }
 .limits blockquote:first-of-type p {
-  font-size: 30px;
-  line-height: 1.12;
+  font: 800 30px / 1.12 var(--display);
 }
 
 .faq {
@@ -981,6 +985,13 @@ input::placeholder {
 }
 .last h2 {
   text-shadow: none;
+}
+.last .which {
+  position: absolute;
+  left: 41.5%;
+  bottom: 14px;
+  margin: 0;
+  font-size: 16px;
 }
 .last p {
   font-size: 20px;
@@ -1224,5 +1235,26 @@ footer p {
   .slot > summary {
     grid-template-columns: 30px minmax(40px, 1fr) 46px 18px 48px 54px;
     gap: 4px;
+  }
+}
+
+/* the recorded run on a phone: its columns are closed up, so each slot's pay and percentage stay in sight */
+@media (max-width: 640px) {
+  .terminal pre {
+    white-space: pre-line;
+    padding: 14px 12px;
+    font-size: 12px;
+  }
+  .cli,
+  .cli code {
+    font-size: 12px;
+  }
+  .last .which {
+    position: static;
+    padding: 8px 16px 14px;
+  }
+  .releases figcaption small {
+    display: block;
+    margin: 2px 0 0;
   }
 }

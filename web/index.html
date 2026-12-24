@@ -4,19 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dryfork: see who gains and who loses before you change your subnet</title>
-<meta name="description" content="Try a change to a Bittensor subnet on a fork of the real chain, run by the chain's own runtime, and read which slots earn more and which earn less. No key, no sign-up, nothing sent to Bittensor.">
+<meta name="description" content="Try a change to a Bittensor subnet on a fork of the real chain. Read who earns more and who earns less. No key, no sign-up, no transaction sent.">
 <meta property="og:title" content="See who gains and who loses before you change your subnet">
 <meta property="og:description" content="Dryfork forks Bittensor with your subnet's real state and runs one real epoch with your change in it, in your browser.">
+<meta name="author" content="Edy Cu">
+<meta property="og:site_name" content="Dryfork">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dryfork.vercel.app/">
 <meta property="og:image" content="https://dryfork.vercel.app/og-image.png">
-<meta property="og:image:width" content="2400">
-<meta property="og:image:height" content="1260">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A blue river, mainnet, and a dashed purple dry fork: with one setting changed, half the miners’ pay goes to nobody; miner 155 falls 50%, validator 184 gains 138%.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="preload" href="./fonts/alegreya-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/alegreya-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/alegreya-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>/*%STYLE%*/</style>
 <link rel="stylesheet" href="./src/app.css">
 <noscript><style>.hero .course.dry,.hero .on-the-fork,.hero .on-fork{visibility:visible!important}</style></noscript>
@@ -25,26 +29,25 @@
 <a class="skip" href="#ask">To the question</a>
 <header class="collar">
   <a class="brand" href="./">Dryfork</a>
-  <span id="at-subnet"></span><span id="at-epoch"></span><span id="at-runtime"></span>
-  <span class="age" id="at-age"></span>
+  <span id="at-subnet">%AT_SUBNET%</span><span id="at-epoch">%AT_EPOCH%</span><span id="at-runtime">%AT_RUNTIME%</span>
+  <span class="age" id="at-age">%AT_AGE%</span>
   <nav><a href="./proof/">Proof rows</a><a href="./pitch/">Pitch deck</a><a href="https://github.com/edycutjong/dryfork">Code</a></nav>
 </header>
 
 <main id="main">
 <section class="hero">
-  <div class="map before-script" id="map" title="Hold B, or press on the map, to lay the fork over mainnet">%HERO%</div>
   <div class="words">
     <h1>See who <em class="gains">gains</em><br class="four three"> and who <em class="loses">loses</em><br class="four"> before<br class="three"> you change<br class="four"> your subnet.</h1>
-    <p class="sub">Your browser forks Bittensor and runs one real epoch with your change in it, on <strong>the chain’s own runtime</strong>. Left unchanged, it matched mainnet in <a href="./proof/"><strong>%EPOCHS_EQUAL% of %EPOCHS_RUN% past epochs</strong></a>.</p>
+    <p class="sub">Your browser forks Bittensor and replays one payout round, an epoch, with your change in it, on <strong>the chain’s own code</strong>. Left unchanged, Dryfork matched mainnet in <a href="./proof/"><strong>%EPOCHS_EQUAL% of %EPOCHS_RUN% past epochs</strong></a>.</p>
     <form id="ask" autocomplete="off">
       <fieldset>
         <legend>Subnet</legend>
-        <div class="subnets" id="subnets"></div>
+        <div class="subnets" id="subnets">%BUTTONS%</div>
         <label class="other"><span class="sr">Another subnet</span><input id="other" inputmode="numeric" pattern="[0-9]*" placeholder="other number" aria-label="another subnet number"><button type="button" id="other-go">Load</button></label>
       </fieldset>
       <div class="one-change">
         <label class="field" for="change">What changes</label>
-        <select id="change"></select>
+        <select id="change"><option>Competitions share pay equally</option></select>
         <button class="run" id="run" type="submit">Run the epoch</button>
       </div>
       <div id="own" hidden>
@@ -79,11 +82,12 @@
         </div>
       </div>
       <div class="fine">
-        <label class="check-line"><input type="checkbox" id="live"><span>Use the newest epoch <small>(about a minute)</small></span></label>
+        <label class="check-line"><input type="checkbox" id="live"><span>Use the newest epoch <small>(can take minutes)</small></span></label>
         <p class="quiet">No key. Nothing is sent to the chain.</p>
       </div>
     </form>
   </div>
+  <div class="map before-script" id="map" title="Hold B, or press on the map, to lay the fork over mainnet">%HERO%</div>
 </section>
 
 <div class="notice" id="notice" role="status" hidden></div>
@@ -108,28 +112,25 @@
 
 <section class="story" id="how">
   <div class="story-words">
-    <h2>Today the first place a change is tried is <em class="on-main">mainnet</em>.</h2>
-    <p>There it moves real pay. On 28 October 2026, nine days after owners could set their own split, <strong>18 of 128 subnets</strong> had left the default and three had pushed miners <strong>down to 33% from 41%</strong> (<a href="https://buttondown.com/ownyourmind/archive/bittensor-changed-its-code-five-times-in-eight/">read on chain at block 9,382,996 by Own Your Mind</a>). Dryfork gives the change one epoch on a copy first.</p>
+    <h2>A change on mainnet is tried on <em class="on-main">real pay</em>.</h2>
+    <p>On 28 October 2026, nine days after owners could set their own split, <strong>18 of 128 subnets</strong> had left the default and three had pushed miners <strong>down to 33% from 41%</strong> (<a href="https://buttondown.com/ownyourmind/archive/bittensor-changed-its-code-five-times-in-eight/">read on chain at block 9,382,996 by Own Your Mind</a>). Dryfork gives the change one epoch on a copy first.</p>
   </div>
   <svg class="defs" aria-hidden="true" width="0" height="0"><defs><g id="course" class="river">%MOVES%</g></defs></svg>
   <ol class="moves">
     <li>
       <svg class="river" viewBox="0 0 480 440" role="img" aria-label="One blue river: mainnet’s real state."><use href="#course"/></svg>
-      <h3>Copy the river</h3>
-      <p>The subnet’s state is read from a public node at one block, with the runtime the chain ran then. Reading is all it can do.</p>
-      <p class="part">loader + read guard, ours</p>
+      <h3>Copy the subnet</h3>
+      <p>Its state is read from a public node at one block, with the runtime the chain ran then. Reading is all it can do.</p>
     </li>
     <li>
       <svg class="river" viewBox="480 0 480 440" role="img" aria-label="A dashed purple fork lies on the blue river and turns blue, thread by thread."><use href="#course"/></svg>
-      <h3>Prove it is the chain</h3>
+      <h3>Check the copy</h3>
       <p>First the epoch runs with nothing changed. A slot turns blue when every value equals what mainnet stored. Subnet 44: <strong>%SN44_EQUAL% of %SN44_ENTRIES% values</strong>.</p>
-      <p class="part">chopsticks-core 1.6.5, by Acala</p>
     </li>
     <li>
       <svg class="river" viewBox="960 0 480 440" role="img" aria-label="With one setting changed, the dashed purple fork leaves the blue river; some threads are wider, some thinner."><use href="#course"/></svg>
-      <h3>Then change one thing</h3>
-      <p>The same epoch, with your setting, split, stake, weights or a new runtime in it. The two courses part, and each slot’s pay is on both.</p>
-      <p class="part">pay per slot, before and after</p>
+      <h3>Change one thing</h3>
+      <p>The same epoch, with your setting, split or stake in it; from the command line also weights or a new runtime. The two courses part, and each slot’s pay is on both.</p>
     </li>
   </ol>
 </section>
@@ -139,25 +140,25 @@
   <div class="proof-words">
     <h2><span data-count="%EPOCHS_EQUAL%">%EPOCHS_EQUAL%</span> past epochs, run again. <em class="on-main">None differs.</em></h2>
     <p>One thread is one epoch, as wide as the values compared: <strong>%VALUES%</strong> on %SUBNETS% subnets. Dashed: the fork ran it. Solid: every value equals mainnet’s.</p>
-    <p>The list was fixed before the first recorded result. ○ marks the %WITH_TX% that needed their block’s own transactions. Changes owners really made: <strong>%CHANGES_EQUAL% of %CHANGES_RUN%</strong> equal too.</p>
-    <p><a class="go" href="./proof/">Open any row, repeat any row</a></p>
+    <p>The list was fixed before the first recorded result. ○ marks the %WITH_TX% that needed their block’s own transactions. Changes owners really made: <strong>%CHANGES_EQUAL% of %CHANGES_RUN%</strong> equal too, %CHANGES_IDLE% of which altered nothing.</p>
+    <p><a class="go" href="./proof/">Every row, with its command</a></p>
   </div>
 </section>
 
 <section class="upgrade" id="upgrade">
   <div>
-    <h2>Was it the upgrade? <em class="on-fork">Twice, yes.</em></h2>
-    <p>A release can move pay while the subnet touches nothing. We ran one epoch under v501 and again under v502, on four subnets. Two validators’ pay moved by more than 1%, with unchanged dividends.</p>
-    <p class="quiet">Alpha per million dividend points. Run on 24 December 2026, after v502 was live: a check, not a forecast.</p>
+    <h2>Was it the upgrade? <em class="on-fork">For two slots, yes.</em></h2>
+    <p>A release can move pay while the subnet touches nothing. We ran one epoch under v501 and again under v502, on four subnets. Two small validator slots lost pay with their dividends unchanged. No other slot moved by 1%.</p>
+    <p class="quiet">The bars: alpha per million dividend points. Run on 24 December 2026, after v502 was live: a check, not a forecast.</p>
   </div>
   %UPGRADE%
 </section>
 
 <section class="tools" id="tools">
-  <h2>It speaks the tools you already use.</h2>
+  <h2>It works with the tools you have.</h2>
   <div class="run-once">
   <figure class="terminal">
-    <figcaption>Terminal, no network <span>recorded 24 Dec 2026, shortened; <a href="https://github.com/edycutjong/dryfork/blob/main/evidence/terminal-114.txt">whole output</a></span></figcaption>
+    <figcaption>Terminal, offline <span>recorded 24 Dec 2026, shortened; <a href="https://github.com/edycutjong/dryfork/blob/main/evidence/terminal-114.txt">whole output</a></span></figcaption>
     <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls sideways on a phone, and a keyboard must reach it -->
     <pre id="replay" tabindex="0">%TERMINAL%</pre>
   </figure>
@@ -180,15 +181,17 @@
   with:
     netuid: 114
     change: --split miner=33,validator=rest
-    fail-if-loss: 10</code></pre>
+    fail-if-loss: 10
+    offline: "true"</code></pre>
     </div>
     <div>
       <h3>In pytest</h3>
-      <pre class="cli"><code>def test_owner_can_switch(dryfork_fork):
+      <pre class="cli"><code>def test_switch_is_safe(dryfork_fork):
     r = dryfork_fork.what_if(
         "--set", "epoch_consensus=null")
-    assert r["control"]["equal"] \
-        == r["control"]["entries"]</code></pre>
+    assert r["control"]["misses"] == []
+    assert not [s for s in r["slots"]
+        if (s["pct"] or 0) &lt; -10]</code></pre>
     </div>
   </div>
 </section>
@@ -209,17 +212,17 @@
   <div class="same-epoch">
     <h3>The same epoch block, one run each</h3>
     <dl>
-      <dt>Chopsticks 1.6.5 with a config file</dt>
+      <dt>Chopsticks 1.6.5 with a config file, without its prefetch</dt>
       <dd><i class="long"></i><span>no block after <strong>45 minutes</strong>; 8,574 values asked for, one per request</span></dd>
       <dt>Dryfork</dt>
-      <dd><i class="short"></i><span>built and checked in <strong>42.6 s</strong>; 117,010 values in 148 requests; 440 of 440 equal</span></dd>
+      <dd><i class="short"></i><span>built and checked in <strong>42.6 s</strong>; 117,010 values in 148 bulk requests; 440 of 440 equal</span></dd>
     </dl>
     <p class="quiet">Subnet 114, block 9,780,113, Apple M1 Max. Another node or machine changes the times. <a href="https://github.com/edycutjong/dryfork/blob/main/evidence/baseline.json">Numbers</a> and <a href="https://github.com/edycutjong/dryfork/blob/main/scripts/baseline.mjs">script</a>.</p>
   </div>
 </section>
 
 <section class="limits" id="limits">
-  <h2>What it will not tell you</h2>
+  <h2>Its limits</h2>
   <blockquote><p>It does not predict what other people do next. It answers what the chain would do with this state and this change, not what miners will do.</p></blockquote>
   <blockquote><p>Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.</p></blockquote>
   <blockquote><p>The page was checked in desktop Chrome only, not on a phone, Safari or Firefox.</p></blockquote>
@@ -232,16 +235,17 @@
     <details><summary>Is this one more simulator?</summary><p>No rule of Yuma consensus is written again here. The chain’s released WebAssembly runtime computes the epoch, on state read from the chain. That is why the unchanged side can be compared with mainnet value by value.</p></details>
     <details><summary>Does it tell me what my miners will earn next?</summary><p>No. It re-runs an epoch that already happened, with your change in it. What miners do afterwards is theirs to decide.</p></details>
     <details><summary>Can it touch mainnet, or my key?</summary><p>It asks for no key. Upstream it can only read: a list of allowed methods is in the code, and tests check that a sending call is refused.</p></details>
-    <details><summary>Is anything on this page recorded?</summary><p>The first answer was computed when the page was built, and says so. Press <strong>Run the epoch</strong> and this tab computes it again. The terminal run is a recording.</p></details>
-    <details><summary>Does it work for my subnet?</summary><p>Type its number. Four subnets come with the page; any other is read from the public archive node first, in about two minutes when the node is calm.</p></details>
+    <details><summary>Is anything on this page recorded?</summary><p>The first answer was computed when the page was built, and says so. Press <strong>Run the epoch</strong> and this tab computes it again. The terminal run, the proof picture, the release chart, the timings and the last map were computed before too.</p></details>
+    <details><summary>Does it work for my subnet?</summary><p>Type its number. Four subnets come with the page; any other is read from the public archive node first, which can take several minutes.</p></details>
     <details><summary>What if my change moves nobody?</summary><p>Then it says so in one sentence and offers an example that does. If the chain would refuse the change, you get the chain’s own refusal.</p></details>
   </div>
 </section>
 
 <section class="last">
   %LAST%
+  <p class="which">Subnet 114, epoch %EPOCH114%: miners %MINERS114%</p>
   <div>
-    <h2>Your subnet is <em class="on-fork">next</em>.</h2>
+    <h2>Now try <em class="on-fork">yours</em>.</h2>
     <p>Pick it, change one thing, read who gains and who loses.</p>
     <p class="ways"><a class="run" href="#ask">Fork your subnet</a><a class="go" href="./pitch/">Pitch deck</a><a class="go" href="https://github.com/edycutjong/dryfork">Code on GitHub</a></p>
   </div>

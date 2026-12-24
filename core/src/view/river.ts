@@ -397,7 +397,7 @@ export function river(
     ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>`
     : ''
   const paid = list.filter((t) => typeof t.uid === 'number').length
-  const summary = `Two rivers. Mainnet pays ${paid} slots; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`
+  const summary = `Two rivers. ${paid} of mainnet’s paid slots are drawn one by one, the smallest together; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`
 
   return `<svg class="river${unproven ? ' unproven' : ''}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}

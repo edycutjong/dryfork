@@ -1,5 +1,5 @@
-$ npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
-# recorded 24 Dec 2026 on an Apple M1 Max, network off, the whole output
+$ node dist/dryfork.js what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+# the whole output of the line above; run in this repository on 24 Dec 2026, Apple M1 Max
   snapshot: subnet 114, epoch of block 9780113, runtime 601: 358608 values (277471 known to be empty), 17.1 MB, made 2026-12-23; network off
   forked mainnet at block 9780112, runtime 601
   loaded 106623 values in 173 requests
@@ -51,6 +51,6 @@ A slot is listed when its pay changes by 1% or more and is at least 0.001 alpha.
     [changed] validator pot, divided again by the new split: SubtensorModule.PendingValidatorEmission 0x2977a82300000000 -> 0xe99211a219000000
     [changed] owner pot, divided again by the new split: SubtensorModule.PendingOwnerCut 0x00f3a60b0f000000 -> 0xfff2a60b0f000000
   sending it   As of 2026-12-23, when the snapshot was made (run it without --offline to ask again): You can send this now (read at block 9785822). It is one try: after that, not again for 360 blocks, if epochs keep their schedule.
-  took         14.8 s, 255 read requests
+  took         15.7 s, 255 read requests
 
 Next: 10 slots would lose more than 10%. Tell them before you send this.

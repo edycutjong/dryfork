@@ -130,7 +130,7 @@ function label(text: string, f: SubnetFacts): string {
   const words: Record<string, string> = {
     epoch_consensus: `Consensus mode: ${value === 'null' ? 'Null instead of Yuma' : 'Yuma instead of Null'}`,
     activity_cutoff_factor: 'Activity cutoff at its minimum',
-    mechanism_split: 'Mechanisms share equally',
+    mechanism_split: 'Competitions share pay equally',
     yuma3_enabled: `Turn Yuma3 ${value}`,
   }
   return words[name!] ?? `${name} = ${value}`
@@ -573,7 +573,7 @@ function load(netuid: number) {
   busy(true)
   $('outcome').textContent = `Reading subnet ${netuid} from the chain…`
   $('plain').textContent =
-    'No file came with the page for this one, so your browser reads it from the public archive node. About two minutes.'
+    'No file came with the page for this one, so your browser reads it from the public archive node. This can take several minutes.'
   notice(`Do not want to wait? Ready now: ${readyNow()}`)
   $('computed').textContent = ''
   for (const id of ['asked', 'results', 'closing', 'next']) $(id).innerHTML = ''

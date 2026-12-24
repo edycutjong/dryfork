@@ -1,0 +1,42 @@
+/* System faces with the page faces' own widths and heights (measured with fontTools): nothing jumps when the real ones land. */
+@font-face {
+  font-family: "Alegreya near";
+  font-weight: 800;
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  size-adjust: 80.9%;
+  ascent-override: 125.6%;
+  descent-override: 42.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alegreya near";
+  font-weight: 900;
+  font-style: italic;
+  src: local("Georgia Bold Italic"), local("Georgia-BoldItalic");
+  size-adjust: 75.9%;
+  ascent-override: 133.9%;
+  descent-override: 45.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alegreya Sans near";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Roboto");
+  size-adjust: 86%;
+  ascent-override: 104.7%;
+  descent-override: 34.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alegreya Sans near";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold");
+  size-adjust: 81.5%;
+  ascent-override: 110.4%;
+  descent-override: 36.8%;
+  line-gap-override: 0%;
+}
+:root {
+  --display: "Alegreya", "Alegreya near", Georgia, serif;
+  --body: "Alegreya Sans", "Alegreya Sans near", "Gill Sans", sans-serif;
+}

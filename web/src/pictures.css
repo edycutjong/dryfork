@@ -1,3 +1,4 @@
+@import "./near.css";
 /* what the page and the deck share: the faces, the inks as words, and the pictures of web/pictures.ts */
 @font-face {
   font-family: "Alegreya";
@@ -124,6 +125,11 @@ pre {
   font: 800 24px var(--display);
   font-variant-numeric: lining-nums tabular-nums;
   margin-bottom: 8px;
+}
+.releases figcaption small {
+  font: 400 0.72em var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+  margin-left: 0.4em;
 }
 .releases ol {
   list-style: none;

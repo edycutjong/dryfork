@@ -169,7 +169,7 @@ export function trust(r: Report): string {
 <h2>Can you trust it?</h2>
 <h3>Unchanged fork against mainnet</h3><p class="check${bad ? ' bad' : ''}">${escapeText(control)}</p>
 <h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${escapeText(r.change.realCase.text)}</p>
-<h3>Pot</h3><p>${pot}</p>
+<h3>Pay shared out</h3><p>${pot}</p>
 ${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
 <details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
 <h3>Edits we made to the state</h3>${edits}

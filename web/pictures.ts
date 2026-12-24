@@ -183,6 +183,7 @@ export function proof(rows: ProofRow[]): string {
 interface Measured {
   what: string
   epochBlock: number
+  pay: number
   payPerMillionDividendPoints: number
 }
 interface UpgradeEvidence {
@@ -196,6 +197,8 @@ export function upgrade(e: UpgradeEvidence): string {
     const pct = e.pairs
       .find((p) => p.netuid === netuid)!
       .movedOnePercentOrMore.find((s) => s.uid === uid)!.pct
+    // the same epoch under both releases: mainnet's own, then the fork's
+    const paid = [list[0], list.find((m) => m.what.startsWith('the fork'))]
     const most = Math.max(...list.map((m) => m.payPerMillionDividendPoints))
     const bars = list
       .map((m) => {
@@ -208,7 +211,7 @@ export function upgrade(e: UpgradeEvidence): string {
         return `<li${fork ? ' class="fork"' : ''}><span class="said">${said}</span><i style="--w:${((m.payPerMillionDividendPoints / most) * 100).toFixed(2)}%"></i><b>${m.payPerMillionDividendPoints.toFixed(2)}</b></li>`
       })
       .join('')
-    return `<figure><figcaption>Subnet ${netuid}, validator ${uid} <span class="loses">−${Math.abs(pct).toFixed(2)}%</span></figcaption><ol>${bars}</ol></figure>`
+    return `<figure><figcaption>Subnet ${netuid}, validator ${uid} <span class="loses">−${Math.abs(pct).toFixed(2)}%</span> <small>${paid[0]!.pay.toFixed(3)} → ${paid[1]!.pay.toFixed(3)} alpha</small></figcaption><ol>${bars}</ol></figure>`
   }
   return `<div class="releases">${figure(44, 112, e.slot112OnSubnet44)}${figure(13, 77, e.slot77OnSubnet13)}</div>`
 }

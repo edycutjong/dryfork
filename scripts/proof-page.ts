@@ -89,7 +89,10 @@ const newest =
     .at(-1) ?? ''
 const face = (family: string, weight: number, style: string, file: string) =>
   `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};font-display:swap;src:url(/fonts/${file}.woff2) format("woff2")}`
-const css = `${face('Alegreya', 800, 'normal', 'alegreya-latin-800-normal')}${face('Alegreya', 900, 'italic', 'alegreya-latin-900-italic')}${face('Alegreya Sans', 400, 'normal', 'alegreya-sans-latin-400-normal')}${face('Alegreya Sans', 700, 'normal', 'alegreya-sans-latin-700-normal')}${face('Azeret Mono', 400, 'normal', 'azeret-mono-latin-400-normal')}${STYLE}
+const near = readFileSync(new URL('../web/src/near.css', import.meta.url), 'utf8')
+  .replace(/\/\*.*?\*\//gs, '')
+  .replace(/\s+/g, ' ')
+const css = `${face('Alegreya', 800, 'normal', 'alegreya-latin-800-normal')}${face('Alegreya', 900, 'italic', 'alegreya-latin-900-italic')}${face('Alegreya Sans', 400, 'normal', 'alegreya-sans-latin-400-normal')}${face('Alegreya Sans', 700, 'normal', 'alegreya-sans-latin-700-normal')}${face('Azeret Mono', 400, 'normal', 'azeret-mono-latin-400-normal')}${STYLE}${near}
 .page{padding:20px 26px 48px;max-width:1200px}section{margin-top:30px}.figure{font-size:19px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-top:1px solid var(--line)}thead th{color:var(--muted);font-weight:400;border-top:0}

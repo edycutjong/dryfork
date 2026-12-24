@@ -31,6 +31,7 @@
   <div class="sheet">
     %HERO%
     <div class="on-land">
+      <p class="named"><b>Dryfork</b> a developer tool for Bittensor subnets</p>
       <h1>See who <em class="gains">gains</em><br>and who <em class="loses">loses</em><br>before you change<br>your subnet.</h1>
       <p class="big">A fork of Bittensor with your subnet’s real state, run by the chain’s own runtime.</p>
       <p class="where">dryfork.vercel.app</p>
@@ -40,7 +41,7 @@
 
 <section class="slide problem" aria-label="The problem">
   <div class="sheet plain">
-    <h2>Today the first place a change is tried is <em class="on-main">mainnet</em>.</h2>
+    <h2>A change on mainnet is tried on <em class="on-main">real pay</em>.</h2>
     %SUBNETS128%
     <p class="big"><strong>18 of 128</strong> subnets left the default split within nine days. <strong class="loses">Three</strong> pushed miners down to 33% from 41%.</p>
     <p class="source">Own Your Mind, read on chain at block 9,382,996, 28 October 2026</p>
@@ -51,8 +52,8 @@
   <div class="sheet map-sheet">
     %RIVER44%
     <div class="note">
-      <h2>One setting. Half the miners’ pay goes to nobody.</h2>
-      <p>Subnet 44, one real epoch: its two competitions share 50/50 instead of 0/100.</p>
+      <h2>One setting. Half the miners’ pay would go to nobody.</h2>
+      <p>Subnet 44, a past epoch: its two competitions share 50/50, not 0/100. In the first, only the owner’s own slot has a score, so the chain holds that pay back.</p>
     </div>
   </div>
 </section>
@@ -62,7 +63,7 @@
     <svg class="river" viewBox="0 0 1440 440" role="img" aria-label="One river across three sheets: mainnet; the unchanged fork lying on it, turning blue; the changed fork leaving it."><g>%MOVES%</g></svg>
     <ol>
       <li><h2>Copy</h2><p>The subnet’s real state, and the runtime the chain ran.</p></li>
-      <li><h2>Check</h2><p>Run the epoch unchanged. Every value must equal mainnet’s.</p></li>
+      <li><h2>Check</h2><p>Run the epoch unchanged. Every value it decided must equal mainnet’s.</p></li>
       <li><h2>Change</h2><p>Run it again with one change. Read each slot’s pay.</p></li>
     </ol>
   </div>
@@ -81,18 +82,18 @@
 
 <section class="slide release" aria-label="A release that moved pay">
   <div class="sheet plain">
-    <h2>Was it the upgrade? <em class="on-fork">Twice, yes.</em></h2>
+    <h2>Was it the upgrade? <em class="on-fork">For two slots, yes.</em></h2>
     %UPGRADE%
-    <p class="source">Alpha per million dividend points; dividends unchanged. Run 24 December 2026, after v502 was live: a check, not a forecast.</p>
+    <p class="source">Bars: alpha per million dividend points; dividends unchanged. Four subnets run; no other slot moved by 1%. Run 24 December 2026, after v502 was live: a check, not a forecast.</p>
   </div>
 </section>
 
 <section class="slide dark tools" aria-label="In your tools">
   <div class="sheet">
-    <h2>It speaks the tools you already use.</h2>
+    <h2>It works with the tools you have.</h2>
     <pre>%TERMINAL%</pre>
     <ul>
-      <li><b>Browser</b> the whole engine in a tab</li>
+      <li><b>Browser</b> the epoch runs in your tab</li>
       <li><b>Terminal</b> one line of npx</li>
       <li><b>btcli and SDK</b> unmodified, %CLIENTS% checks</li>
       <li><b>pytest</b> a fork for each test</li>
@@ -105,11 +106,12 @@
   <div class="sheet plain">
     <h2>Chopsticks runs the runtime. <em class="on-fork">Dryfork knows the epoch.</em></h2>
     <dl class="same-epoch">
-      <dt>Chopsticks 1.6.5 with a config file</dt>
-      <dd><i class="long"></i><span>no block after <strong>45 minutes</strong></span></dd>
+      <dt>Chopsticks 1.6.5 with a config file, without its prefetch</dt>
+      <dd><i class="long"></i><span>no block after <strong>45 minutes</strong>: 8,574 values, asked for one at a time</span></dd>
       <dt>Dryfork</dt>
-      <dd><i class="short"></i><span>built and checked in <strong>42.6 s</strong></span></dd>
+      <dd><i class="short"></i><span>built and checked in <strong>42.6 s</strong>: it knows what an epoch reads, 117,010 values in bulk</span></dd>
     </dl>
+    <p class="big">No pay rule is written again here. The official harness, mainnet-clone, is for people who change the runtime; this is for people who run a subnet.</p>
     <p class="source">The same epoch block of subnet 114, one run each on an Apple M1 Max. Engine by Acala, Apache-2.0.</p>
   </div>
 </section>
@@ -118,17 +120,18 @@
   <div class="sheet plain">
     <h2>Three people ask this question. Each has a way in.</h2>
     <ol>
-      <li><h3>Subnet owner</h3><p>opens the page before a change; installs nothing</p></li>
-      <li><h3>Subnet developer</h3><p>adds the Action or the fixture; it runs on every pull request</p></li>
-      <li><h3>Miner or validator</h3><p>tries a proposed change and finds their own slot</p></li>
+      <li><h3>Subnet owner</h3><p>opens the page before a change; installs nothing</p><p class="reach">Every question has its own link. Send it with the proposal.</p></li>
+      <li><h3>Subnet developer</h3><p>adds the Action or the pytest helper to the subnet’s pull-request checks</p><p class="reach">The pay table lands in the check’s summary, in front of the whole team.</p></li>
+      <li><h3>Miner or validator</h3><p>tries a proposed change and finds their own slot</p><p class="reach">Opens the same link, or asks first.</p></li>
     </ol>
-    <p class="big">Free, MIT. Next: npm, PyPI, state files for more subnets.</p>
+    <p class="big"><strong>No users yet.</strong> First to reach: owners of active subnets, in their own channels, each with a link to their subnet’s answer. Next: npm, PyPI, saved copies of more subnets. Free, MIT.</p>
   </div>
 </section>
 
 <section class="slide ask" aria-label="Try it">
   <div class="sheet map-sheet">
     %RIVER114%
+    <p class="which">Subnet 114, epoch %EPOCH114%: miners %MINERS114%</p>
     <div class="note">
       <h2>Fork <em class="on-fork">your</em> subnet.</h2>
       <p>Type its number, change one thing. No key, nothing to install.</p>
@@ -141,15 +144,15 @@
 
 <aside class="speaker-notes" id="notes" aria-label="Speaker’s notes" hidden>
   <p>You run a subnet. You are about to change a setting. This shows who gets paid more and who gets paid less, before you send it. It is not a simulator: the chain’s own released runtime computes it.</p>
-  <p>Owners can set their own split since October. Nine days later 18 of 128 subnets had changed it. Each of them learned the effect on mainnet, on real miners.</p>
+  <p>Owners can set their own split since October. Nine days later 18 of 128 subnets had changed it. On mainnet that is real pay for real miners.</p>
   <p>Subnet 44 has two competitions. In the first, the only miner with a score is the owner’s own slot, and the chain holds that pay back. Share equally, and 28.80 of 57.60 alpha goes to nobody. Hard to see by hand; here it is one line.</p>
-  <p>The middle step is the point. Before it says anything about your change, it runs the epoch with nothing changed and compares every stored value with mainnet’s. For this epoch: %SN44_EQUAL% of %SN44_ENTRIES%.</p>
+  <p>The middle step is the point. Before it says anything about your change, it runs the epoch with nothing changed and compares every value the epoch decided with mainnet’s: pay, scores, weights, bonds. For this epoch: %SN44_EQUAL% of %SN44_ENTRIES%.</p>
   <p>One thread is one epoch, as wide as the values compared. The list was fixed before the first recorded result. %WITH_TX% of them needed their block’s own transactions, and are marked.</p>
-  <p>Validator 112 on subnet 44 lost 12.95% when v502 went live, with the same dividends. The fork said 80.28 per million; mainnet’s next epochs paid 80.29 and 80.26. We ran this afterwards, so it is a check and not a forecast.</p>
+  <p>Run under v502 instead of v501, the same epoch paid validator 112 on subnet 44 12.95% less, with the same dividends. It is a small slot: 0.38 alpha before, 0.33 after. The fork said 80.28 per million; mainnet’s next epochs paid 80.29 and 80.26. We ran this afterwards, so it is a check and not a forecast.</p>
   <p>The terminal run is a recording from 24 December, shortened. The Action can stop a pull request in which a slot would lose too much.</p>
   <p>Chopsticks is the engine and deserves the credit. It does not know which state a Bittensor epoch reads: it asked for 8,574 values one at a time and we stopped it at 45 minutes. The official mainnet-clone harness is for people who change the runtime; this is for people who run a subnet.</p>
-  <p>It keeps up with the chain because it runs the chain’s own runtime: %RUNTIMES% versions so far. No users are claimed here. The first ones to reach are the owners and developers of the active subnets, in their own channels. What it will not do: predict what miners do next.</p>
-  <p>Open the page now and type your subnet’s number. Four subnets answer at once; any other is read from the public node first, in about two minutes when it is calm.</p>
+  <p>It keeps up with the chain because it runs the chain’s own runtime: %RUNTIMES% versions in the proof rows alone. No users are claimed here. The first ones to reach are the owners and developers of the active subnets, in their own channels. What it will not do: predict what miners do next.</p>
+  <p>Open the page now and type your subnet’s number. Four subnets answer at once; any other is read from the public node first, which can take several minutes.</p>
 </aside>
 
 <nav class="controls" aria-label="Slides">

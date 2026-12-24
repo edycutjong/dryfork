@@ -57,6 +57,24 @@ const FILL: Record<string, () => string> = {
   CHANGES_RUN: () => String(changes.length),
   SN44_EQUAL: () => String(lead.control.equal),
   SN44_ENTRIES: () => String(lead.control.entries),
+  CHANGES_IDLE: () =>
+    ['none', 'one', 'two', 'three'][changes.filter((r) => r.verdict === 'made no difference').length]!,
+  AT_SUBNET: () => `<strong>Subnet ${lead.netuid}</strong> <span class="name">${lead.subnetName}</span>`,
+  AT_EPOCH: () => `epoch <strong>${n(lead.epochBlock)}</strong>`,
+  AT_RUNTIME: () => `runtime <strong>v${lead.runtime.spec}</strong>`,
+  AT_AGE: () => `state: block ${n(lead.epochBlock)}`,
+  BUTTONS: () =>
+    [44, 114, 80, 13]
+      .map(
+        (id) =>
+          `<button type="button">${id}<small>${JSON.parse(text(`public/data/${id}/facts.json`)).name}</small></button>`,
+      )
+      .join(''),
+  EPOCH114: () => n(split114.epochBlock),
+  MINERS114: () => {
+    const { before, after } = split114.pot.split!.miner!
+    return `${before.toFixed(1)}% → ${after.toFixed(0)}%`
+  },
   CLIENTS: () =>
     `${clients.results.filter((r: { ok: boolean }) => r.ok).length} of ${clients.results.length}`,
   VERSION: () => JSON.parse(text('../package.json')).version,

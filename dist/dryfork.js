@@ -4255,7 +4255,7 @@ function trust(r) {
 <h2>Can you trust it?</h2>
 <h3>Unchanged fork against mainnet</h3><p class="check${bad2 ? " bad" : ""}">${escapeText(control2)}</p>
 <h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${escapeText(r.change.realCase.text)}</p>
-<h3>Pot</h3><p>${pot}</p>
+<h3>Pay shared out</h3><p>${pot}</p>
 ${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
 <details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
 <h3>Edits we made to the state</h3>${edits}
@@ -4547,7 +4547,7 @@ function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
   const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text>${checking ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text><text class="water-name equal-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}"><tspan class="on-fork">the fork</tspan><tspan class="is"> = </tspan><tspan class="on-main">Mainnet</tspan></text>` : `<text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`}` : "";
   const miss = missed ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>` : "";
   const paid2 = list3.filter((t) => typeof t.uid === "number").length;
-  const summary = `Two rivers. Mainnet pays ${paid2} slots; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
+  const summary = `Two rivers. ${paid2} of mainnet\u2019s paid slots are drawn one by one, the smallest together; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
   return `<svg class="river${unproven ? " unproven" : ""}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
 ${checking ? "" : `<g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>`}
