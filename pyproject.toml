@@ -15,7 +15,7 @@ dependencies = []
 dryfork = "dryfork.pytest_plugin"
 
 [project.optional-dependencies]
-dev = ["pytest==9.1.1", "ruff==0.15.22"]
+dev = ["pytest==9.2.0", "ruff==0.15.22"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["python/src/dryfork"]
