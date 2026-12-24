@@ -9,6 +9,7 @@
       "!package-lock.json",
       "!**/.venv",
       "!web/proof",
+      "!coverage",
       "!web/public"
     ]
   },
