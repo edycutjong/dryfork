@@ -75,3 +75,4 @@ const out = {
 const to = `evidence/owner-case-${p.netuid}.json`
 writeFileSync(new URL(`../${to}`, import.meta.url), `${JSON.stringify(out, null, 1)}\n`)
 console.error(`${to}: ${out.sameAsMainnet} of ${out.paidSlots} paid slots equal to mainnet to the last digit`)
+await guard.close()

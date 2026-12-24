@@ -12,8 +12,9 @@
     </picture>
   </a>
 
-dryfork forks Bittensor onto your laptop: a subnet's real state, the chain's own runtime, one real epoch.
-Change one thing, run the epoch again, and read what each slot would have earned. First fork, one line:
+When a subnet owner changes a setting, miners and validators find out what it did to their pay after it has happened.
+dryfork runs that epoch first, on a copy of the subnet, with Bittensor's own released runtime: no simulator, no model. You read who
+gains and who loses, slot by slot. The unchanged copy is compared with mainnet every time. One line, no key:
 
 ```sh
 npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
@@ -42,7 +43,7 @@ For your own subnet, change the number and drop `--offline`: it then reads a pub
 | Repeated on a fork, compared with what mainnet stored  | Equal to mainnet                                                         | Values           |
 | ------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------- |
 | 117 past epochs, 62 subnets, 4 runtime versions        | **117 of 117** (19 only with their block's own transactions)             | 54,158 of 54,158 |
-| 18 changes owners really made, 17 subnets, 12 runtimes | **18 of 18** (2 only with their block's transactions; 1 altered nothing) | 7,938 of 7,938   |
+| 23 changes owners really made, 20 subnets, 16 runtimes | **23 of 23** (3 only with their block's transactions; 1 altered nothing) | 11,825 of 11,825 |
 
 <sub>The list and its hash were committed before the first recorded result. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.vercel.app/proof/)</sub>
 
@@ -146,10 +147,10 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 7. Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.
 8. The offline local node holds what its first 4 blocks read. After that it names the missing key; run `up` without `--offline`.
 9. The `dryfork run` guard is not a sandbox: it covers Python's sockets only (details under [What it will not do](#what-it-will-not-do)).
-10. The page was checked in desktop Chrome only, not on a phone, Safari or Firefox.
+10. The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac ([`evidence/engines.json`](evidence/engines.json)). Not on a real phone.
 11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
 12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
-13. Scheduled jobs are new: one `watch` run has succeeded on its own; the nightly proof job has not yet run on its schedule.
+13. Scheduled jobs are new: one `watch` run has succeeded on its own; the nightly proof job has not yet run on its schedule. Its rows so far were started by hand, and the proof page says so.
 
 ## 🚀 Getting Started
 
@@ -205,13 +206,25 @@ Once installed, `--split miner=33,validator=rest` was answered from the snapshot
 laptop ([`evidence/bench.json`](evidence/bench.json)). Without `--offline` dryfork takes the subnet's newest finished epoch from a public archive node, and has to read its state first. The same question about the same past epoch (`--block 9780113`) took 57.1 to 60.5 seconds that way, from an empty cache, in 5 runs
 in which the node never asked us to slow down. When it does, the same can take many minutes.
 
-| Change                           | Example                           |
-| -------------------------------- | --------------------------------- |
-| a setting that acts in the epoch | `--set epoch_consensus=null`      |
-| how the output is divided        | `--split miner=33,validator=rest` |
-| a validator that goes quiet      | `--silence 0`                     |
-| stake added or taken away        | `--stake 0=+100`                  |
-| weights of a validator           | `--weights weights.json`          |
+| Change                           | Example                             |
+| -------------------------------- | ----------------------------------- |
+| a setting that acts in the epoch | `--set epoch_consensus=null`        |
+| the shares of two mechanisms     | `--set mechanism_split=32768,32767` |
+| how the output is divided        | `--split miner=33,validator=rest`   |
+| a validator that goes quiet      | `--silence 0`                       |
+| stake added or taken away        | `--stake 0=+100`                    |
+| weights of a validator           | `--weights weights.json`            |
+
+Settings that act in an epoch: `epoch_consensus`, `activity_cutoff_factor`, `mechanism_split`, `yuma3_enabled`,
+`liquid_alpha_enabled`, `liquid_alpha_consensus_mode`, `alpha_values`, `bonds_moving_avg`, `bonds_penalty`, `kappa`, `max_validators`.
+
+**The answer travels as a link.** The page writes the question into its address, with the epoch and, if you ask for one, a slot:
+[subnet 44, both mechanisms paid equally, slot 155](https://dryfork.vercel.app/?subnet=44&change=set+mechanism_split%3D32768%2C32767&block=9787743&slot=155).
+Whoever opens it sees that slot's pay before and after.
+
+**Offline for more subnets.** Subnet 114's state comes with the package. `dryfork snapshot pull --netuid 44` (or 80, or 13) fetches the
+state the page uses, about 5 MB; after that `--offline` works for it too. These files hold what the page's own questions read. A question that
+needs more is refused with the name of the missing key, never answered from a guess.
 
 - **The same epoch runs twice**, unchanged and changed. The unchanged one is compared with what mainnet stored, byte for
   byte, and the counts are printed.
@@ -239,7 +252,12 @@ miners change by the same -42.66%, and each validator's change, new pay over old
 
 ### One change an owner really made
 
-In block 9,779,022 the owner of subnet 114 raised the miners' share from 52% to 71.5% and lowered the validators' from 30% to
+The owner of subnet 107 moved the shares of its two competitions (mechanisms) from 90/10 to 85/15 in block 9,759,961. We took that change out, made
+it again through dryfork, and ran the epoch. One slot gained 50%, 22 lost about 5.6%, and all 30 paid slots got what mainnet paid them, to
+the last digit. Mainnet's column is read from its own block, not from the fork
+([`evidence/owner-case-107.json`](evidence/owner-case-107.json); `node scripts/owner-case.mjs M2` makes it again).
+
+A change of the split is another kind: dryfork divides the pots by its own rule first. In block 9,779,022 the owner of subnet 114 raised the miners' share from 52% to 71.5% and lowered the validators' from 30% to
 10.5%. We ran the first epoch paid wholly under the new split, block 9,779,393, with that change and without it. The side with
 it equals mainnet in 440 of 440 values. Slot by slot, in [`evidence/real-split-114.json`](evidence/real-split-114.json):
 
@@ -269,21 +287,20 @@ validators, both with unchanged dividends in the chain. Mainnet's next epochs un
 | Subnet 44, slot 112 (−12.95%)          | 92.22         | 80.28                      | 80.29, then 80.26          |
 | Subnet 13, slot 77 (−10.68%)           | 198.03        | 176.88                     | 176.91                     |
 
-We ran this after v502 had gone live, so it is a check and not a forecast. Four more pairs, v507 against v508, were planned and none finished: one was stopped after 13 minutes and three were not started, because the public node kept asking us to slow down. All of it is in [`evidence/upgrade-502.json`](evidence/upgrade-502.json).
+We ran this after v502 had gone live, so it is a check and not a forecast. Four pairs of v507 and v508 were planned and did not finish; that, too, is in [`evidence/upgrade-502.json`](evidence/upgrade-502.json).
 
 ### Repeat a past epoch and check it against mainnet
 
 ```sh
 npx github:edycutjong/dryfork prove --netuid 114 --block 9780113
-npx github:edycutjong/dryfork prove --row C1      # one row of the published list
+npx github:edycutjong/dryfork prove --row C1      # one row of the published lists
 ```
 
-The [list of rows](evidence) and its hash were committed before the first recorded result: 117 past epochs, and 18 real
-changes by subnet owners that are made again on the fork. Results are in
+The [lists](evidence) and their hashes were committed before the first recorded result: 117 past epochs, and two lists of real
+changes by subnet owners that are made again on the fork: 18 of a setting, and all 6 of the split between mechanisms, each over 90 days. Results are in
 [`evidence/proof.jsonl`](evidence/proof.jsonl), one line per row.
 
-- **The 18 owner changes are done.** They are on 17 subnets and 12 versions of the runtime. In 17 of them the change altered what the epoch stored, and in 10 of those it moved a slot's pay by 1% or more. All 17 came out equal to mainnet: 6 under Yuma consensus, 11 under `null`. One altered nothing. Two were
-  equal only with their block's own transactions.
+- **23 of the 24 owner changes have run.** They are on 20 subnets and 16 versions of the runtime. In 22 of them the change altered what the epoch stored, and in 13 of those it moved a slot's pay by 1% or more. All 22 came out equal to mainnet: 10 under Yuma consensus, 12 under `null`. 1 altered nothing. 3 were equal only with their block's own transactions.
 - **Of the 117 epochs, 117 have run and 117 are equal to mainnet**, 19 of them only with their block's own transactions. None differs.
 
 Row C5 could not run at first: the list gives no value for it, and our check expected one. We fixed the check and ran it again.
@@ -315,8 +332,12 @@ A pull request that changes a subnet's settings can fail when a slot would lose 
     netuid: 114
     change: --split miner=33,validator=rest
     fail-if-loss: 10
-    offline: "true" # the state of subnet 114 that comes with dryfork; leave it out to read the newest epoch
+    offline: "true" # saved state of subnet 114, 44, 80 or 13; leave it out to read the newest epoch
 ```
+
+The change can also be a file in your repository, so that new weights are tried before a validator sets them:
+`change: --weights weights.json`, with `[{"validator": 0, "weights": {"180": 0.5, "182": 0.5}}]` in the file. Leave `offline` out for this:
+the saved states hold few validators' accounts, and dryfork then stops and names the missing one.
 
 A test can have a fork of its own. After the `pip install` above, or `pip install git+https://github.com/edycutjong/dryfork` with
 the two commands under [btcli and the SDK](#use-btcli-and-the-sdk-on-the-fork):
