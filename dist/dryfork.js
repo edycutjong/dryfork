@@ -6355,27 +6355,97 @@ var init_proof_list = __esm({
   }
 });
 
+// cli/src/fence.ts
+import { spawnSync } from "node:child_process";
+import { existsSync as existsSync2, realpathSync } from "node:fs";
+import { connect, createServer as createServer2 } from "node:net";
+import { tmpdir } from "node:os";
+import { join as join3 } from "node:path";
+async function openFence(port, folder2, system = process.platform) {
+  if (system === "darwin") {
+    const wrap2 = (c) => [SANDBOX, "-p", profile(port), ...c];
+    if (!existsSync2(SANDBOX) || !works(wrap2(["/usr/bin/true"]))) return void 0;
+    return { by: "the macOS sandbox", wrap: wrap2, close: () => {
+    } };
+  }
+  if (system !== "linux") return void 0;
+  const door = join3(folder2, "fork.sock");
+  const wrap = (c) => [
+    "unshare",
+    "--user",
+    "--map-root-user",
+    "--net",
+    "--",
+    process.execPath,
+    "-e",
+    INSIDE,
+    "--",
+    String(port),
+    door,
+    ...c
+  ];
+  if (!works(wrap([]))) return void 0;
+  const relay = createServer2((a) => {
+    const b = connect(port, "127.0.0.1");
+    a.on("error", () => b.destroy());
+    b.on("error", () => a.destroy());
+    a.pipe(b);
+    b.pipe(a);
+  });
+  await new Promise((ok, fail) => {
+    relay.on("error", fail);
+    relay.listen(door, ok);
+  });
+  return { by: "a Linux network namespace", wrap, close: () => relay.close() };
+}
+var SANDBOX, profile, INSIDE, works;
+var init_fence = __esm({
+  "cli/src/fence.ts"() {
+    "use strict";
+    SANDBOX = "/usr/bin/sandbox-exec";
+    profile = (port) => `(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:${port}") (remote unix-socket (subpath ${JSON.stringify(realpathSync(tmpdir()))})))`;
+    INSIDE = `
+const { spawn, spawnSync } = require('node:child_process')
+const { connect, createServer } = require('node:net')
+const [port, door, ...command] = process.argv.slice(1)
+const up = spawnSync('ip', ['link', 'set', 'lo', 'up'])
+if (up.status !== 0) { console.error('dryfork: loopback did not come up inside the fence'); process.exit(5) }
+const relay = createServer((a) => {
+  const b = connect(door)
+  a.on('error', () => b.destroy()); b.on('error', () => a.destroy())
+  a.pipe(b); b.pipe(a)
+})
+relay.listen(Number(port), '127.0.0.1', () => {
+  if (!command.length) process.exit(0)
+  const child = spawn(command[0], command.slice(1), { stdio: 'inherit' })
+  child.on('error', (e) => { console.error('dryfork: ' + e.message); process.exit(1) })
+  child.on('exit', (c) => process.exit(c ?? 1))
+})`;
+    works = (command2) => spawnSync(command2[0], command2.slice(1), { stdio: "ignore", timeout: 1e4 }).status === 0;
+  }
+});
+
 // cli/src/run.ts
 import { spawn } from "node:child_process";
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
-import { homedir as homedir3, tmpdir } from "node:os";
-import { basename, delimiter, join as join3, resolve } from "node:path";
+import { existsSync as existsSync3, mkdirSync as mkdirSync2, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { homedir as homedir3, tmpdir as tmpdir2 } from "node:os";
+import { basename, delimiter, join as join4, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
 function announce(n2) {
   mkdirSync2(folder(), { recursive: true, mode: 448 });
-  const file = join3(folder(), `${n2.port}.json`);
+  const file = join4(folder(), `${n2.port}.json`);
   const { url, port, token, netuid, genesis, forkedAt } = n2;
   const running = { url, port, token, netuid, pid: process.pid, genesis, forkedAt };
   writeFileSync2(file, JSON.stringify(running), { mode: 384 });
   return () => rmSync(file, { force: true });
 }
 function findRunning(port) {
-  const files = existsSync2(folder()) ? readdirSync2(folder()).filter((f) => f.endsWith(".json")) : [];
+  const files = existsSync3(folder()) ? readdirSync2(folder()).filter((f) => f.endsWith(".json")) : [];
   const nodes = files.flatMap((f) => {
-    const n2 = JSON.parse(readFileSync3(join3(folder(), f), "utf8"));
+    const n2 = JSON.parse(readFileSync3(join4(folder(), f), "utf8"));
     if (alive(n2.pid)) return [n2];
-    rmSync(join3(folder(), f), { force: true });
+    rmSync(join4(folder(), f), { force: true });
     return [];
   });
   const wanted = port === void 0 ? nodes : nodes.filter((n2) => n2.port === port);
@@ -6449,8 +6519,8 @@ function checkCommand(command2, url) {
   }
 }
 function checkFirstLine(program) {
-  const found = program.includes("/") ? resolve(program) : (process.env.PATH ?? "").split(delimiter).map((d) => join3(d, program)).find((p) => existsSync2(p));
-  if (!found || !existsSync2(found)) throw new Usage(`there is no program called ${program}`);
+  const found = program.includes("/") ? resolve(program) : (process.env.PATH ?? "").split(delimiter).map((d) => join4(d, program)).find((p) => existsSync3(p));
+  if (!found || !existsSync3(found)) throw new Usage(`there is no program called ${program}`);
   const first = readFileSync3(found).subarray(0, 512).toString("latin1").split("\n")[0];
   if (!first.startsWith("#!") || !/python|pypy/.test(first)) return { python: PYTHON.test(program) };
   const words = first.split(/\s+/);
@@ -6469,12 +6539,12 @@ function safeEnvironment(n2, home, report, from = process.env) {
     ["PYENV_ROOT", ".pyenv"],
     ["PYTHONUSERBASE", ".local"]
   ])
-    if (!env[name2] && existsSync2(join3(old, at2))) env[name2] = join3(old, at2);
+    if (!env[name2] && existsSync3(join4(old, at2))) env[name2] = join4(old, at2);
   return {
     ...env,
     HOME: home,
     USERPROFILE: home,
-    XDG_CONFIG_HOME: join3(home, ".config"),
+    XDG_CONFIG_HOME: join4(home, ".config"),
     PYTHONPATH: [STARTUP, env.PYTHONPATH].filter(Boolean).join(delimiter),
     DRYFORK_ALLOW: `127.0.0.1:${n2.port}`,
     DRYFORK_REPORT: report,
@@ -6484,26 +6554,29 @@ function safeEnvironment(n2, home, report, from = process.env) {
     BT_ARCHIVE_ENDPOINTS: "none"
   };
 }
-async function runGuarded(command2, n2) {
+async function runGuarded(command2, n2, { fenced = true } = {}) {
   checkCommand(command2, n2.url);
   if (!STARTUP) throw new Unsafe("the Python guard is missing from this install, so nothing is started");
   const { python } = checkFirstLine(command2[0]);
-  if (!python)
+  const home = mkdtempSync(join4(tmpdir2(), "dryfork-home-"));
+  const fence = fenced ? await openFence(n2.port, home) : void 0;
+  if (fence && !python) console.error(`dryfork: ${fence.by} holds ${command2[0]} to this fork, ${n2.url}`);
+  if (!fence && !python)
     console.error(
-      `dryfork: ${command2[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`
+      `dryfork: ${command2[0]} is not a Python program${fenced ? " and this system offers no fence" : ""}: only Python that it starts is guarded, and it can reach any address itself`
     );
-  const home = mkdtempSync(join3(tmpdir(), "dryfork-home-"));
   try {
     await writeDevWallet(home);
-    const report = join3(home, "guard.txt");
+    const report = join4(home, "guard.txt");
     const env = safeEnvironment(n2, home, report);
-    const child = spawn(command2[0], command2.slice(1), { env, stdio: "inherit" });
+    const [program, ...args] = fence ? fence.wrap(command2) : command2;
+    const child = spawn(program, args, { env, stdio: "inherit" });
     const code2 = await new Promise((done, fail) => {
       child.on("error", fail);
       child.on("exit", (c) => done(c ?? 1));
     });
-    const lines = existsSync2(report) ? readFileSync3(report, "utf8").split("\n").filter(Boolean) : [];
-    if (!lines.includes("loaded"))
+    const lines = existsSync3(report) ? readFileSync3(report, "utf8").split("\n").filter(Boolean) : [];
+    if (!lines.includes("loaded") && (python || !fence))
       console.error(
         "dryfork: this program is not guarded: no Python guard reported in, so it was free to reach any address"
       );
@@ -6511,6 +6584,7 @@ async function runGuarded(command2, n2) {
     for (const line of refused) console.error(`dryfork: ${line}`);
     return refused.size || python && !lines.includes("loaded") ? 5 : code2;
   } finally {
+    fence?.close();
     rmSync(home, { recursive: true, force: true });
   }
 }
@@ -6520,8 +6594,9 @@ var init_run = __esm({
     "use strict";
     init_src();
     init_dev_wallet();
+    init_fence();
     init_local_node();
-    folder = () => process.env.DRYFORK_RUN ?? join3(homedir3(), ".cache", "dryfork", "run");
+    folder = () => process.env.DRYFORK_RUN ?? join4(homedir3(), ".cache", "dryfork", "run");
     alive = (pid) => {
       try {
         process.kill(pid, 0);
@@ -6557,22 +6632,22 @@ var init_run = __esm({
       return void 0;
     };
     PYTHON = /(^|\/)(python|pypy)[\d.]*$/;
-    STARTUP = ["../../python/src/dryfork/startup", "../python/src/dryfork/startup"].map((p) => fileURLToPath(new URL(p, import.meta.url))).find(existsSync2);
+    STARTUP = ["../../python/src/dryfork/startup", "../python/src/dryfork/startup"].map((p) => fileURLToPath(new URL(p, import.meta.url))).find(existsSync3);
   }
 });
 
 // cli/src/snapshots.ts
-import { existsSync as existsSync3 } from "node:fs";
+import { existsSync as existsSync4 } from "node:fs";
 import { mkdir as mkdir2, readFile as readFile3, writeFile as writeFile3 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
-import { join as join4 } from "node:path";
+import { join as join5 } from "node:path";
 import { gunzipSync as gunzipSync2 } from "node:zlib";
 async function readSnapshot(folder2) {
-  if (!existsSync3(join4(folder2, "manifest.json"))) throw new Usage(`there is no snapshot in ${folder2}`);
-  const manifest = JSON.parse(await readFile3(join4(folder2, "manifest.json"), "utf8"));
-  const snapshot = await openSnapshot(manifest, await readFile3(join4(folder2, "state.bin.gz")));
-  const runtime = join4(folder2, RUNTIME_FILE);
-  if (existsSync3(runtime)) {
+  if (!existsSync4(join5(folder2, "manifest.json"))) throw new Usage(`there is no snapshot in ${folder2}`);
+  const manifest = JSON.parse(await readFile3(join5(folder2, "manifest.json"), "utf8"));
+  const snapshot = await openSnapshot(manifest, await readFile3(join5(folder2, "state.bin.gz")));
+  const runtime = join5(folder2, RUNTIME_FILE);
+  if (existsSync4(runtime)) {
     await addRuntime(manifest, snapshot, gunzipSync2(await readFile3(runtime)));
     snapshot.partial = true;
   }
@@ -6650,8 +6725,8 @@ async function buildSnapshot({ netuid, folder: folder2, guard: node, onStep, ...
   const wrong = await runOffline(manifest, await openSnapshot(manifest, file), onStep);
   if (wrong.length) throw new Error(`the snapshot answers otherwise than the chain: ${wrong.join("; ")}`);
   await mkdir2(folder2, { recursive: true });
-  await writeFile3(join4(folder2, "state.bin.gz"), file);
-  await writeFile3(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
+  await writeFile3(join5(folder2, "state.bin.gz"), file);
+  await writeFile3(join5(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
 `);
   return manifest;
 }
@@ -6680,13 +6755,13 @@ async function pullSnapshot(from, folder2) {
   const runtime = whole3 ? void 0 : await get2(`../runtime-${manifest.spec}.wasm.gz`);
   if (runtime) await addRuntime(manifest, snapshot, gunzipSync2(runtime));
   await mkdir2(folder2, { recursive: true });
-  await writeFile3(join4(folder2, "state.bin.gz"), file);
-  if (runtime) await writeFile3(join4(folder2, RUNTIME_FILE), runtime);
-  await writeFile3(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
+  await writeFile3(join5(folder2, "state.bin.gz"), file);
+  if (runtime) await writeFile3(join5(folder2, RUNTIME_FILE), runtime);
+  await writeFile3(join5(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
 `);
   return manifest;
 }
-var RUNTIME_FILE, SERVED, servedAt, pulledTo, CONTROL, NODE, SENDING, describeSnapshot;
+var RUNTIME_FILE, SERVED_SUBNETS, SERVED, servedAt, pulledTo, CONTROL, NODE, SENDING, describeSnapshot;
 var init_snapshots = __esm({
   "cli/src/snapshots.ts"() {
     "use strict";
@@ -6695,11 +6770,12 @@ var init_snapshots = __esm({
     init_local_node();
     init_run();
     RUNTIME_FILE = "runtime.wasm.gz";
+    SERVED_SUBNETS = [114, 44, 80, 13, 107, 64, 51, 8, 4, 1];
     SERVED = Object.fromEntries(
-      [114, 44, 80, 13].map((n2) => [n2, `https://dryfork.edycu.dev/data/${n2}`])
+      SERVED_SUBNETS.map((n2) => [n2, `https://dryfork.edycu.dev/data/${n2}`])
     );
     servedAt = (netuid) => SERVED[netuid];
-    pulledTo = (netuid) => join4(process.env.DRYFORK_SNAPSHOTS ?? join4(homedir4(), ".cache", "dryfork", "snapshots"), String(netuid));
+    pulledTo = (netuid) => join5(process.env.DRYFORK_SNAPSHOTS ?? join5(homedir4(), ".cache", "dryfork", "snapshots"), String(netuid));
     CONTROL = "unchanged";
     NODE = "local node";
     SENDING = "sending five blocks before the epoch";
@@ -6714,7 +6790,7 @@ __export(main_exports, {
   main: () => main,
   reportCode: () => reportCode
 });
-import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync4 } from "node:fs";
 import { basename as basename2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { parseArgs } from "node:util";
@@ -6834,7 +6910,9 @@ Its ${m.runs.length} runs give the same answers with the network off.`
   if (what === "pull") {
     const url = from ?? servedAt(netuid);
     if (!url)
-      throw new Usage(`snapshot pull needs --from <url>: the page serves no state of subnet ${netuid}`);
+      throw new Usage(
+        `snapshot pull needs --from <url>: the page serves no state of subnet ${netuid}, only of ${SERVED_SUBNETS.join(", ")}`
+      );
     console.log(`Kept in ${folder2}: ${describeSnapshot(await pullSnapshot(url, folder2))}`);
     return 0;
   }
@@ -6869,6 +6947,7 @@ async function main(argv) {
       out: { type: "string" },
       at: { type: "string" },
       port: { type: "string" },
+      "no-fence": { type: "boolean" },
       snapshot: { type: "string" },
       offline: { type: "boolean" },
       "local-node": { type: "boolean" },
@@ -6913,7 +6992,7 @@ async function main(argv) {
   const foreign = Object.keys(values).filter((k) => !known.includes(k));
   if (foreign.length) throw new Usage(`${command2} has no option ${foreign.map((k) => `--${k}`).join(", ")}`);
   const port = values.port === void 0 ? void 0 : wholeNumber("port", values.port);
-  if (command2 === "run") return runGuarded(theirs, findRunning(port));
+  if (command2 === "run") return runGuarded(theirs, findRunning(port), { fenced: !values["no-fence"] });
   if (command2 === "jump") return jump(findRunning(port), values.json);
   if (command2 === "doctor") return doctor(values.endpoint, values.json);
   if (command2 === "as" || command2 === "delegate") {
@@ -6953,8 +7032,8 @@ async function main(argv) {
   const shipped = fileURLToPath2(new URL(`snapshots/${netuid}/`, PACKAGE));
   const pulling = command2 === "snapshot" && second === "pull";
   const building = command2 === "snapshot" && second === "build";
-  const folder2 = values.snapshot ?? (building || !pulling && existsSync4(shipped) ? shipped : pulledTo(netuid));
-  if (canUseSnapshot && values.offline && !values.snapshot && !existsSync4(folder2))
+  const folder2 = values.snapshot ?? (building || !pulling && existsSync5(shipped) ? shipped : pulledTo(netuid));
+  if (canUseSnapshot && values.offline && !values.snapshot && !existsSync5(folder2))
     throw new Usage(
       servedAt(netuid) ? `the state of subnet ${netuid} is not on this machine yet. Get it once, then run this again: dryfork snapshot pull --netuid ${netuid}` : `there is no saved state of subnet ${netuid}. Run it without --offline, or save one: dryfork snapshot build --netuid ${netuid}`
     );
@@ -7081,7 +7160,7 @@ Usage
   dryfork replay <block>                   build a past block again with its own transactions and compare all it wrote
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
-  dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
+  dryfork run -- <command>                 run btcli, a script or any program on it; it can reach this fork only
   dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
   dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
   dryfork jump                             build blocks on the local node until the subnet's next epoch has run
@@ -7089,7 +7168,7 @@ Usage
 
   dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
   dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
-  dryfork snapshot pull --netuid <n>       fetch the page's state of subnet 114, 44, 80 or 13 (or --from <url>), for --offline
+  dryfork snapshot pull --netuid <n>       fetch the page's state of one of ${SERVED_SUBNETS.length} subnets (or --from <url>), for --offline
 
 Changes (one at a time)
   --set <name>=<value>       a setting that acts in the epoch: ${SETTINGS.map((s) => s.name).join(", ")}
@@ -7112,6 +7191,7 @@ Options
   --local-node          snapshot build: also keep what a local node reads in its first blocks
   --at <block>          up: fork after this block, latest, or last-epoch (the epoch is then the first new block)
   --port <n>            up, run, as, delegate: port of the local node (up: any free one)
+  --no-fence            run: hold only Python to the fork, for a program that also needs another address
   --allow-origin <url>  up: let web pages of this address connect
   --wallet-home <dir>   up: also write the public test wallet "alice" under this folder, for a script of yours
   --endpoint <url>      archive node to read from (default ${ARCHIVE})
@@ -7126,7 +7206,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
             7 a loss above --fail-if-loss \xB7 8 nothing to measure \xB7 9 the chain refused the change
             prove --set: also 4 when a row could not run \xB7 run: the program's own code, or 5 when the guard refused it
 `;
-    PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync4(u) && JSON.parse(readFileSync4(u, "utf8")).name === "dryfork")[0];
+    PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync5(u) && JSON.parse(readFileSync4(u, "utf8")).name === "dryfork")[0];
     keepHtml = async (file, report) => {
       if (!file) return;
       await writeHtml(file, report, new URL("web/public/fonts/", PACKAGE));
@@ -7163,7 +7243,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       ],
       snapshot: [...READ.filter((o) => o !== "json"), "block", "from", "snapshot", "local-node", "offline"],
       replay: READ.filter((o) => o !== "netuid"),
-      run: ["port"],
+      run: ["port", "no-fence"],
       as: ["port", "json"],
       delegate: ["port", "json"],
       jump: ["port", "json"],
@@ -7176,7 +7256,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       const kind = given[0];
       const [text2] = values[kind];
       if (kind !== "weights") return `--${kind} ${text2}`;
-      if (!existsSync4(text2)) throw new Usage(`--weights: there is no file ${text2}`);
+      if (!existsSync5(text2)) throw new Usage(`--weights: there is no file ${text2}`);
       return `--weights ${readFileSync4(text2, "utf8")}`;
     };
     lossLimit = (text2) => {
@@ -7191,7 +7271,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       return limit !== void 0 && overLimit(r, limit).length ? 7 : 0;
     };
     localBuild = (file) => {
-      if (!existsSync4(file)) throw new Usage(`--wasm: there is no file ${file}`);
+      if (!existsSync5(file)) throw new Usage(`--wasm: there is no file ${file}`);
       const code2 = new Uint8Array(readFileSync4(file));
       const magic = Buffer.from(code2.subarray(0, 8)).toString("hex");
       if (!magic.startsWith("0061736d") && !magic.startsWith("52bc537646db8e05"))

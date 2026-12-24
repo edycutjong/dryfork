@@ -49,8 +49,9 @@ export async function readSnapshot(
 
 const RUNTIME_FILE = 'runtime.wasm.gz'
 /** subnets whose state the page serves: small files that hold what the page's own questions read */
+export const SERVED_SUBNETS = [114, 44, 80, 13, 107, 64, 51, 8, 4, 1]
 const SERVED: Record<number, string> = Object.fromEntries(
-  [114, 44, 80, 13].map((n) => [n, `https://dryfork.edycu.dev/data/${n}`]),
+  SERVED_SUBNETS.map((n) => [n, `https://dryfork.edycu.dev/data/${n}`]),
 )
 export const servedAt = (netuid: number): string | undefined => SERVED[netuid]
 /** where `snapshot pull` keeps a subnet's state: the package's own folder may not be writable */

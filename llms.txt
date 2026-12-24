@@ -25,8 +25,8 @@ Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). P
 safety · 6 wrong checksum, a read the snapshot lacks, or a runtime we cannot read · 7 a loss above --fail-if-loss ·
 8 nothing to measure · 9 the chain refused the change
 
-`dryfork run` returns the program's own code, or 5 when the command or a connection was refused, or a Python program ran
-unguarded. `prove --row` and `prove --set` also give 4 when a row could not run. `replay` ends with 0 even when values differ: read `wrote` in its `--json`.
+`dryfork run -- <program>` holds any program to the fork (macOS, Linux; elsewhere only Python). It returns the program's own code, or 5
+when the command or one of Python's connections was refused, or a Python program ran unguarded. `prove --row` and `prove --set` also give 4 when a row could not run. `replay` ends with 0 even when values differ: read `wrote` in its `--json`.
 
 ## Recipe 1: who loses if I change the split?
 

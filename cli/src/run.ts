@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { OfflineRead, Unsafe, Usage } from '@dryfork/core'
 import { WebSocket } from 'ws'
 import { DEV_WALLET, writeDevWallet } from './dev-wallet.ts'
+import { openFence } from './fence.ts'
 import type { LocalNode } from './local-node.ts'
 import { UNCOVERED } from './local-node.ts'
 
@@ -225,30 +226,38 @@ export function safeEnvironment(
 }
 
 /**
- * Start a program with a home of its own and a test wallet in it. Python programs, and the Python programs they start in
- * the usual way, can reach their fork and nothing else; for any other program this is said before it starts.
+ * Start a program with a home of its own and a test wallet in it. The system's fence holds it, and all it starts, to its
+ * fork. Python's own guard works inside the fence too: it names what was refused. Where the system has no fence, only
+ * Python is held, and for any other program this is said before it starts.
  */
-export async function runGuarded(command: readonly string[], n: Running): Promise<number> {
+export async function runGuarded(
+  command: readonly string[],
+  n: Running,
+  { fenced = true }: { fenced?: boolean } = {},
+): Promise<number> {
   checkCommand(command, n.url)
   // without the hook's folder a program would start unguarded: refuse rather than warn
   if (!STARTUP) throw new Unsafe('the Python guard is missing from this install, so nothing is started')
   const { python } = checkFirstLine(command[0]!)
-  if (!python)
-    console.error(
-      `dryfork: ${command[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`,
-    )
   const home = mkdtempSync(join(tmpdir(), 'dryfork-home-'))
+  const fence = fenced ? await openFence(n.port, home) : undefined
+  if (fence && !python) console.error(`dryfork: ${fence.by} holds ${command[0]} to this fork, ${n.url}`)
+  if (!fence && !python)
+    console.error(
+      `dryfork: ${command[0]} is not a Python program${fenced ? ' and this system offers no fence' : ''}: only Python that it starts is guarded, and it can reach any address itself`,
+    )
   try {
     await writeDevWallet(home)
     const report = join(home, 'guard.txt')
     const env = safeEnvironment(n, home, report)
-    const child = spawn(command[0]!, command.slice(1), { env, stdio: 'inherit' })
+    const [program, ...args] = fence ? fence.wrap(command) : command
+    const child = spawn(program!, args, { env, stdio: 'inherit' })
     const code = await new Promise<number>((done, fail) => {
       child.on('error', fail)
       child.on('exit', (c) => done(c ?? 1))
     })
     const lines = existsSync(report) ? readFileSync(report, 'utf8').split('\n').filter(Boolean) : []
-    if (!lines.includes('loaded'))
+    if (!lines.includes('loaded') && (python || !fence))
       console.error(
         'dryfork: this program is not guarded: no Python guard reported in, so it was free to reach any address',
       )
@@ -258,6 +267,7 @@ export async function runGuarded(command: readonly string[], n: Running): Promis
     // Python that never reported in ran unguarded: that is not a pass either
     return refused.size || (python && !lines.includes('loaded')) ? 5 : code
   } finally {
+    fence?.close()
     rmSync(home, { recursive: true, force: true })
   }
 }

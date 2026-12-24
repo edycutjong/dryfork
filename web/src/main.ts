@@ -23,7 +23,9 @@ import type { Answer, Ask } from './protocol.ts'
 import { sheet } from './sheet.ts'
 import './story.ts'
 
-const BUNDLED = [44, 114, 80, 13]
+const BUNDLED = [44, 114, 80, 13, 107, 64, 51, 8, 4, 1]
+/** how many of them have a button; the others answer at once when their number is typed */
+const BUTTONS = 4
 /**
  * The question a subnet opens with, when it is not the first of its list. Subnet 44's was chosen by reading all the answers
  * the page holds: it is one only the owner can send, and nobody can work its answer out by hand.
@@ -755,7 +757,9 @@ function remember(change: string, live: boolean) {
 const subnets = $('subnets')
 async function buildButtons() {
   const found = await Promise.allSettled(
-    BUNDLED.map((x) => json<SubnetFacts>(`${x}/facts.json`).then((f) => [x, f.name] as const)),
+    BUNDLED.slice(0, BUTTONS).map((x) =>
+      json<SubnetFacts>(`${x}/facts.json`).then((f) => [x, f.name] as const),
+    ),
   )
   const all = found.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
   subnets.replaceChildren(

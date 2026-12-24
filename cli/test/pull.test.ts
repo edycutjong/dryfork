@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { main } from '../src/main.ts'
-import { servedAt } from '../src/snapshots.ts'
+import { SERVED_SUBNETS, servedAt } from '../src/snapshots.ts'
 
 const DATA = fileURLToPath(new URL('../../web/public/data/', import.meta.url))
 
@@ -50,14 +50,14 @@ describe('the state the page serves, pulled once and used with the network off',
     ).rejects.toThrow('dryfork snapshot pull --netuid 13')
   })
 
-  it('knows where the four subnets of the page are served, and no other', () => {
-    expect([114, 44, 80, 13, 1].map((n) => servedAt(n)?.split('/').at(-1))).toEqual([
-      '114',
-      '44',
-      '80',
-      '13',
-      undefined,
-    ])
+  it('knows where the subnets of the page are served, each with its files, and no other', () => {
+    const data = new URL('../../web/public/data/', import.meta.url)
+    const there = readdirSync(data).filter(
+      (f) => /^\d+$/.test(f) && existsSync(new URL(`${f}/state.bin.gz`, data)),
+    )
+    expect(there.map(Number).sort((a, b) => a - b)).toEqual([...SERVED_SUBNETS].sort((a, b) => a - b))
+    for (const n of SERVED_SUBNETS) expect(servedAt(n)?.split('/').at(-1)).toBe(String(n))
+    expect(servedAt(2)).toBeUndefined()
   })
 
   it('answers with the network off after the pull, and refuses what the small file does not hold', async () => {

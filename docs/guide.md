@@ -53,7 +53,7 @@ Settings that act in an epoch: `epoch_consensus`, `activity_cutoff_factor`, `mec
 [subnet 44, both mechanisms paid equally, slot 155](https://dryfork.edycu.dev/?subnet=44&change=set+mechanism_split%3D32768%2C32767&block=9787743&slot=155).
 Whoever opens it sees that slot's pay before and after.
 
-**Offline for more subnets.** Subnet 114's state comes with the package. `dryfork snapshot pull --netuid 44` (or 80, or 13) fetches the
+**Offline for more subnets.** Subnet 114's state comes with the package. `dryfork snapshot pull --netuid 44` (or 1, 4, 8, 13, 51, 64, 80, 107) fetches the
 state the page uses, 5 to 6 MB; after that `--offline` works for it too. These files hold what the page's own questions read. A question that
 needs more is refused with the name of the missing key, never answered from a guess.
 
@@ -163,7 +163,7 @@ A pull request that changes a subnet's settings can fail when a slot would lose 
     netuid: 114
     change: --split miner=33,validator=rest
     fail-if-loss: 10
-    offline: "true" # saved state of subnet 114, 44, 80 or 13; leave it out to read the newest epoch
+    offline: "true" # saved state of 114 or one of nine other subnets; leave it out to read the newest epoch
 ```
 
 The change can also be a file in your repository, so that new weights are tried before a validator sets them:
@@ -196,8 +196,9 @@ dryfork run -- python my_script.py
 dryfork as owner -- adminUtils.sudoSetTempo 114 360
 ```
 
-`btcli` and the SDK are not part of dryfork: install them as you do today. `dryfork run` starts the program with an empty home, a test wallet, and a guard that refuses Python's sockets every network
-address but this fork's. That matters: in the version we checked, 11.3.16, the SDK's `Subtensor()` without arguments ignores the
+`btcli` and the SDK are not part of dryfork: install them as you do today. `dryfork run` starts the program with an empty home, a test wallet, and a guard that refuses it every network
+address but this fork's: `dryfork run -- node my_script.js` is held as `btcli` is. `--no-fence` holds only Python, for a program that also
+needs another address, such as a database. That matters: in the version we checked, 11.3.16, the SDK's `Subtensor()` without arguments ignores the
 `BT_*` network variables and goes to mainnet. [`scripts/check-clients.mjs`](../scripts/check-clients.mjs) runs the published
 `btcli` and SDK on a local fork: a transfer, an owner's setting changed and read back, weights, a bare `Subtensor()`, and a
 node killed half way. [`scripts/check-escape.mjs`](../scripts/check-escape.mjs) puts a recorder in the place of every other
@@ -215,9 +216,9 @@ with it, none ([`evidence/escape.json`](../evidence/escape.json)).
 - **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, then one
   request at a time until it is calm; a node that objects again gets a longer pause. The state a fork starts from is kept on disk and not
   read again; mainnet's values for the check are read each time.
-- **It is not a sandbox.** The guard covers Python programs that load Python's start-up files. It does not cover connections
-  opened by C or Rust code, a child process started with `python -I`, `-S` or `-E` or with an empty environment, or programs
-  that are not Python. `dryfork run` says so before it starts a program that is not Python, and afterwards when no guard
-  reported in.
+- **It does not let a program leave its fork.** `dryfork run` holds any program, in any language, and all it starts, to the fork's one
+  address: with the macOS sandbox, or with a network namespace on Linux. Where the system has neither (Windows, a locked-down
+  container), only Python's own sockets are held, and it says so before it starts. It guards the network, not your files:
+  [SECURITY.md](../SECURITY.md#the-guard-is-not-a-sandbox-for-hostile-code) has the limits.
 
 [SECURITY.md](../SECURITY.md) has the two rules to keep, what leaves your machine, and how to report a problem.

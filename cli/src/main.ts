@@ -49,6 +49,7 @@ import {
   pulledTo,
   pullSnapshot,
   readSnapshot,
+  SERVED_SUBNETS,
   servedAt,
 } from './snapshots.ts'
 
@@ -66,7 +67,7 @@ Usage
   dryfork replay <block>                   build a past block again with its own transactions and compare all it wrote
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
-  dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
+  dryfork run -- <command>                 run btcli, a script or any program on it; it can reach this fork only
   dryfork as <who> -- <pallet.call> <args> one call on it as any key: owner, uid:12, coldkey:12 or an address
   dryfork delegate <owner|validator|uid:n> let the public test wallet act for the owner, or set a validator's weights
   dryfork jump                             build blocks on the local node until the subnet's next epoch has run
@@ -74,7 +75,7 @@ Usage
 
   dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
   dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
-  dryfork snapshot pull --netuid <n>       fetch the page's state of subnet 114, 44, 80 or 13 (or --from <url>), for --offline
+  dryfork snapshot pull --netuid <n>       fetch the page's state of one of ${SERVED_SUBNETS.length} subnets (or --from <url>), for --offline
 
 Changes (one at a time)
   --set <name>=<value>       a setting that acts in the epoch: ${SETTINGS.map((s) => s.name).join(', ')}
@@ -97,6 +98,7 @@ Options
   --local-node          snapshot build: also keep what a local node reads in its first blocks
   --at <block>          up: fork after this block, latest, or last-epoch (the epoch is then the first new block)
   --port <n>            up, run, as, delegate: port of the local node (up: any free one)
+  --no-fence            run: hold only Python to the fork, for a program that also needs another address
   --allow-origin <url>  up: let web pages of this address connect
   --wallet-home <dir>   up: also write the public test wallet "alice" under this folder, for a script of yours
   --endpoint <url>      archive node to read from (default ${ARCHIVE})
@@ -158,7 +160,7 @@ const OPTIONS: Record<string, readonly string[]> = {
   ],
   snapshot: [...READ.filter((o) => o !== 'json'), 'block', 'from', 'snapshot', 'local-node', 'offline'],
   replay: READ.filter((o) => o !== 'netuid'),
-  run: ['port'],
+  run: ['port', 'no-fence'],
   as: ['port', 'json'],
   delegate: ['port', 'json'],
   jump: ['port', 'json'],
@@ -359,7 +361,9 @@ async function snapshotCommand(
   if (what === 'pull') {
     const url = from ?? servedAt(netuid)
     if (!url)
-      throw new Usage(`snapshot pull needs --from <url>: the page serves no state of subnet ${netuid}`)
+      throw new Usage(
+        `snapshot pull needs --from <url>: the page serves no state of subnet ${netuid}, only of ${SERVED_SUBNETS.join(', ')}`,
+      )
     console.log(`Kept in ${folder}: ${describeSnapshot(await pullSnapshot(url, folder))}`)
     return 0
   }
@@ -397,6 +401,7 @@ export async function main(argv: string[]): Promise<number> {
       out: { type: 'string' },
       at: { type: 'string' },
       port: { type: 'string' },
+      'no-fence': { type: 'boolean' },
       snapshot: { type: 'string' },
       offline: { type: 'boolean' },
       'local-node': { type: 'boolean' },
@@ -443,7 +448,7 @@ export async function main(argv: string[]): Promise<number> {
   if (foreign.length) throw new Usage(`${command} has no option ${foreign.map((k) => `--${k}`).join(', ')}`)
 
   const port = values.port === undefined ? undefined : wholeNumber('port', values.port)
-  if (command === 'run') return runGuarded(theirs, findRunning(port))
+  if (command === 'run') return runGuarded(theirs, findRunning(port), { fenced: !values['no-fence'] })
   if (command === 'jump') return jump(findRunning(port), values.json)
   if (command === 'doctor') return doctor(values.endpoint, values.json)
   if (command === 'as' || command === 'delegate') {

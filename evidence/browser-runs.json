@@ -1,92 +1,82 @@
 {
-  "url": "https://dryfork.vercel.app/",
-  "at": "2026-12-24T01:39:06.345Z",
+  "url": "https://dryfork.edycu.dev/",
+  "at": "2026-12-24T14:49:00.414Z",
   "browser": "Chrome/159.0.8154.113",
   "passed": 5,
   "of": 5,
   "runs": [
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.551,
-      "secondsToRun": 15.033,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
-      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, read today",
+      "secondsToFirstAnswer": 1.892,
+      "secondsToRun": 12.839,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 12.2 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
       "notice": null,
-      "problems": [
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
+      "problems": [],
       "hosts": [
-        "dryfork.vercel.app",
+        "dryfork.edycu.dev",
         "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.264,
-      "secondsToRun": 15.273,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
-      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, read today",
+      "secondsToFirstAnswer": 0.462,
+      "secondsToRun": 10.589,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 10.3 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
       "notice": null,
-      "problems": [
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
+      "problems": [],
       "hosts": [
-        "dryfork.vercel.app",
+        "dryfork.edycu.dev",
         "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.269,
-      "secondsToRun": 15.026,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
-      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, read today",
+      "secondsToFirstAnswer": 0.467,
+      "secondsToRun": 10.379,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 10.1 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
       "notice": null,
-      "problems": [
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
+      "problems": [],
       "hosts": [
-        "dryfork.vercel.app",
+        "dryfork.edycu.dev",
         "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.269,
-      "secondsToRun": 15.024,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
-      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, read today",
+      "secondsToFirstAnswer": 0.396,
+      "secondsToRun": 11.323,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 11.0 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
       "notice": null,
-      "problems": [
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
+      "problems": [],
       "hosts": [
-        "dryfork.vercel.app",
+        "dryfork.edycu.dev",
         "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.602,
-      "secondsToRun": 15.034,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
-      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
-      "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, read today",
+      "secondsToFirstAnswer": 0.418,
+      "secondsToRun": 10.823,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 10.4 s, with no other request. Same numbers as when the page was built.",
+      "check": "equal to mainnet: 454 of 454 values, 174 of the 174 this epoch changed",
+      "age": "state: block 9,787,743, read today",
       "notice": null,
-      "problems": [
-        "Failed to load resource: the server responded with a status of 404 ()"
-      ],
+      "problems": [],
       "hosts": [
-        "dryfork.vercel.app",
+        "dryfork.edycu.dev",
         "raw.githubusercontent.com"
       ]
     }

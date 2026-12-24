@@ -6,10 +6,25 @@ build-backend = "hatchling.build"
 name = "dryfork"
 version = "0.1.0"
 description = "A pytest fixture that forks a Bittensor subnet, and the guard that keeps a Python program on that fork."
+readme = "python/README.md"
+authors = [{ name = "Edy Cu" }]
+keywords = ["bittensor", "subtensor", "subnet", "pytest", "fork"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+]
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 dependencies = []
+
+[project.urls]
+Homepage = "https://dryfork.edycu.dev"
+Source = "https://github.com/edycutjong/dryfork"
+Guide = "https://github.com/edycutjong/dryfork/blob/main/docs/guide.md"
 
 [project.entry-points.pytest11]
 dryfork = "dryfork.pytest_plugin"
@@ -19,6 +34,9 @@ dev = ["pytest==9.2.0", "ruff==0.15.22"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["python/src/dryfork"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["python/src", "python/README.md", "LICENSE", "NOTICE", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

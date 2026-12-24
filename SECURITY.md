@@ -30,17 +30,20 @@ bring a key that holds anything.
   names a wallet path, a hardware or extension signer, another network or a second endpoint is refused (exit 5).
 - The pytest fixture hands you the test wallet: `dryfork_fork.wallet()`.
 
-## The guard is not a sandbox
+## The guard is not a sandbox for hostile code
 
-`dryfork run` and the pytest fixture stop **Python's own sockets** from reaching anything but the fork, because the
-Bittensor SDK can fall back to public mainnet nodes. The guard does not cover:
+`dryfork run` keeps a program, and every program it starts, on its fork's one address, because the Bittensor SDK can fall
+back to public mainnet nodes. The operating system holds it ([`cli/src/fence.ts`](cli/src/fence.ts),
+[test](cli/test/run.test.ts#L237)), so the language does not matter:
 
-- programs that are not Python;
-- a Python started with `-S`, `-I` or `-E`, or with an empty environment;
-- a library that opens connections from C or Rust;
-- code that sets out to get around it.
+- **macOS**: a `sandbox-exec` profile. Of socket files, only those in your temporary folder can be reached.
+- **Linux**: a network namespace of its own, made with `unshare`; it needs `ip` (iproute2) and unprivileged user namespaces. The program sees
+  itself as root there and has no rights beyond yours. Socket files, such as Docker's, can still be reached.
+- **Anywhere else**, where the system forbids it, or with `--no-fence`: only Python's own sockets are held, and it says so for any other
+  program. Python started with `-S`, `-I` or `-E` or with an empty environment, and C or Rust code inside Python, are then not covered.
 
-Do not use it to run code you do not trust.
+It guards the network and nothing more: the program can read and write your files, and could leave something there for another program to
+send. The pytest fixture runs inside your own test process, so it holds Python's sockets only. Do not use either to run code you do not trust.
 
 ## The local node
 

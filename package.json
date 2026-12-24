@@ -2,7 +2,19 @@
   "name": "dryfork",
   "version": "0.1.0",
   "description": "Fork Bittensor with a subnet's real state and the chain's own runtime, repeat a past epoch, and compare it with mainnet byte for byte.",
+  "keywords": [
+    "bittensor",
+    "subtensor",
+    "subnet",
+    "chopsticks",
+    "substrate",
+    "fork",
+    "yuma-consensus"
+  ],
   "license": "MIT",
+  "author": "Edy Cu",
+  "homepage": "https://dryfork.edycu.dev",
+  "bugs": "https://github.com/edycutjong/dryfork/issues",
   "type": "module",
   "repository": {
     "type": "git",
@@ -67,6 +79,7 @@
     "LICENSE",
     "NOTICE",
     "llms.txt",
+    "docs/guide.md",
     "README.md"
   ]
 }

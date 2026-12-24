@@ -6,8 +6,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { writeDevWallet } from '../src/dev-wallet.ts'
+import { openFence } from '../src/fence.ts'
 import { checkCommand, safeEnvironment } from '../src/run.ts'
 
+const FENCE = await openFence(1, mkdtempSync(join(tmpdir(), 'dryfork-fence-')))
+FENCE?.close()
 const URL_ = 'ws://127.0.0.1:5000'
 const refused = (command: string) => () => checkCommand(command.split(' '), URL_)
 
@@ -156,10 +159,11 @@ describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in
   afterAll(() => {
     for (const s of servers) s.close()
   })
-  const run = (...command: string[]) =>
+  const run = (...command: string[]) => runWith([], ...command)
+  const runWith = (options: string[], ...command: string[]) =>
     new Promise<{ code: number | null; out: string; err: string }>((done) => {
       const bin = fileURLToPath(new URL('../src/bin.ts', import.meta.url))
-      const child = spawn(process.execPath, [bin, 'run', '--', ...command], {
+      const child = spawn(process.execPath, [bin, 'run', ...options, '--', ...command], {
         env: { ...process.env, DRYFORK_RUN: runs, BT_WALLET_PATH: '/secret/wallets' },
       })
       let [out, err] = ['', '']
@@ -226,8 +230,44 @@ describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in
     expect((await run('python3', '-c', code)).code).toBe(5)
   })
 
-  it('says when no guard reported in', async () => {
-    expect((await run('/bin/echo', 'hi')).err).toContain('this program is not guarded')
+  it('says when no guard reported in and there is no fence', async () => {
+    expect((await runWith(['--no-fence'], '/bin/echo', 'hi')).err).toContain('this program is not guarded')
+  })
+
+  describe.skipIf(!FENCE)('any other program, held by the system', () => {
+    const dial = (port: number) =>
+      `require('node:net').connect(${port},'127.0.0.1').on('connect',()=>{console.log('reached');process.exit()}).on('error',(e)=>{console.log(e.code);process.exit(4)})`
+
+    it('reaches its fork', async () => {
+      const r = await run('node', '-e', dial(ports[0]!))
+      expect(r).toMatchObject({ code: 0, out: 'reached\n' })
+      expect(r.err).toContain('to this fork')
+    })
+
+    it.each([
+      ['a program', (p: number) => ['node', '-e', dial(p)]],
+      [
+        'what a shell starts with an empty environment',
+        (p: number) => ['sh', '-c', `env -i "${process.execPath}" -e "${dial(p)}"`],
+      ],
+    ])('stops %s before another port', async (_, command) => {
+      seen.length = 0
+      const r = await run(...command(ports[1]!))
+      expect(r.code).toBe(4)
+      expect(r.out).not.toContain('reached')
+      expect(seen).toEqual([])
+    })
+
+    it('stops it before a public address, and the same program leaves without the fence', async () => {
+      // an address of the documentation range: nothing answers there, so the free run may only time out
+      const code = `const s=require('node:net').connect(80,'192.0.2.1');s.on('error',(e)=>{console.log(e.code);process.exit()});setTimeout(()=>{console.log('sent');process.exit()},1500)`
+      expect((await run('node', '-e', code)).out).toMatch(/^(EPERM|ENETUNREACH)\n$/)
+      expect((await runWith(['--no-fence'], 'node', '-e', code)).out).not.toMatch(/EPERM/)
+    }, 30_000) // two programs, one after the other, and the second waits
+
+    it('passes on its exit code', async () => {
+      expect((await run('sh', '-c', 'exit 7')).code).toBe(7)
+    })
   })
 
   it('does not pass a Python program that never reported a guard', async () => {

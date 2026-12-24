@@ -73,8 +73,7 @@ subnet?_
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
 workflow is scheduled to compare each new release with the one before it, on subnets 114, 44 and 80, and to put the result on the
-[proof page](https://dryfork.edycu.dev/proof/); the one comparison recorded so far was started by hand. dryfork is free and MIT licensed; the next steps are packages on npm and PyPI,
-and state files for more subnets.
+[proof page](https://dryfork.edycu.dev/proof/); the one comparison recorded so far was started by hand. dryfork is free and MIT licensed; the next step is packages on npm and PyPI.
 
 ## 🏗️ Architecture & Tech Stack
 
@@ -118,8 +117,8 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 284 TypeScript and 23 Python                                                                                                                                      |
-| Lines of `core` and `cli` the tests run  | 84.9%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
+| Tests on recorded chain data, no network | 289 TypeScript and 23 Python                                                                                                                                      |
+| Lines of `core` and `cli` the tests run  | 84.5%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
@@ -134,7 +133,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
 | A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
 | The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
-| A guarded program cannot reach a public host              | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:206`](cli/test/run.test.ts#L206)           |
+| A guarded program, Python or not, cannot leave its fork   | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:237`](cli/test/run.test.ts#L237)           |
 
 ### Honest limits
 
@@ -146,7 +145,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 6. The chain refuses a consensus-mode change while hidden weight commits wait, and so does the fork (exit 9).
 7. Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.
 8. The offline local node holds what its first 4 blocks read. After that it names the missing key; run `up` without `--offline`.
-9. The `dryfork run` guard is not a sandbox: it covers Python's sockets only (details under [What it will not do](#what-it-will-not-do)).
+9. The `dryfork run` guard holds the network, not your files, and only Python on Windows or in a locked-down container (details under [What it will not do](#what-it-will-not-do)). The pytest fixture holds Python's sockets only.
 10. The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac ([`evidence/engines.json`](evidence/engines.json)). Not on a real phone.
 11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
 12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
@@ -166,7 +165,7 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 284 tests on recorded chain data, no network
+npm test                                    # 289 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
@@ -278,7 +277,7 @@ A pull request that changes a subnet's settings can fail when a slot would lose 
     netuid: 114
     change: --split miner=33,validator=rest
     fail-if-loss: 10
-    offline: "true" # saved state of subnet 114, 44, 80 or 13; leave it out to read the newest epoch
+    offline: "true" # saved state of 114 or one of nine other subnets; leave it out to read the newest epoch
 ```
 
 A test can have a fork of its own, with the network off:
@@ -303,8 +302,7 @@ dryfork run -- python my_script.py
 dryfork as owner -- adminUtils.sudoSetTempo 114 360
 ```
 
-Install `btcli` and the SDK as you do today. `dryfork run` gives the program a test wallet and a guard that refuses Python's sockets every
-address but this fork's: in SDK 11.3.16 a bare `Subtensor()` goes to mainnet, and with the guard it reached no public host
+Install `btcli` and the SDK as you do today. `dryfork run` gives any program a test wallet and a guard that keeps it on this fork's one address: in SDK 11.3.16 a bare `Subtensor()` goes to mainnet, and with the guard it reached no public host
 ([`evidence/escape.json`](evidence/escape.json)). How that was checked: [the guide](docs/guide.md#use-btcli-and-the-sdk-on-the-fork).
 
 ### What it will not do
@@ -318,10 +316,10 @@ address but this fork's: in SDK 11.3.16 a bare `Subtensor()` goes to mainnet, an
 - **It is polite to the public node.** At most three requests at a time, one shared pause when the node asks for it, then one
   request at a time until it is calm; a node that objects again gets a longer pause. The state a fork starts from is kept on disk and not
   read again; mainnet's values for the check are read each time.
-- **It is not a sandbox.** The guard covers Python programs that load Python's start-up files. It does not cover connections
-  opened by C or Rust code, a child process started with `python -I`, `-S` or `-E` or with an empty environment, or programs
-  that are not Python. `dryfork run` says so before it starts a program that is not Python, and afterwards when no guard
-  reported in.
+- **It does not let a program leave its fork.** `dryfork run` holds any program, in any language, and all it starts, to the fork's one
+  address: with the macOS sandbox, or with a network namespace on Linux. Where the system has neither (Windows, a locked-down
+  container), only Python's own sockets are held, and it says so before it starts. It guards the network, not your files:
+  [SECURITY.md](SECURITY.md#the-guard-is-not-a-sandbox-for-hostile-code) has the limits.
 
 [SECURITY.md](SECURITY.md) has the two rules to keep, what leaves your machine, and how to report a problem.
 
@@ -358,9 +356,9 @@ and drives the page in Chrome, under its content security policy, with the publi
 
 - [x] One epoch repeated and compared, what-if, release comparison, replay, local node, browser page
 - [x] pytest fixture, GitHub Action, scheduled release watcher
+- [x] State files for ten subnets, for the page and for `--offline`
+- [x] The guard for programs that are not Python (macOS and Linux)
 - [ ] Packages on npm and PyPI
-- [ ] State files for more subnets
-- [ ] The guard for programs that are not Python
 
 ## 📽️ Demo Materials
 
