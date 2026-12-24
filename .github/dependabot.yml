@@ -3,6 +3,11 @@ updates:
   # major versions are migrations, not maintenance: they are done by hand
   - package-ecosystem: npm
     directory: /
+    # a package that users install makes a release, a development tool does not
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
     schedule:
       interval: monthly
     cooldown:
@@ -15,6 +20,9 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: pip
+    commit-message:
+      prefix: chore
+      include: scope
     directory: /
     schedule:
       interval: monthly
@@ -22,6 +30,9 @@ updates:
       default-days: 7
     open-pull-requests-limit: 1
   - package-ecosystem: github-actions
+    commit-message:
+      prefix: chore
+      include: scope
     directory: /
     schedule:
       interval: monthly
@@ -32,6 +43,9 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: docker
+    commit-message:
+      prefix: chore
+      include: scope
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]

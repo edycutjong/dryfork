@@ -48,6 +48,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "main": false,
       "data": false
     }
   }

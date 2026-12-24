@@ -1,3 +1,5 @@
+# Six stages: quality and security side by side, then the build, then end to end and performance side by side, then,
+# on main only, the release and the deployment. Nothing is released or goes live unless every job before it passed.
 name: ci
 on:
   push:
@@ -8,9 +10,11 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # a run on main may be releasing or deploying: let it finish, the next one waits
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  check:
+  quality:
+    name: 1 · quality
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -31,22 +35,13 @@ jobs:
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # the tests, with a floor under the share of core and cli that they run
       - run: npm run test:coverage
-      - run: npm run build
-      # the bundle is in the repository so that npx can run it without a build step; it must be the one of this source
-      - run: git diff --exit-code --stat dist
-      - name: the packed package answers from an empty folder, with the network off
-        run: |
-          npm pack --silent --pack-destination "$RUNNER_TEMP"
-          mkdir "$RUNNER_TEMP/clean" && cd "$RUNNER_TEMP/clean"
-          npm install --silent --no-fund --no-audit ../dryfork-*.tgz
-          npx dryfork what-if --netuid 114 --set epoch_consensus=null --offline
-          node --input-type=module -e "import { parseChange } from 'dryfork/core'; console.log(parseChange('--set epoch_consensus=null').kind)"
       - run: node scripts/real-cases.mjs && git diff --exit-code --stat core/src/real-cases.json
       - run: pip install -q -e '.[dev]'
       - run: ruff check python && ruff format --check python
       # the fixture's own tests run in the clients job, which has the time for them
       - run: python -m pytest python/tests/test_guard.py -q
   audit:
+    name: 2 · security, dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -69,8 +64,34 @@ jobs:
           "$RUNNER_TEMP/v/bin/pip" install -q --upgrade pip setuptools
           "$RUNNER_TEMP/v/bin/pip" install -q -e '.[dev]' pip-audit==2.10.1
           "$RUNNER_TEMP/v/bin/pip-audit" --skip-editable
+  build:
+    name: 3 · build
+    needs: [quality, audit, secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: node scripts/release.ts check
+      - run: npm run build
+      # the bundle is in the repository so that npx can run it without a build step; it must be the one of this source
+      - run: git diff --exit-code --stat dist
+      - name: the packed package answers from an empty folder, with the network off
+        run: |
+          npm pack --silent --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/clean" && cd "$RUNNER_TEMP/clean"
+          npm install --silent --no-fund --no-audit ../dryfork-*.tgz
+          npx dryfork what-if --netuid 114 --set epoch_consensus=null --offline
+          node --input-type=module -e "import { parseChange } from 'dryfork/core'; console.log(parseChange('--set epoch_consensus=null').kind)"
   page:
-    needs: check
+    name: 4 · end to end, the page on a bad day
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -83,14 +104,13 @@ jobs:
           cache: npm
       - run: npm ci --no-fund --no-audit
       - run: npm run build -w web
-      # the budget keeps the first screen light; the engine and the chain's data load after it
-      - run: node scripts/check-size.mjs
       - name: the page in Chrome, under its content policy, with the public node gone or busy
         run: node scripts/check-page.mjs
         env:
           CHROME: /usr/bin/google-chrome
   page-data:
-    needs: check
+    name: 4 · end to end, every answer of the page
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -105,6 +125,7 @@ jobs:
       - name: every change the page offers, from the page's own files, network off
         run: node scripts/verify-offline.mjs
   secrets:
+    name: 2 · security, secrets in the history
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -119,7 +140,8 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" detect --source . --log-opts=--all --redact --no-banner
   what-if:
-    needs: check
+    name: 4 · end to end, the Action
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -144,7 +166,8 @@ jobs:
           offline: true
       - run: test "${{ steps.loss.outcome }}" = failure
   clients:
-    needs: check
+    name: 4 · end to end, btcli, the SDK and pytest
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -167,7 +190,8 @@ jobs:
       - run: node scripts/check-escape.mjs .venv/bin
       - run: node scripts/check-clients.mjs .venv/bin
   live-proof:
-    needs: check
+    name: 4 · end to end, one epoch against mainnet
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -184,3 +208,151 @@ jobs:
         with:
           name: live-proof
           path: ${{ steps.proof.outputs.report }}
+  performance:
+    name: 5 · performance
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build -w web
+      # the budget keeps the first screen light; the engine and the chain's data load after it
+      - run: node scripts/check-size.mjs
+      - name: Lighthouse on a phone, three pages, three times each (limits in lighthouserc.json)
+        run: npx --yes @lhci/cli@0.18.0 autorun
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lighthouse
+          path: .lighthouseci/reports
+          include-hidden-files: true
+  release:
+    name: 6 · release
+    needs: [quality, audit, secrets, build, page, page-data, what-if, clients, live-proof, performance]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      newest: ${{ steps.newest.outputs.newest }}
+      release: ${{ steps.next.outputs.release }}
+      version: ${{ steps.next.outputs.version }}
+      sha: ${{ steps.publish.outputs.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: newest
+        name: is this still the newest commit? if not, the run of the newer one releases and deploys
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" ]
+          then echo newest=true >> "$GITHUB_OUTPUT"
+          else echo '::notice::main has moved on: nothing is released or deployed from this run'
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.newest.outputs.newest
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.newest.outputs.newest
+        with:
+          python-version: "3.12"
+      - id: next
+        name: the next version, from the commits since the last release
+        if: steps.newest.outputs.newest
+        run: node scripts/release.ts next | tee -a "$GITHUB_OUTPUT"
+      - name: write it into the packages, and make what a release carries
+        if: steps.next.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          node scripts/release.ts set "$VERSION"
+          node scripts/release.ts check
+          npm ci --no-fund --no-audit
+          node scripts/bundle.mjs
+          mkdir "$RUNNER_TEMP/out"
+          npm pack --silent --pack-destination "$RUNNER_TEMP/out"
+          pip install -q build==1.6.1
+          python -m build --outdir "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - id: publish
+        name: commit, tag and publish
+        if: steps.next.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.next.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -u
+          git diff --cached --quiet || git commit -qm "chore(release): $TAG"
+          git tag -a "$TAG" -m "$TAG"
+          # the Action is used as dryfork/action@v0: that tag follows the newest release of its major version
+          git tag -f "${TAG%%.*}"
+          gh auth setup-git
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG" "+refs/tags/${TAG%%.*}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          {
+            echo "Run it: \`npx github:$GITHUB_REPOSITORY#$TAG what-if --netuid 114 --set epoch_consensus=null --offline\`"
+            echo
+            echo "In a workflow: \`uses: $GITHUB_REPOSITORY/action@$TAG\` · In a browser: https://dryfork.edycu.dev/"
+            echo
+            echo "The files are the npm package, the Python package (the pytest fixture) and their checksums."
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes "$RUNNER_TEMP"/out/*
+  deploy:
+    name: 6 · deploy the page
+    needs: release
+    if: needs.release.outputs.newest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://dryfork.edycu.dev/
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npx --yes vercel@69.10.0 pull --yes --environment=production
+      - run: npx --yes vercel@69.10.0 build --prod
+      - run: npx --yes vercel@69.10.0 deploy --prebuilt --prod
+      - name: the live page is the one just built
+        run: |
+          want=$(sha256sum < .vercel/output/static/index.html)
+          for _ in $(seq 1 30); do
+            [ "$(curl -fsS https://dryfork.edycu.dev/ | sha256sum)" = "$want" ] && exit 0
+            sleep 5
+          done
+          echo '::error::the live page is not the one just built'; exit 1
+      - run: |
+          for path in proof/ pitch/ llms.txt data/114/manifest.json; do curl -fsS -o /dev/null "https://dryfork.edycu.dev/$path"; done
+  image:
+    name: 6 · container image
+    needs: release
+    if: needs.release.outputs.release == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ghcr-publish.yml
+    with:
+      ref: ${{ needs.release.outputs.sha }}
+      version: ${{ needs.release.outputs.version }}

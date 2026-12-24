@@ -158,7 +158,7 @@ pulses, and the fork's engine lacks the function that checks them. Values that o
 A pull request that changes a subnet's settings can fail when a slot would lose too much:
 
 ```yaml
-- uses: edycutjong/dryfork/action@main
+- uses: edycutjong/dryfork/action@v0
   with:
     netuid: 114
     change: --split miner=33,validator=rest

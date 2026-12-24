@@ -3,7 +3,7 @@
   <h1>dryfork 🌊</h1>
   <p><em>See who gains and who loses before you change your subnet.</em></p>
 
-[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml)
+[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/edycutjong/dryfork?label=release&color=7A2A8C)](https://github.com/edycutjong/dryfork/releases)
 
   <a href="https://dryfork.edycu.dev/">
     <picture>
@@ -117,7 +117,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 289 TypeScript and 23 Python                                                                                                                                      |
+| Tests on recorded chain data, no network | 304 TypeScript and 23 Python                                                                                                                                      |
 | Lines of `core` and `cli` the tests run  | 84.5%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
@@ -165,7 +165,7 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 289 tests on recorded chain data, no network
+npm test                                    # 304 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
@@ -272,7 +272,7 @@ Nine rows needed a fix of ours before they could run; which, and why, is in [the
 A pull request that changes a subnet's settings can fail when a slot would lose too much:
 
 ```yaml
-- uses: edycutjong/dryfork/action@main
+- uses: edycutjong/dryfork/action@v0
   with:
     netuid: 114
     change: --split miner=33,validator=rest
@@ -331,12 +331,17 @@ pip install -e '.[dev]' && npm run test:python
 npm run build && npm run preview -w web          # serves the proof for a browser tab
 ```
 
-[CI](.github/workflows/ci.yml) runs lint, type check, both test suites and the build on every push to main and every pull
-request, plus a gitleaks scan of the whole history, the packed package from an
-empty folder with the network off, the Action (a change that must pass and one that must fail) and a live proof against mainnet.
-It also holds a floor under test coverage, audits the dependencies, keeps the first screen of the page within a size budget,
-and drives the page in Chrome, under its content security policy, with the public node gone or busy.
-[CodeQL](.github/workflows/codeql.yml) checks every push.
+Every push to main and every pull request goes through one [pipeline](.github/workflows/ci.yml). Nothing is released or goes live unless
+everything before it passed.
+
+| Stage          | What must pass                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Quality     | lint, type check, the tests, with a floor under their coverage                                                                                                                                                      |
+| 2. Security    | gitleaks over the whole history, `npm audit`, `pip-audit`; [CodeQL](.github/workflows/codeql.yml) runs beside it on every push                                                                                      |
+| 3. Build       | the committed `dist/` is the one of this source; the packed package answers from an empty folder with the network off                                                                                               |
+| 4. End to end  | the page in Chrome with the public node gone or busy, every answer the page offers, the Action (a change that must pass, one that must fail), `btcli`, the SDK and pytest, one epoch against mainnet                |
+| 5. Performance | a size budget for the first screen; [Lighthouse](lighthouserc.json) on a phone for three pages                                                                                                                      |
+| 6. Release     | main only: the next version from the commit messages, a tag, a [GitHub release](https://github.com/edycutjong/dryfork/releases) with the packages and their checksums, the container image; then the page goes live |
 
 ## 📁 Project Structure
 
@@ -358,6 +363,7 @@ and drives the page in Chrome, under its content security policy, with the publi
 - [x] pytest fixture, GitHub Action, scheduled release watcher
 - [x] State files for ten subnets, for the page and for `--offline`
 - [x] The guard for programs that are not Python (macOS and Linux)
+- [x] Versions, releases and deployment by the pipeline
 - [ ] Packages on npm and PyPI
 
 ## 📽️ Demo Materials

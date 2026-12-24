@@ -51,7 +51,7 @@ npx github:edycutjong/dryfork what-if --netuid 114 --split miner=33,validator=re
 This change ends with exit code 7. As a GitHub Action step:
 
 ```yaml
-- uses: edycutjong/dryfork/action@main
+- uses: edycutjong/dryfork/action@v0
   with:
     netuid: 114
     change: --split miner=33,validator=rest
