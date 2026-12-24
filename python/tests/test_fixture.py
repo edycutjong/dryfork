@@ -35,7 +35,9 @@ def test_the_test_itself_can_reach_its_fork_and_nothing_else(dryfork_fork):
 
 def test_a_python_the_test_starts_is_held_too(dryfork_fork):
     code = f"import socket; socket.create_connection({PUBLIC}, timeout=1)"
-    child = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
+    child = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=30, check=False
+    )
     assert child.returncode != 0 and "dryfork refused" in child.stderr, child.stderr
 
 

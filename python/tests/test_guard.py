@@ -20,7 +20,7 @@ def run(code, port, tmp_path, *flags, **extra):
     report = tmp_path / "report.txt"
     env = {**guarded_env(port, str(report)), **extra}
     done = subprocess.run(
-        [sys.executable, *flags, "-c", code], env=env, capture_output=True, text=True, timeout=30
+        [sys.executable, *flags, "-c", code], env=env, capture_output=True, text=True, timeout=30, check=False
     )
     return done, report.read_text().splitlines() if report.exists() else []
 
@@ -90,7 +90,12 @@ def test_the_users_own_sitecustomize_still_runs(fork, tmp_path):
     (tmp_path / "sitecustomize.py").write_text("import builtins; builtins.mine = 'yes'")
     env = guarded_env(fork, base={"PYTHONPATH": str(tmp_path)})
     done = subprocess.run(
-        [sys.executable, "-c", "print(mine)"], env=env, capture_output=True, text=True, timeout=30
+        [sys.executable, "-c", "print(mine)"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
     )
     assert done.stdout.strip() == "yes", done.stderr
 
@@ -100,7 +105,12 @@ def test_two_copies_of_dryfork_do_not_load_each_other(fork, tmp_path):
     shutil.copytree(STARTUP.parent, copy)
     env = guarded_env(fork, base={"PYTHONPATH": str(copy / "startup")})
     done = subprocess.run(
-        [sys.executable, "-c", "print('ok')"], env=env, capture_output=True, text=True, timeout=30
+        [sys.executable, "-c", "print('ok')"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
     )
     assert done.stdout.strip() == "ok", done.stderr
 

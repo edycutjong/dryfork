@@ -19,7 +19,7 @@ def _load(name, path):
 if os.environ.get("DRYFORK_ALLOW"):
     try:
         _load("_dryfork_guard", _here.parent / "guard.py").install(os.environ["DRYFORK_ALLOW"])
-    except BaseException as error:
+    except BaseException as error:  # noqa: BLE001 - whatever went wrong, the program must not run unguarded
         # Python would print an error raised here and start the program anyway, without the guard.
         os.write(2, f"dryfork: the guard could not start, so the program was not run: {error}\n".encode())
         os._exit(5)

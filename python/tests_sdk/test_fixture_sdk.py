@@ -6,8 +6,8 @@ Run with a Python that has bittensor==11.3.16 and this package:  python -m pytes
 """
 
 import bittensor as bt
-import bittensor.intents as intents
 import pytest
+from bittensor import intents
 
 from dryfork.pytest_plugin import Fork
 

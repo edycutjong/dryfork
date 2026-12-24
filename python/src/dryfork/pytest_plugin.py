@@ -108,7 +108,7 @@ class Fork:
 
     def _run(self, *args: str, timeout: int = 600) -> dict:
         done = subprocess.run(
-            [*self._cli, *args], env=self._env, capture_output=True, text=True, timeout=timeout
+            [*self._cli, *args], env=self._env, capture_output=True, text=True, timeout=timeout, check=False
         )
         try:
             result = json.loads(done.stdout) if done.stdout.strip() else None
