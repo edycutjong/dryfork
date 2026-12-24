@@ -142,6 +142,8 @@ export class Store {
         if (!(e instanceof OfflineRead)) throw e
       })
       await this.loadKeys([key])
+      // its whole map may have arrived while we asked: then the key is known, and known to be empty
+      if (!this.kv.has(key) && this.covering(key)) return null
       // unknown is never empty
       if (this.kv.get(key) === undefined)
         throw new OfflineRead(`the snapshot does not hold the key ${key}, and the network is off`, key)
