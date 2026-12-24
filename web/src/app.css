@@ -1308,9 +1308,9 @@ footer p {
   }
 }
 @media (max-width: 359px) {
-  .slot-head,
-  .slot > summary {
-    grid-template-columns: 30px minmax(40px, 1fr) 46px 18px 48px 54px;
+  .page .slot-head,
+  .page .slot > summary {
+    grid-template-columns: 30px minmax(38px, 1fr) 46px 14px 48px 62px;
     gap: 4px;
   }
 }
