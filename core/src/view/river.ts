@@ -1,4 +1,4 @@
-import { percentText } from '../report.ts'
+import { percentText, potNotFull } from '../report.ts'
 import type { Report, SlotReport } from '../report-types.ts'
 import { DUST, movedFloor } from '../report-types.ts'
 import { escapeText } from './text.ts'
@@ -225,15 +225,25 @@ const name = (t: Thread) =>
   t.uid === 'withheld' ? 'to nobody' : t.uid === 'rest' ? 'the rest' : `slot ${t.uid}`
 const tip = (t: Thread, pct: string) =>
   `<title>${name(t)}: ${t.before.toFixed(4)} → ${t.after.toFixed(4)} alpha (${pct})</title>`
-const change = (t: Thread) =>
-  percentText({ ...t, pct: t.before > 0 ? ((t.after - t.before) / t.before) * 100 : null }).replace(/^x/, '×')
+const change = (t: Thread, sharesOnly: boolean) =>
+  percentText(
+    { ...t, pct: t.before > 0 ? ((t.after - t.before) / t.before) * 100 : null },
+    sharesOnly,
+  ).replace(/^x/, '×')
 
 /**
  * labels for the threads that matter, pushed apart so that none covers another: on mainnet's course the largest, on the
  * fork's the ones that changed most (the biggest winner was often a slot that had been paid very little). What the
  * chain holds back is always named: unnamed, it reads as a second river
  */
-function labels(drawn: Drawn[], shape: Shape, side: 'main' | 'dry', floor: number, ceil: number): string {
+function labels(
+  drawn: Drawn[],
+  shape: Shape,
+  side: 'main' | 'dry',
+  floor: number,
+  ceil: number,
+  sharesOnly: boolean,
+): string {
   const live = drawn.filter((d) => d.t.uid !== 'rest' && (side === 'main' ? d.t.before : d.t.after) > DUST)
   const held = live.filter((d) => d.t.uid === 'withheld')
   const weight = (t: Thread) => (side === 'main' ? t.before : Math.abs(t.after - t.before))
@@ -260,7 +270,7 @@ function labels(drawn: Drawn[], shape: Shape, side: 'main' | 'dry', floor: numbe
       const cls = side === 'main' ? 'on-main' : !moved ? 'on-dry' : t.after < t.before ? 'loses' : 'gains'
       const text =
         side === 'dry' && t.uid !== 'withheld' && (moved || t.after !== t.before)
-          ? `${name(t)} ${change(t).replace('-', '−')}`
+          ? `${name(t)} ${change(t, sharesOnly).replace('-', '−')}`
           : name(t)
       return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/><text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text)}</text>`
     })
@@ -279,11 +289,16 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
   const k = shape.water / total
   const widthsOf = (side: 'before' | 'after') => list.map((t) => Math.min(shape.water * 1.4, t[side] * k))
   const main = course(shape.main, list, widthsOf('before'), shape, true)
-  const trunk = course(shape.trunk, list, widthsOf('before'), shape, false)
+  // each thread of the trunk runs on a little way under its own continuation, so that no seam shows at the mark
+  const trunk = course(shape.trunk, list, widthsOf('before'), shape, false).map((d, i) => ({
+    ...d,
+    d: `${d.d}L${main[i]!.d.slice(1).split('L').slice(0, 3).join('L')}`,
+  }))
   const dry = course(shape.dry, list, widthsOf('after'), shape, true)
   // the same slot on mainnet's course with the fork's width: what the blink shows
   const onto = course(shape.main, list, widthsOf('after'), shape, true)
   const missed = r.control.misses.length > 0
+  const sharesOnly = potNotFull(r)
 
   const bed = (drawn: Drawn[], side: 'before' | 'after') =>
     drawn
@@ -297,28 +312,30 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
         const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i]!.d}" data-own="${d.d}"` : ''}`
         const thick = dashed && d.width > 5
         const tint = thick ? `<path class="tint" d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : ''
-        const pct = change(d.t)
+        const pct = change(d.t, sharesOnly)
         return `${tint}<path class="thread${dashed ? ' dashed' : ''}${d.t.uid === 'withheld' ? ' withheld' : ''}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${(i * 31) % 86}"` : ''} style="--i:${i}" ${attrs}>${tip(d.t, pct)}</path>`
       })
       .join('')
 
-  const mark = shape.trunk.at(-1)!
+  // the mark stands on the bank, where the fork comes out from under the river
+  const [sx, sy] = shape.trunk.at(-1)!
+  const mark = sample(shape.dry, 72).find(({ p }) => Math.hypot(p[0] - sx, p[1] - sy) >= shape.water / 2)!.p
   const names = shape.names
-    ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">Dry Fork</text>`
+    ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`
     : ''
   const miss = missed
-    ? `<g class="miss"><circle cx="${f1(mark[0] + 130)}" cy="${f1(mark[1] + 20)}" r="11"/><text x="${f1(mark[0] + 148)}" y="${f1(mark[1] + 26)}">does not equal mainnet</text></g>`
+    ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>`
     : ''
   const paid = list.filter((t) => typeof t.uid === 'number').length
   const summary = `Two rivers. Mainnet pays ${paid} slots; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`
 
   return `<svg class="river${unproven ? ' unproven' : ''}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
-<g class="trunk">${bed(trunk, 'before')}${water(trunk, 'before', false)}</g>
 <g class="course dry">${bed(dry, 'after')}${water(dry, 'after', true, onto)}</g>
-<g class="course main">${bed(main, 'before')}${water(main, 'before', unproven || missed)}</g>
-<g class="mark"><circle cx="${mark[0]}" cy="${mark[1]}" r="10"/><text x="${mark[0]}" y="${mark[1] - 18}" text-anchor="middle">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
+<g class="trunk">${bed(trunk, 'before')}${bed(main, 'before')}${water(trunk, 'before', false)}</g>
+<g class="course main">${water(main, 'before', unproven || missed)}</g>
+<g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8)}</g><g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8)}</g>` : ''}
+${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly)}</g><g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>` : ''}
 </svg>`
 }
