@@ -182,6 +182,24 @@ ${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ''}
 /** percent without its sign: the sentence says which way it goes */
 const size = (p: number) => `${Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%`
 
+/** "3 miners and 7 validators": who they are, when every one of them is one or the other */
+function who(list: SlotReport[]): string {
+  const validators = list.filter((s) => s.role.includes('validator')).length
+  const miners = list.filter((s) => !s.role.includes('validator') && s.role.includes('miner')).length
+  if (miners + validators < list.length) return plural(list.length, 'slot')
+  return [miners && plural(miners, 'miner'), validators && plural(validators, 'validator')]
+    .filter(Boolean)
+    .join(' and ')
+}
+
+/** why nobody gets it: the chain does not pay miners' alpha to an owner's own slots */
+function heldBack(r: Report, alpha: string): string {
+  const own = r.slots.filter((s) => (s.withheld?.after ?? 0) - (s.withheld?.before ?? 0) >= MOVED_ALPHA)
+  if (!own.length || !own.every((s) => s.role.includes('owner'))) return `${alpha}.`
+  const where = own.length === 1 ? `slot ${own[0]!.uid}` : 'slots'
+  return `${alpha} falls to the owner\u2019s own ${where}, and the chain holds it back.`
+}
+
 /** The outcome in one line, in words a non-expert knows: who loses, how much. */
 export function outcome(r: Report): string {
   if (r.control.misses.length) return escapeText(r.next)
@@ -204,9 +222,16 @@ export function outcome(r: Report): string {
   // one winner is news by its size; the size of a gain from almost nothing is not
   const only = up.length === 1 && up[0]!.before >= 1 ? ` ${size(up[0]!.pct ?? 0)}` : ''
   // what is lost to everybody comes first: no slot has it, so no list below would show it
-  if (worst)
-    return `${lost ? `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> ` : ''}<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''}${lost ? '' : ' pay'}</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}${only}</span>` : ''}. <span class="alpha">${lost ? `${amount(nobody)} of ${amount(forMiners)} alpha. ` : ''}Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} → ${amount(worst.after)} (−${size(worst.pct ?? 0)}).</span>`
-  return `<span class="gains">${plural(up.length, 'slot')} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
+  if (worst) {
+    const loses = `<span class="loses">${who(down)} lose${down.length === 1 ? 's' : ''}${lost ? '' : ' pay'}</span>`
+    const gains = up.length
+      ? `, <span class="gains">${who(up)} gain${up.length === 1 ? 's' : ''}${only}</span>`
+      : ''
+    if (lost)
+      return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}</span>`
+    return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} → ${amount(worst.after)} (−${size(worst.pct ?? 0)}).</span>`
+  }
+  return `<span class="gains">${who(up)} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
 }
 
 /** What was changed, in a sentence. */
@@ -252,12 +277,12 @@ export function plainChange(r: Report): string {
       const list = hex?.slice(4).match(/.{4}/g)
       const parts = list?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16))
       const all = parts?.reduce((x, y) => x + y, 0)
-      return parts && all ? parts.map((x) => `${Math.round((x / all) * 100)}%`).join(' and ') : ''
+      return parts && all ? parts.map((x) => Math.round((x / all) * 100)).join('/') : ''
     }
     const wrote = c.wrote.find((e) => e.name.endsWith('.MechanismEmissionSplit'))
     const [was, now] = [shares(wrote?.before), shares(wrote?.after)]
     if (now)
-      return `If the subnet\u2019s separate competitions, its mechanisms, shared the output ${now} instead of ${was || 'equally'}:`
+      return `If the subnet\u2019s competitions, its mechanisms, shared the output ${now} instead of ${was || 'equally'}:`
   }
   if (name === 'yuma3_enabled') return `Yuma3 is turned ${to}.`
   return `The setting ${name} becomes ${to}.`

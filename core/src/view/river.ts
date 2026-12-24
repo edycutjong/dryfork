@@ -71,7 +71,9 @@ export interface Shape {
   dry: Pt[]
   /** how far the threads spread at the mouth, at most */
   spread: number
+  /** how many slots are named at the mouth: on mainnet's course, and on the fork's, where each name has a percentage */
   labels: number
+  forkLabels?: number
   /** how fine the contour lines are traced, in pixels */
   grid?: number
   /** `same`: under mainnet's course, where the unchanged fork is named while it is compared */
@@ -108,6 +110,7 @@ export const WIDE: Shape = {
   ],
   spread: 162,
   labels: 9,
+  forkLabels: 6,
   names: { main: [476, 108], dry: [64, 418], same: [470, 306], size: 36 },
 }
 
@@ -251,10 +254,15 @@ const change = (t: Thread, sharesOnly: boolean) =>
     sharesOnly,
   ).replace(/^x/, '×')
 
+/** a percentage on the map is read in passing: from 10% on it is a whole number, as in the headline; 99.6% is not all. An
+ * amount stands without its unit, which the legend gives */
+const whole = (pct: string) =>
+  pct.replace(/\d{2,}\.\d+(?=%)/, (x) => (Number(x) > 99 && Number(x) < 100 ? x : `${Math.round(Number(x))}`))
+
 /**
  * labels for the threads that matter, pushed apart so that none covers another: on mainnet's course the largest, on the
  * fork's the ones that changed most (the biggest winner was often a slot that had been paid very little). What the
- * chain holds back is always named: unnamed, it reads as a second river
+ * chain holds back is always named, with its amount: unnamed, it reads as a second river
  */
 function labels(
   drawn: Drawn[],
@@ -273,7 +281,7 @@ function labels(
     ...live
       .filter((d) => d.t.uid !== 'withheld')
       .sort((a, b) => weight(b.t) - weight(a.t))
-      .slice(0, shape.labels - held.length),
+      .slice(0, (side === 'dry' ? (shape.forkLabels ?? shape.labels) : shape.labels) - held.length),
     ...held,
   ].sort((a, b) => a.end[1] - b.end[1])
   // the slots that moved and have no room for a name are counted, so that the names add up to the headline
@@ -288,14 +296,14 @@ function labels(
       end: chosen[last]!.end,
     })
   const more = `${unnamed.length} more ${lose === unnamed.length ? (lose === 1 ? 'loses' : 'lose') : lose ? 'change' : unnamed.length === 1 ? 'gains' : 'gain'}`
-  const step = 20
+  const step = side === 'dry' ? 25 : 20
   const ys = chosen.map((d) => d.end[1])
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + step)
   const over = (ys.at(-1) ?? 0) - ceil
   if (over > 0)
     for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, ceil - (ys.length - 1 - i) * step)
   for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, floor + i * step)
-  const x = shape.w - 156
+  const x = shape.w - (side === 'dry' ? 172 : 156)
   return chosen
     .map((d, i) => {
       const y = ys[i]!
@@ -308,8 +316,10 @@ function labels(
         side === 'main' ? 'on-main' : !moved ? `on-dry${held}` : t.after < t.before ? 'loses' : 'gains'
       const text =
         side === 'dry' && t.uid !== 'withheld' && (moved || t.after !== t.before)
-          ? `${name(t)} ${change(t, sharesOnly).replace('-', '−')}`
-          : name(t)
+          ? `${name(t)} ${whole(change(t, sharesOnly)).replace('-', '−').replace(' alpha', '')}`
+          : held
+            ? `${t.after.toFixed(2)} to nobody`
+            : name(t)
       return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + (held ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text)}</text>`
     })
     .join('')
@@ -372,7 +382,7 @@ export function river(
           ? `<path class="tint"${at && ` style="${at.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>`
           : ''
         const pct = change(d.t, sharesOnly)
-        return `${tint}<path class="thread${dashed ? ' dashed' : ''}${d.t.uid === 'withheld' ? ' withheld' : ''}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${(i * 31) % 86}"` : ''} style="--i:${i}${at}" ${attrs}>${tip(d.t, pct)}</path>`
+        return `${tint}<path class="thread${dashed ? ' dashed' : ''}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${(i * 31) % 86}"` : ''} style="--i:${i}${at}" ${attrs}>${tip(d.t, pct)}</path>`
       })
       .join('')
 

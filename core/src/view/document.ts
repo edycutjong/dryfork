@@ -5,7 +5,7 @@ import { STYLE } from './style.ts'
 import { escapeText } from './text.ts'
 
 export const LEGEND =
-  '<div class="legend"><span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span><span>thread width: a slot\'s pay</span><span>contour lines are scenery</span></div>'
+  '<div class="legend"><span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span><span>thread width: a slot\'s pay in alpha</span><span>contour lines are scenery</span></div>'
 
 /** One self-contained file: no network, readable without script, prints cleanly. */
 export function reportDocument(r: Report, { fonts = '' } = {}): string {

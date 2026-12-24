@@ -449,8 +449,8 @@ var init_store = __esm({
           const i = firstAbove(list3, cursor);
           return list3.slice(i, i + count).filter((k) => k.startsWith(prefix));
         };
-        const whole2 = this.covering(prefix);
-        if (whole2) return pick(this.under(whole2));
+        const whole3 = this.covering(prefix);
+        if (whole3) return pick(this.under(whole3));
         const part = this.covering(cursor);
         if (part) {
           const keys = pick(this.under(part));
@@ -1236,7 +1236,7 @@ async function hiddenWeights(f, layer, netuid) {
   }
   return out;
 }
-function withoutSender(raw, who) {
+function withoutSender(raw, who2) {
   const u = hexToU8a3(raw);
   let [o, count] = compactAt(u, 0);
   const keep = [];
@@ -1245,7 +1245,7 @@ function withoutSender(raw, who) {
     const from = o;
     const [start, length] = compactAt(u, o + 40);
     o = start + length + 8;
-    if (u8aToHex3(u.subarray(from, from + 32)) !== who) keep.push(u.subarray(from, o));
+    if (u8aToHex3(u.subarray(from, from + 32)) !== who2) keep.push(u.subarray(from, o));
   }
   return {
     raw: keep.length ? u8aToHex3(u8aConcat3(compactOf(keep.length), ...keep)) : null,
@@ -1784,10 +1784,10 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
       const view = new DataView(data.buffer, data.byteOffset, data.length);
       let [o, count] = compactAt(data, 0);
       for (; count > 0; count--) {
-        const who = u8aToHex5(data.subarray(o, o + ACCOUNT));
+        const who2 = u8aToHex5(data.subarray(o, o + ACCOUNT));
         const [start, length] = compactAt(data, o + ACCOUNT + 8);
         o = start + length;
-        commits.push({ netuid: index % MECHANISM_STEP, epoch, who, round: view.getBigUint64(o, true) });
+        commits.push({ netuid: index % MECHANISM_STEP, epoch, who: who2, round: view.getBigUint64(o, true) });
         o += 8;
       }
     }
@@ -1810,7 +1810,7 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
   const perStake = own.filter(
     (e) => e.parts.length === 3 && e.parts.includes("net") && e.parts.filter((p) => p === "acct").length === 2
   );
-  const pairKey = (e, who, i) => e.parts[0] === "acct" ? e.key(who, u16le(i)) : e.key(u16le(i), who);
+  const pairKey = (e, who2, i) => e.parts[0] === "acct" ? e.key(who2, u16le(i)) : e.key(u16le(i), who2);
   const stakeKey = (e, hot, cold, i) => {
     const accounts = [hot, cold];
     return e.key(...e.parts.map((p) => p === "net" ? u16le(i) : accounts.shift()));
@@ -1825,10 +1825,10 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
       for (const h of pick(i)) {
         if (known.has(h)) continue;
         known.add(h);
-        const who = hexToU8a5(h);
-        for (const e of perAccountAndSubnet) keys.push(pairKey(e, who, i), pairKey(e, who, 0));
-        for (const e of perAccount) keys.push(e.key(who));
-        for (const e of perStake) keys.push(stakeKey(e, who, ESCROW, 0));
+        const who2 = hexToU8a5(h);
+        for (const e of perAccountAndSubnet) keys.push(pairKey(e, who2, i), pairKey(e, who2, 0));
+        for (const e of perAccount) keys.push(e.key(who2));
+        for (const e of perStake) keys.push(stakeKey(e, who2, ESCROW, 0));
       }
     }
     await store.loadKeys(keys);
@@ -1909,14 +1909,14 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     const from = cursor ? stripLength(hexToU8a5(cursor)) : e.prefix;
     const turn2 = under(e.prefix).find((k) => k > from);
     if (turn2) {
-      const who = hexToU8a5(`0x${turn2.slice(MAP_LENGTH + 32, MAP_LENGTH + 96)}`);
+      const who2 = hexToU8a5(`0x${turn2.slice(MAP_LENGTH + 32, MAP_LENGTH + 96)}`);
       await store.loadKeys([
-        ...everySubnet.flatMap((i) => perAccountAndSubnet.map((p) => pairKey(p, who, i))),
-        ...perAccount.map((p) => p.key(who)),
-        ...everySubnet.flatMap((i) => perStake.map((p) => stakeKey(p, who, ESCROW, i)))
+        ...everySubnet.flatMap((i) => perAccountAndSubnet.map((p) => pairKey(p, who2, i))),
+        ...perAccount.map((p) => p.key(who2)),
+        ...everySubnet.flatMap((i) => perStake.map((p) => stakeKey(p, who2, ESCROW, i)))
       ]);
       const escrow = perStake.filter((p) => p.parts[2] === "net");
-      await Promise.all(escrow.map((p) => store.loadPrefix(p.under(who, ESCROW))));
+      await Promise.all(escrow.map((p) => store.loadPrefix(p.under(who2, ESCROW))));
     }
   }
   const sweep = value2("AlphaV2MapLastKey");
@@ -1951,10 +1951,10 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     if (!e || store.has(key2)) return;
     const rest = key2.slice(MAP_LENGTH);
     if (perAccountAndSubnet.includes(e)) {
-      const [who, i] = e.parts[0] === "acct" ? [rest.slice(-68, -4), rest.slice(-4)] : [rest.slice(-64), rest.slice(0, 4)];
+      const [who2, i] = e.parts[0] === "acct" ? [rest.slice(-68, -4), rest.slice(-4)] : [rest.slice(-64), rest.slice(0, 4)];
       const netuid = toNumber(`0x${i}`);
       await store.loadKeys([
-        ...everySubnet.map((n2) => pairKey(e, hexToU8a5(`0x${who}`), n2)),
+        ...everySubnet.map((n2) => pairKey(e, hexToU8a5(`0x${who2}`), n2)),
         ...[...cohort(netuid)].map((h) => pairKey(e, hexToU8a5(h), netuid))
       ]);
     } else if (perAccount.includes(e)) {
@@ -2018,11 +2018,11 @@ async function loadForTransactions(f, extrinsics) {
   );
   const about = () => calls.flatMap(
     ({ people, subnets: subnets2 }) => [...people].flatMap((h) => {
-      const who = hexToU8a5(h);
+      const who2 = hexToU8a5(h);
       return [
-        ...ofOne.map((e) => e.key(who)),
+        ...ofOne.map((e) => e.key(who2)),
         ...[...subnets2].flatMap(
-          (n2) => ofPair.map((e) => e.parts[0] === "acct" ? e.key(who, u16le(n2)) : e.key(u16le(n2), who))
+          (n2) => ofPair.map((e) => e.parts[0] === "acct" ? e.key(who2, u16le(n2)) : e.key(u16le(n2), who2))
         )
       ];
     })
@@ -2633,8 +2633,8 @@ function describeReport(r, { max = 12 } = {}) {
   out.push(r.notForecast, "");
   const { totals: t, pot } = r;
   const partly = potNotFull(r);
-  const whole2 = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
-  const share = (n2) => `${(100 * n2 / (whole2 || 1)).toFixed(2)}%`;
+  const whole3 = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
+  const share = (n2) => `${(100 * n2 / (whole3 || 1)).toFixed(2)}%`;
   const pay = partly ? share : amount;
   const unit = partly ? "of the pay" : "alpha";
   const pays = (w) => `${pay(w.before)} -> ${pay(w.after)}`;
@@ -4256,6 +4256,18 @@ ${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
 </details>
 </section>`;
 }
+function who(list3) {
+  const validators = list3.filter((s) => s.role.includes("validator")).length;
+  const miners = list3.filter((s) => !s.role.includes("validator") && s.role.includes("miner")).length;
+  if (miners + validators < list3.length) return plural2(list3.length, "slot");
+  return [miners && plural2(miners, "miner"), validators && plural2(validators, "validator")].filter(Boolean).join(" and ");
+}
+function heldBack(r, alpha2) {
+  const own = r.slots.filter((s) => (s.withheld?.after ?? 0) - (s.withheld?.before ?? 0) >= MOVED_ALPHA);
+  if (!own.length || !own.every((s) => s.role.includes("owner"))) return `${alpha2}.`;
+  const where = own.length === 1 ? `slot ${own[0].uid}` : "slots";
+  return `${alpha2} falls to the owner\u2019s own ${where}, and the chain holds it back.`;
+}
 function outcome(r) {
   if (r.control.misses.length) return escapeText(r.next);
   const none2 = noMove(r);
@@ -4274,9 +4286,14 @@ function outcome(r) {
   const part = Math.round(nobody / forMiners * 100);
   const much = r.totals.withheld.before >= MOVED_ALPHA ? `${part}% more of` : part === 50 ? "Half" : `${part}% of`;
   const only = up2.length === 1 && up2[0].before >= 1 ? ` ${size(up2[0].pct ?? 0)}` : "";
-  if (worst)
-    return `${lost ? `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> ` : ""}<span class="loses">${plural2(down.length, "slot")} lose${down.length === 1 ? "s" : ""}${lost ? "" : " pay"}</span>${up2.length ? `, <span class="gains">${up2.length} gain${up2.length === 1 ? "s" : ""}${only}</span>` : ""}. <span class="alpha">${lost ? `${amount(nobody)} of ${amount(forMiners)} alpha. ` : ""}Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} \u2192 ${amount(worst.after)} (\u2212${size(worst.pct ?? 0)}).</span>`;
-  return `<span class="gains">${plural2(up2.length, "slot")} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
+  if (worst) {
+    const loses = `<span class="loses">${who(down)} lose${down.length === 1 ? "s" : ""}${lost ? "" : " pay"}</span>`;
+    const gains = up2.length ? `, <span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""}${only}</span>` : "";
+    if (lost)
+      return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}</span>`;
+    return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} \u2192 ${amount(worst.after)} (\u2212${size(worst.pct ?? 0)}).</span>`;
+  }
+  return `<span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
 }
 function plainChange(r) {
   const c = r.change;
@@ -4311,12 +4328,12 @@ function plainChange(r) {
       const list3 = hex2?.slice(4).match(/.{4}/g);
       const parts = list3?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16));
       const all = parts?.reduce((x, y) => x + y, 0);
-      return parts && all ? parts.map((x) => `${Math.round(x / all * 100)}%`).join(" and ") : "";
+      return parts && all ? parts.map((x) => Math.round(x / all * 100)).join("/") : "";
     };
     const wrote = c.wrote.find((e) => e.name.endsWith(".MechanismEmissionSplit"));
     const [was, now] = [shares(wrote?.before), shares(wrote?.after)];
     if (now)
-      return `If the subnet\u2019s separate competitions, its mechanisms, shared the output ${now} instead of ${was || "equally"}:`;
+      return `If the subnet\u2019s competitions, its mechanisms, shared the output ${now} instead of ${was || "equally"}:`;
   }
   if (name2 === "yuma3_enabled") return `Yuma3 is turned ${to}.`;
   return `The setting ${name2} becomes ${to}.`;
@@ -4450,7 +4467,7 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
   const held = live.filter((d) => d.t.uid === "withheld");
   const weight = (t) => side === "main" ? t.before : Math.abs(t.after - t.before);
   const chosen = [
-    ...live.filter((d) => d.t.uid !== "withheld").sort((a, b) => weight(b.t) - weight(a.t)).slice(0, shape.labels - held.length),
+    ...live.filter((d) => d.t.uid !== "withheld").sort((a, b) => weight(b.t) - weight(a.t)).slice(0, (side === "dry" ? shape.forkLabels ?? shape.labels : shape.labels) - held.length),
     ...held
   ].sort((a, b) => a.end[1] - b.end[1]);
   const unnamed = slots.filter((s) => s.moved && !chosen.some((d) => d.t.uid === s.uid));
@@ -4464,14 +4481,14 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
       end: chosen[last].end
     });
   const more = `${unnamed.length} more ${lose === unnamed.length ? lose === 1 ? "loses" : "lose" : lose ? "change" : unnamed.length === 1 ? "gains" : "gain"}`;
-  const step = 20;
+  const step = side === "dry" ? 25 : 20;
   const ys = chosen.map((d) => d.end[1]);
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + step);
   const over = (ys.at(-1) ?? 0) - ceil;
   if (over > 0)
     for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i], ceil - (ys.length - 1 - i) * step);
   for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], floor + i * step);
-  const x = shape.w - 156;
+  const x = shape.w - (side === "dry" ? 172 : 156);
   return chosen.map((d, i) => {
     const y = ys[i];
     const t = d.t;
@@ -4480,7 +4497,7 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
     const moved = side === "dry" && t.slot?.moved;
     const held2 = side === "dry" && t.uid === "withheld" ? " held" : "";
     const cls = side === "main" ? "on-main" : !moved ? `on-dry${held2}` : t.after < t.before ? "loses" : "gains";
-    const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${change(t, sharesOnly).replace("-", "\u2212")}` : name(t);
+    const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${whole2(change(t, sharesOnly)).replace("-", "\u2212").replace(" alpha", "")}` : held2 ? `${t.after.toFixed(2)} to nobody` : name(t);
     return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ""}<text class="${cls}" x="${x}" y="${f1(y + (held2 ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
   }).join("");
 }
@@ -4511,7 +4528,7 @@ function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
     const at2 = checking ? `;--at:${turn(i, drawn.length).toFixed(3)}` : "";
     const tint = thick ? `<path class="tint"${at2 && ` style="${at2.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
     const pct2 = change(d.t, sharesOnly);
-    return `${tint}<path class="thread${dashed ? " dashed" : ""}${d.t.uid === "withheld" ? " withheld" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}${at2}" ${attrs}>${tip(d.t, pct2)}</path>`;
+    return `${tint}<path class="thread${dashed ? " dashed" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}${at2}" ${attrs}>${tip(d.t, pct2)}</path>`;
   }).join("");
   const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text>${checking ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text><text class="water-name equal-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}"><tspan class="on-fork">the fork</tspan><tspan class="is"> = </tspan><tspan class="on-main">Mainnet</tspan></text>` : `<text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`}` : "";
   const miss = missed ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>` : "";
@@ -4529,7 +4546,7 @@ ${names}${miss}
 ${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? "" : `<g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`}` : ""}
 </svg>`;
 }
-var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change, turn, equalSign;
+var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change, whole2, turn, equalSign;
 var init_river = __esm({
   "core/src/view/river.ts"() {
     "use strict";
@@ -4585,6 +4602,7 @@ var init_river = __esm({
       ],
       spread: 162,
       labels: 9,
+      forkLabels: 6,
       names: { main: [476, 108], dry: [64, 418], same: [470, 306], size: 36 }
     };
     f1 = (n2) => n2.toFixed(1);
@@ -4595,6 +4613,7 @@ var init_river = __esm({
       { ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null },
       sharesOnly
     ).replace(/^x/, "\xD7");
+    whole2 = (pct2) => pct2.replace(/\d{2,}\.\d+(?=%)/, (x) => Number(x) > 99 && Number(x) < 100 ? x : `${Math.round(Number(x))}`);
     turn = (i, of) => 1 - i / Math.max(1, of - 1);
     equalSign = (x, y, at2) => `<g class="equal" style="--at:${at2.toFixed(3)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="9"/><path d="M${f1(x - 4)} ${f1(y - 2.4)}h8M${f1(x - 4)} ${f1(y + 2.4)}h8"/></g>`;
   }
@@ -4628,6 +4647,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .outcome{padding:14px 26px 12px;border-bottom:1px solid var(--line)}
 .outcome h1{font-size:clamp(25px,3.6vw,42px);letter-spacing:-.01em}
 .outcome h1 .nobody{display:block}
+.outcome h1 .who{font-size:.8em}
 .outcome h1 .alpha{display:block;margin-top:4px;font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
 .outcome p{color:var(--muted);margin:6px 0 0}
 .outcome .asked{color:var(--ink);margin:0 0 5px}
@@ -4641,7 +4661,6 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river g[hidden]{display:none}
 .river .tint{fill:none;stroke:#D3B4DB}
 .river .main .tint{stroke:#A9C9E3}
-.river .withheld{opacity:.55}
 .river .main .thread{transition:stroke-dasharray .35s ease calc(var(--i)*45ms)}
 .river .mark circle{fill:#fff;stroke:var(--ink);stroke-width:2.5}
 .river .mark text{font:700 15px var(--body);fill:var(--ink);stroke:var(--bg);stroke-width:5;paint-order:stroke}
@@ -4649,7 +4668,8 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river .on-main{fill:var(--before)}.river .on-fork,.river .on-dry{fill:var(--after)}
 .river .labels text{font:700 16px var(--display);font-style:italic;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 .river .labels .gains{fill:var(--gain)}.river .labels .loses{fill:var(--loss)}
-.river .labels .held{font-size:25px;font-weight:900}
+.river .on-the-fork text{font-size:19px}
+.river .labels .held{font-size:22px;font-weight:900}
 .river .leader{fill:none;stroke:var(--ink);stroke-width:.8;opacity:.7}
 .river .miss circle{fill:var(--loss)}.river .miss text{font:700 17px var(--body);fill:var(--loss);stroke:var(--bg);stroke-width:5;paint-order:stroke}
 .river [data-uid].hot.thread{stroke:var(--ink)}
@@ -4735,7 +4755,7 @@ var init_document = __esm({
     init_river();
     init_style();
     init_text();
-    LEGEND = `<div class="legend"><span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span><span>thread width: a slot's pay</span><span>contour lines are scenery</span></div>`;
+    LEGEND = `<div class="legend"><span><i></i>mainnet stored it</span><span class="fork"><i></i>only the fork ran this</span><span>thread width: a slot's pay in alpha</span><span>contour lines are scenery</span></div>`;
   }
 });
 
@@ -5096,7 +5116,7 @@ async function startNode(o) {
   const produce = () => inTurn(async () => {
     if (chain.txPool.pendingExtrinsics.length) await newBlock();
   }).catch((e) => onStep?.(`a block could not be built: ${e.message}`));
-  const who = async (name2) => {
+  const who2 = async (name2) => {
     if (name2 === "owner") return ownerOf(f, now, netuid);
     const slot = /^(uid|coldkey):(\d+)$/.exec(name2);
     if (slot) {
@@ -5132,7 +5152,7 @@ async function startNode(o) {
     dryfork_info: async () => ({ netuid, forkedAt: block, head: chain.head.number, genesis, edits }),
     /** one call as any key: no private key exists, only this fork's engine takes the placeholder signature */
     dryfork_as: async ({ from, call, args }) => {
-      const sender = await who(from);
+      const sender = await who2(from);
       const [pallet, method] = call.split(".").map((t) => stringCamelCase(t));
       const make = (await chain.head.meta).tx[pallet]?.[method];
       if (!make) throw new Usage(`this runtime has no call ${call}`);
@@ -5196,7 +5216,7 @@ async function startNode(o) {
       const before = edits.length;
       const as = { account: "0x" };
       if (role === "owner") {
-        as.account = await who("owner");
+        as.account = await who2("owner");
         const e = f.entry("Proxy.Proxies");
         const key2 = e.key(hexToU8a12(as.account));
         const type = f.registry.createLookupType(e.valueTypeId);
@@ -5212,7 +5232,7 @@ async function startNode(o) {
         const uid = /^uid:(\d+)$/.exec(role)?.[1] ?? (role === "validator" ? "" : void 0);
         if (uid === void 0) throw new Usage("delegate takes owner, validator or uid:<slot>");
         as.uid = uid === "" ? await largestValidator(f, now, netuid) : Number(uid);
-        as.account = await who(`uid:${as.uid}`);
+        as.account = await who2(`uid:${as.uid}`);
         const key2 = f.entry("MechWeightDelegate").key(u16le(netuid), hexToU8a12(as.account));
         await edit(`Alice may set the weights of slot ${as.uid}`, key2, u8aToHex11(alice.publicKey));
         const wait = f.entry("WeightsSetRateLimit").key(u16le(netuid));
@@ -5799,7 +5819,7 @@ import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:f
 import { basename as basename2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { parseArgs } from "node:util";
-async function callAs(node, who, [call, ...args], json) {
+async function callAs(node, who2, [call, ...args], json) {
   if (!call) throw new Usage("as needs a call: dryfork as owner -- adminUtils.sudoSetTempo 114 360");
   const values = args.map((a) => {
     try {
@@ -5808,7 +5828,7 @@ async function callAs(node, who, [call, ...args], json) {
       return a;
     }
   });
-  const r = await control(node, "dryfork_as", { from: who, call, args: values });
+  const r = await control(node, "dryfork_as", { from: who2, call, args: values });
   if (json) console.log(JSON.stringify(r, null, 2));
   if (r.error) throw new ChainRefused(`${r.call} from ${r.from}`, r.error);
   if (!json) console.log(`${r.call} from ${r.from} went through in block ${r.block} of the fork.`);

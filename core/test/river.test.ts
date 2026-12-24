@@ -49,9 +49,24 @@ describe('what a stranger reads first', () => {
 
   it('pay that goes to nobody comes before who gains and who loses, as a share', () => {
     const text = plain(outcome(report))
-    expect(text).toMatch(/^Half the miners’ pay goes to nobody\. 10 slots lose, 1 gains 138%\./)
-    // the largest loss is named in alpha: other slots lose a larger share of less
-    expect(text).toContain('28.80 of 57.60 alpha. Most alpha lost: slot 155, 46.08 → 23.04 (−50.0%).')
+    expect(text).toMatch(
+      /^Half the miners’ pay goes to nobody\. 3 miners and 7 validators lose, 1 validator gains 138%\./,
+    )
+    expect(text).toMatch(
+      /28\.80 of 57\.60 alpha falls to the owner’s own slot 6, and the chain holds it back\.$/,
+    )
+  })
+
+  it('blames the owner’s own slot only when the slot is the owner’s', () => {
+    const slots = report.slots.map((s) => (s.uid === 6 ? { ...s, role: ['miner' as const] } : s))
+    expect(plain(outcome({ ...report, slots }))).toMatch(/28\.80 of 57\.60 alpha\.$/)
+  })
+
+  it('names the largest loss in alpha when nothing goes to nobody: others lose a larger share of less', () => {
+    const totals = { ...report.totals, withheld: { ...report.totals.withheld, before: 0, after: 0 } }
+    const text = plain(outcome({ ...report, totals }))
+    expect(text).toMatch(/^3 miners and 7 validators lose pay, 1 validator gains 138%\./)
+    expect(text).toContain('Most alpha lost: slot 155, 46.08 → 23.04 (−50.0%).')
   })
 
   it('says "more of" when mainnet already held some back, and no "Half"', () => {
@@ -61,12 +76,22 @@ describe('what a stranger reads first', () => {
     expect(text).toMatch(/^50% more of the miners’ pay goes to nobody\./)
   })
 
+  it('an amount at the mouth stands without its unit, which would be cut off at the edge', () => {
+    const file = new URL('../../web/public/data/114/reports.json', import.meta.url)
+    const split: Report = JSON.parse(readFileSync(file, 'utf8')).runs[0].report
+    const labels = river(split).split('on-the-fork">')[1]!
+    expect(labels).toMatch(/>validator 0 \+\d+\.\d+</)
+    for (const [, text] of labels.matchAll(/data-uid="[^"]+">([^<]+)</g))
+      expect(text!.length).toBeLessThan(23)
+  })
+
   it('the names at the fork’s mouth and the slots without a name add up to the headline', () => {
     const labels = river(report).split('on-the-fork">')[1]!
     const [lose, gain] = [count(labels, /class="loses"[^>]*data-uid/g), count(labels, /class="gains"/g)]
     const more = Number(/>(\d+) more lose</.exec(labels)?.[1])
     expect([lose + more, gain]).toEqual([10, 1])
-    expect(labels).toContain('>miner 155 −50.0%<')
-    expect(labels).toContain('>validator 184 +137.9%<')
+    expect(labels).toContain('>miner 155 −50%<')
+    expect(labels).toContain('>validator 184 +138%<')
+    expect(labels).toContain('>28.80 to nobody<')
   })
 })

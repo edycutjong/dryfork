@@ -351,7 +351,7 @@ input:not([type="checkbox"]):hover {
 }
 /* the slots of the fork are named when its water has reached the mouth */
 .river .on-the-fork {
-  animation: arrive 0.45s ease-out 1s both;
+  animation: arrive 0.45s ease-out 1.25s both;
 }
 @keyframes arrive {
   from {
@@ -370,12 +370,18 @@ input:not([type="checkbox"]):hover {
 .river .course.dry {
   animation: grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
-/* it leaves mainnet's course by script (break-away.ts): its lanes follow when it has arrived */
+/* it leaves mainnet's course by script (break-away.ts), and gets its bed when it has left */
 .river.leaves .course.dry {
-  animation: arrive 0.18s ease-out both;
+  animation: arrive 0.16s ease-out both;
 }
 .river.leaves .dry .bed {
-  animation: arrive 0.4s ease-out 1.1s both;
+  opacity: 0;
+}
+.river.left .course.dry {
+  animation: none;
+}
+.river.left .dry .bed {
+  animation: arrive 0.3s ease-out both;
 }
 @keyframes grow {
   from {

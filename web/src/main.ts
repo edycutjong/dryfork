@@ -357,9 +357,14 @@ function outcomeOf(asking: boolean) {
   box.style.minHeight = asking ? `${box.offsetHeight}px` : ''
   box.classList.toggle('asking', asking)
   $('now').hidden = !asking
-  $('asked').hidden = asking && !pending?.compare
-  // the question is about the change, and the first run has none: it comes back when the change does
-  $('asked').style.visibility = asking ? 'hidden' : ''
+  // the question is about the change, and the first run has none: until the change is named, this says what is run
+  if (asking) $('asked').textContent = firstRun()
+  else if (shown) $('asked').textContent = plainChange(shown)
+}
+
+const firstRun = () => {
+  const epoch = pending?.live ? null : subnet.built?.block
+  return `Subnet ${subnet.netuid}\u2019s ${epoch ? `epoch at block ${n(epoch)}` : 'last epoch'}, run again on a fork of mainnet:`
 }
 
 /**
@@ -384,7 +389,9 @@ function checked({ id, entries, equal }: { id: number; entries: number; equal: n
       if (pending?.id !== id) return
       const picked = $<HTMLSelectElement>('change').selectedOptions[0]
       const named = picked && picked.value !== 'own' && picked.value === pending.change ? picked.text : ''
-      $('asked').style.visibility = ''
+      if (pending.compare) $('asked').textContent = plainChange(pending.compare)
+      // the change is the one thing to read now: the list has said what it had to say
+      $('steps').hidden = true
       $('now').innerHTML =
         `Now, one change${named ? `: <span class="named">${escapeText(named)}</span>` : ''}.`
     })
