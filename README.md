@@ -19,6 +19,8 @@ Change one thing, run the epoch again, and read what each slot would have earned
 npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
 ```
 
+For your own subnet, change the number and drop `--offline`: it then reads a public node, so give it a minute or more.
+
 [![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.vercel.app/)
 [![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.vercel.app/proof/)
 [![Built for Bittensor Global Hackathon](https://img.shields.io/badge/HackQuest-Bittensor_Global_Hackathon-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
@@ -36,10 +38,10 @@ npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41
 
 ---
 
-| Repeated on a fork, compared with what mainnet stored  | Equal to mainnet                                             | Values           |
-| ------------------------------------------------------ | ------------------------------------------------------------ | ---------------- |
-| 117 past epochs, 62 subnets, 4 runtime versions        | **117 of 117** (19 only with their block's own transactions) | 54,158 of 54,158 |
-| 18 changes owners really made, 17 subnets, 12 runtimes | **18 of 18**                                                 | 7,938 of 7,938   |
+| Repeated on a fork, compared with what mainnet stored  | Equal to mainnet                                                         | Values           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------- |
+| 117 past epochs, 62 subnets, 4 runtime versions        | **117 of 117** (19 only with their block's own transactions)             | 54,158 of 54,158 |
+| 18 changes owners really made, 17 subnets, 12 runtimes | **18 of 18** (2 only with their block's transactions; 1 altered nothing) | 7,938 of 7,938   |
 
 <sub>The list and its hash were committed before the first recorded result. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.vercel.app/proof/)</sub>
 
@@ -111,12 +113,12 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 ## 📊 Engineering Rigor
 
-| Measure                                  | Result                                                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 259 TypeScript and 23 Python                                                                                        |
-| Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                     |
-| Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork 42.6 s ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
-| Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                  |
+| Measure                                  | Result                                                                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests on recorded chain data, no network | 259 TypeScript and 23 Python                                                                                                                                      |
+| Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
+| Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
+| Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
 
 ### Attacks defeated
 
@@ -134,13 +136,13 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 1. It does not predict what other people do next. It answers what the chain would do with this state and this change, not what miners will do.
 2. Your off-chain code (miners' answers, a validator's scoring) runs only if you run it against the fork.
-3. Blocks built on the fork carry the chain's timestamp and the transactions you send, unless a real block is replayed.
+3. A new block on the fork holds only a timestamp (12 s after the last) and the transactions you send; a replayed block holds the real block's own.
 4. The engine is Chopsticks. Our work is the Bittensor part: loading, compatibility, comparison, reports, proof.
 5. Chopsticks 1.6.5 lacks a host function, so beacon pulses (`drand.writePulse`) cannot run in a replay.
 6. The chain refuses a consensus-mode change while hidden weight commits wait, and so does the fork (exit 9).
 7. Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.
 8. The offline local node holds what its first 4 blocks read. After that it names the missing key; run `up` without `--offline`.
-9. The `dryfork run` guard covers Python's sockets only, not C or Rust code, nor a Python started with `-I`, `-S`, `-E` or an empty environment.
+9. The `dryfork run` guard is not a sandbox: it covers Python's sockets only (details under [What it will not do](#what-it-will-not-do)).
 10. The page was checked in desktop Chrome only, not on a phone, Safari or Firefox.
 11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
 12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
@@ -150,7 +152,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 ### Prerequisites
 
-Node 22.18 or newer. npm warns that the engine asks for Node 24; CI's tests run on 22, the Action on 24. Python 3.10 or newer for the pytest fixture (CI tests 3.12).
+Node 22.18 or newer. npm warns because Chopsticks asks for Node 24; dryfork's tests run on 22 and the Action uses 24. Python 3.10 or newer for the pytest fixture (CI tests 3.12).
 No key, no account, no environment variable and no TAO.
 
 ### Installation
@@ -221,7 +223,7 @@ mainnet's own numbers, not a fork run.
 
 `--mode tempo` leaves our rule out. It starts after the last real epoch, builds new blocks on both sides, lets the chain fill
 the pots by itself, and then runs the epoch. Mainnet never had those blocks, so there is nothing to check them against, and
-nobody sends new weights in them; the report says both. We ran the split above in both modes, with 36 of the 360 blocks: all 10
+nobody sends new weights in them; the report says both. We ran `--split owner=18,validator=41,miner=rest` in both modes, with 36 of the 360 blocks: all 10
 miners change by the same -42.66%, and each validator's change, new pay over old, is within 0.32% of the other mode's. That took
 4.4 minutes with the state of the chain already on disk
 ([`evidence/split-modes-114.json`](evidence/split-modes-114.json)).
