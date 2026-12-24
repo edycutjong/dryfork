@@ -5,6 +5,7 @@
  *      one line each in nightly.jsonl, red rows kept.
  *
  *   node scripts/nightly.ts --out fresh --minutes 8
+ *   node scripts/nightly.ts --out web/public/data --only 80      one more row for one subnet
  */
 import { spawnSync } from 'node:child_process'
 import {
@@ -28,7 +29,13 @@ const OTHERS = [
 ]
 
 const { values } = parseArgs({
-  options: { out: { type: 'string', default: 'fresh' }, minutes: { type: 'string', default: '8' } },
+  options: {
+    out: { type: 'string', default: 'fresh' },
+    minutes: { type: 'string', default: '8' },
+    /** one proof row of one subnet, no page files; the note is shown beside it */
+    only: { type: 'string' },
+    note: { type: 'string' },
+  },
 })
 const out = values.out!
 const deadline = Date.now() + Number(values.minutes) * 60_000
@@ -44,7 +51,9 @@ const index = read<Index>(`${out}/data/index.json`, {})
 
 // 1. page files, the oldest first: they are what a visitor sees, so they get the time first. A subnet that fails or
 // runs out of time keeps the file it had; the last minutes are kept for the proof rows
-const oldest = [...PAGE].sort((a, b) => (index[a]?.builtAt ?? '').localeCompare(index[b]?.builtAt ?? ''))
+const oldest = (values.only ? [] : [...PAGE]).sort((a, b) =>
+  (index[a]?.builtAt ?? '').localeCompare(index[b]?.builtAt ?? ''),
+)
 let renewed = 0
 let proved = 0
 for (const netuid of oldest) {
@@ -73,7 +82,10 @@ for (const netuid of oldest) {
 // 2. proof rows, in what is left
 const day = Math.floor(Date.now() / 86_400_000)
 const extra = [0, 1].map((i) => OTHERS[(day * 2 + i) % OTHERS.length]!)
-for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
+/** a row says who started it: the timetable, or a person */
+const by = process.env.GITHUB_EVENT_NAME === 'schedule' ? 'schedule' : 'by hand'
+const list = values.only ? [Number(values.only)] : [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]
+for (const netuid of list) {
   if (left() < 60_000) break
   const started = Date.now()
   // a throttled row gives up in time for the publish step
@@ -81,7 +93,7 @@ for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
     patience: Math.max(30_000, Math.min(240_000, left())),
     onWait: (s, why) => console.error(`waiting ${s} s: ${why}`),
   })
-  const row: Record<string, unknown> = { at: new Date().toISOString(), netuid }
+  const row: Record<string, unknown> = { at: new Date().toISOString(), by, netuid }
   try {
     const { block } = await lastEpoch(guard, netuid)
     const p = await proveEpoch({ netuid, block, guard })
@@ -101,6 +113,7 @@ for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
   } finally {
     await guard.close()
   }
+  if (values.note) row.note = values.note
   row.seconds = Math.round((Date.now() - started) / 1000)
   console.log(JSON.stringify(row))
   appendFileSync(`${out}/nightly.jsonl`, `${JSON.stringify(row)}\n`)

@@ -14,6 +14,9 @@ interface Night {
   entries?: number
   equal?: number
   error?: string
+  /** rows from before this was recorded were all started by hand */
+  by?: string
+  note?: string
 }
 
 const el = (tag: string, text = '', cls = '') => {
@@ -105,15 +108,16 @@ async function nights(into: HTMLElement) {
   into.append(
     el('p', `${good} of the newest ${rows.length} rows equal mainnet.`, 'figure'),
     table(
-      ['subnet', 'run', 'epoch block', 'values equal', 'verdict'],
+      ['subnet', 'run', 'started', 'epoch block', 'values equal', 'verdict'],
       rows.map((r) => ({
         bad: !r.verdict.startsWith('equal'),
         cells: [
           String(r.netuid),
           when(r.at),
+          r.by === 'schedule' ? 'by the timetable' : 'by hand',
           r.block ? r.block.toLocaleString('en-US') : '–',
           r.entries ? `${r.equal} of ${r.entries}` : '–',
-          r.error ? `${r.verdict}: ${r.error}` : r.verdict,
+          `${r.error ? `${r.verdict}: ${r.error}` : r.verdict}${r.note ? ` (${r.note})` : ''}`,
         ],
       })),
     ),

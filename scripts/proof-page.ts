@@ -5,6 +5,7 @@
  *   node scripts/proof-page.ts      writes web/proof/index.html (made again at every build, never edited)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { RESULT_SET } from '../core/src/results.ts'
 import { STYLE } from '../core/src/view/style.ts'
 import { escapeText } from '../core/src/view/text.ts'
 
@@ -16,7 +17,10 @@ const lines = read('evidence/proof.jsonl')
 // the newest line of a row stands: a row that could not run is tried again
 const rows = [...new Map(lines.map((l) => [String(l.row), l])).values()]
 
-const listed: Record<string, number> = { C: JSON.parse(read('evidence/proof-changes-v1.json')).rows.length }
+const listed: Record<string, number> = {
+  C: JSON.parse(read('evidence/proof-changes-v1.json')).rows.length,
+  M: JSON.parse(read('evidence/proof-mechanisms-v1.json')).rows.length,
+}
 for (const r of JSON.parse(read('evidence/proof-epochs-v1.json')).rows)
   listed[r.set] = (listed[r.set] ?? 0) + 1
 
@@ -24,15 +28,20 @@ const n = (x: number) => x.toLocaleString('en-US')
 const equal = (r: any) => String(r.verdict).startsWith('equal')
 const nothing = (r: any) => r.verdict === 'made no difference'
 const missed = (r: any) => !equal(r) && !nothing(r)
-const ORDER = ['C', 'R', 'H', 'J']
+const ORDER = ['M', 'C', 'R', 'H', 'J']
+const owners = (set: string) => set === 'C' || set === 'M'
 const NAMES: Record<string, [string, string]> = {
+  M: [
+    'Real changes of the split between mechanisms',
+    'Every time an owner changed how a subnet\u2019s mechanisms share its pay in 90 days, up to block 9,792,492. The change is sent again through dryfork on the state before it, and the epoch is compared with what mainnet paid.',
+  ],
   C: [
-    'Real owner changes, made again',
+    'Real owner changes of a setting, made again',
     'A setting an owner really changed on mainnet, sent again through dryfork on the state before it, then compared with what mainnet paid.',
   ],
   R: ['Random epochs', 'Drawn by a fixed rule before any run: the headline rate.'],
   H: ['Hard epochs', 'Picked because they are unusual: reveals, many slots, two mechanisms, older runtimes.'],
-  J: ['The judges\u2019 subnets', 'Epochs of the judges\u2019 own subnets.'],
+  J: ['Subnets 44, 80 and 114', 'More epochs of three of the subnets the page offers.'],
 }
 
 const group = (set: string) => {
@@ -44,10 +53,9 @@ const group = (set: string) => {
   const same = of.reduce((a, r) => a + (r.equal ?? 0), 0)
   const moved = of.reduce((a, r) => a + (r.moved ?? 0), 0)
   const movedSame = of.reduce((a, r) => a + (r.movedEqual ?? 0), 0)
-  const figure =
-    set === 'C'
-      ? `<strong>${good} of ${good + bad}</strong> changes that altered what the epoch stored equal mainnet (${of.filter((r) => equal(r) && r.epochMode !== 'null').length} in a Yuma epoch, ${of.filter((r) => equal(r) && r.epochMode === 'null').length} in a Null epoch); ${none} altered nothing`
-      : `<strong>${good} of ${of.length}</strong> epochs equal`
+  const figure = owners(set)
+    ? `<strong>${good} of ${good + bad}</strong> changes that altered what the epoch stored equal mainnet (${of.filter((r) => equal(r) && r.epochMode !== 'null').length} in a Yuma epoch, ${of.filter((r) => equal(r) && r.epochMode === 'null').length} in a Null epoch); ${none} altered nothing`
+    : `<strong>${good} of ${of.length}</strong> epochs equal`
   return { set, of, figure, run: of.length, listed: listed[set] ?? 0, bad, same, entries, moved, movedSame }
 }
 
@@ -72,6 +80,18 @@ const table = (g: ReturnType<typeof group>) => {
       : ''
   }</section>`
 }
+
+/** what the comparison leaves out, counted from the rows themselves */
+const alone = rows.filter((r) => r.outsideResultSet && !r.transactions)
+const outside = new Map<string, number>()
+for (const r of alone)
+  for (const name of Object.keys(r.outsideResultSet)) outside.set(name, (outside.get(name) ?? 0) + 1)
+const left = [...outside].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+const code = (names: readonly string[]) => names.map((x) => `<code>${escapeText(x)}</code>`).join(', ')
+const compared = `<section id="compared"><h2>What is compared, and what is not</h2>
+<p><strong>Compared, value by value:</strong> everything the epoch decides for the subnet. For each slot ${code(RESULT_SET.slots)}; the ${code(RESULT_SET.matrices)}; the dividends paid out, ${code(RESULT_SET.payouts)}; each hotkey\u2019s stake; the miners\u2019 pay; the subnet\u2019s pots and epoch clocks.</p>
+<p><strong>Not compared:</strong> the block\u2019s own records, and totals of the whole chain that other subnets and the block\u2019s transactions move too. The fork runs the block without its transactions, so these differ. In the ${alone.length} rows that needed no transactions, ${left.length} storage names outside the list differed at least once.</p>
+<details><summary>The ${left.length} names, with the rows they differed in</summary><p>${left.map(([name, k]) => `<code>${escapeText(name)}</code> ${k}`).join(' \u00b7 ')}</p></details></section>`
 
 // the time of a row is mostly the public archive node's: it slows down whoever reads in bulk, and says so
 const times = rows
@@ -125,9 +145,10 @@ const html = `<!doctype html>
 <main class="page">
 <h1>Does the fork give mainnet's answer?</h1>
 <p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. The lists were fixed before any row ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
+${compared}
 ${groups.map(table).join('\n')}
 <section id="releases"><h2>New runtime releases, compared by themselves</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p>${wasIt()}</section>
-<section id="nights"><h2>Every night</h2><p>A scheduled job runs the newest finished epoch of a few subnets again and compares it with mainnet. Red rows stay.</p></section>
+<section id="nights"><h2>The newest epochs</h2><p>A job made for every night runs the newest finished epoch of a few subnets again and compares it with mainnet. Each row says whether the timetable or a person started it. Red rows stay.</p></section>
 </main><script type="module" src="/src/fresh.ts"></script></body></html>
 `
 mkdirSync(new URL('../web/proof/', import.meta.url), { recursive: true })
