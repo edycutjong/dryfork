@@ -19,6 +19,7 @@ import {
   subnetFacts,
   whatIf,
 } from '@dryfork/core'
+import { hexToU8a, u8aToHex } from '@polkadot/util'
 import type { Answer, Ask } from './protocol.ts'
 
 const post = (a: Answer) => (self as unknown as Worker).postMessage(a)
@@ -67,18 +68,28 @@ function bundled(netuid: number, id: number, from: string = base.href) {
       let code = runtimes.get(manifest.spec)
       if (!code) {
         code = get(`runtime-${manifest.spec}.wasm.gz`, from).then(unzip).then(hex)
+        code.catch(() => runtimes.delete(manifest.spec))
         runtimes.set(manifest.spec, code)
       }
       const file = new Uint8Array(await (await get(`${netuid}/state.bin.gz`, from)).arrayBuffer())
       const snapshot = await openSnapshot(manifest, file)
       // the runtime is one file for every subnet; here it goes back where the chain keeps it
       const wasm = await code
+      // the runtime decides who is paid: it has to be the file the manifest was made with
+      const digest = await crypto.subtle.digest('SHA-256', hexToU8a(wasm) as Uint8Array<ArrayBuffer>)
+      // files made before the manifest named it carry an empty hash
+      if (manifest.wasmSha256 && u8aToHex(new Uint8Array(digest)).slice(2) !== manifest.wasmSha256) {
+        runtimes.delete(manifest.spec)
+        throw new Error(
+          `the runtime file for spec ${manifest.spec} is not the one this snapshot was made with`,
+        )
+      }
       for (const [hash, state] of snapshot.states)
-        if (hash !== manifest.blockHash) state.kv.set(RUNTIME_CODE, wasm)
+        if (hash !== manifest.blockHash && !state.kv.has(RUNTIME_CODE)) state.kv.set(RUNTIME_CODE, wasm)
       post({
         type: 'step',
         id,
-        text: `checked its SHA-256: ${manifest.keys.toLocaleString('en-US')} values, runtime ${manifest.spec}`,
+        text: `checked SHA-256 of the state${manifest.wasmSha256 ? ' and the runtime' : ''}: ${manifest.keys.toLocaleString('en-US')} values, runtime ${manifest.spec}`,
       })
       return { manifest, snapshot }
     })()
@@ -88,15 +99,19 @@ function bundled(netuid: number, id: number, from: string = base.href) {
   return s
 }
 
-const node = (id: number) =>
-  new Guard({
+/** a connection to the public node for one question; `opened` closes it when the question is answered */
+const node = (id: number, opened: Guard[]) => {
+  const guard = new Guard({
     patience: 90_000,
     onWait: (s) => post({ type: 'step', id, text: 'the public node asked us to slow down', waiting: s }),
   })
+  opened.push(guard)
+  return guard
+}
 
 const stepper = (id: number) => (text: string) => post({ type: 'step', id, text })
 
-async function run(a: Extract<Ask, { type: 'run' }>) {
+async function run(a: Extract<Ask, { type: 'run' }>, opened: Guard[]) {
   const change = parseChange(a.change)
   const started = performance.now()
   const onStep = stepper(a.id)
@@ -116,18 +131,18 @@ async function run(a: Extract<Ask, { type: 'run' }>) {
     } catch (e) {
       if (!(e instanceof OfflineRead)) throw e
       onStep('the file does not hold all this change needs: reading the rest from the public node')
-      const guard = new Guard({ upstream: snapshot.over(node(a.id), false) })
+      const guard = new Guard({ upstream: snapshot.over(node(a.id, opened), false) })
       return done(await whatIf({ netuid: a.netuid, block: manifest.block, change, guard, onStep }), 'both')
     }
   }
   onStep('asking the public node for the newest finished epoch')
-  const report = await whatIf({ netuid: a.netuid, change, guard: node(a.id), cache: memory, onStep })
+  const report = await whatIf({ netuid: a.netuid, change, guard: node(a.id, opened), cache: memory, onStep })
   done(report, 'node')
 }
 
 /** a subnet the page has no file for: what it looks like, and which questions to offer */
-async function load(a: Extract<Ask, { type: 'load' }>) {
-  const guard = node(a.id)
+async function load(a: Extract<Ask, { type: 'load' }>, opened: Guard[]) {
+  const guard = node(a.id, opened)
   const onStep = stepper(a.id)
   onStep('asking the public node for the newest finished epoch')
   const last = await lastEpoch(guard, a.netuid)
@@ -140,10 +155,14 @@ async function load(a: Extract<Ask, { type: 'load' }>) {
 
 self.onmessage = async (event: MessageEvent<Ask>) => {
   const a = event.data
+  const opened: Guard[] = []
   try {
-    await (a.type === 'run' ? run(a) : load(a))
+    await (a.type === 'run' ? run(a, opened) : load(a, opened))
   } catch (e) {
     const { name, message } = e as Error
     post({ type: 'failed', id: a.id, name, message })
+  } finally {
+    // an open socket would outlive the question and count against this visitor at the node
+    for (const guard of opened) void guard.close()
   }
 }

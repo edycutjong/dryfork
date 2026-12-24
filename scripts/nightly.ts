@@ -7,7 +7,16 @@
  *   node scripts/nightly.ts --out fresh --minutes 8
  */
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { parseArgs } from 'node:util'
 import { Guard, lastEpoch, proveEpoch } from '../core/src/index.ts'
 
@@ -36,8 +45,14 @@ const index = read<Index>(`${out}/data/index.json`, {})
 // 1. page files, the oldest first: they are what a visitor sees, so they get the time first. A subnet that fails or
 // runs out of time keeps the file it had; the last minutes are kept for the proof rows
 const oldest = [...PAGE].sort((a, b) => (index[a]?.builtAt ?? '').localeCompare(index[b]?.builtAt ?? ''))
+let renewed = 0
+let proved = 0
 for (const netuid of oldest) {
   if (left() < PROOF_TIME + 120_000) break
+  // a run that is stopped halfway must not leave a new manifest beside an old state file
+  const dir = `${out}/data/${netuid}`
+  const before = `${dir}.before`
+  if (existsSync(dir)) cpSync(dir, before, { recursive: true })
   const r = spawnSync(
     process.execPath,
     ['scripts/page-data.ts', '--netuid', String(netuid), '--live', '--out', `${out}/data`],
@@ -45,8 +60,12 @@ for (const netuid of oldest) {
   )
   if (r.status !== 0) {
     console.error(`subnet ${netuid}: page files not renewed (exit ${r.status ?? r.signal})`)
+    rmSync(dir, { recursive: true, force: true })
+    if (existsSync(before)) renameSync(before, dir)
     continue
   }
+  rmSync(before, { recursive: true, force: true })
+  renewed++
   const m = read(`${out}/data/${netuid}/manifest.json`, { block: 0, builtAt: '' })
   index[netuid] = { block: m.block, builtAt: m.builtAt }
   writeFileSync(`${out}/data/index.json`, `${JSON.stringify(index)}\n`)
@@ -57,7 +76,11 @@ const extra = [0, 1].map((i) => OTHERS[(day * 2 + i) % OTHERS.length]!)
 for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
   if (left() < 60_000) break
   const started = Date.now()
-  const guard = new Guard({ onWait: (s, why) => console.error(`waiting ${s} s: ${why}`) })
+  // a throttled row gives up in time for the publish step
+  const guard = new Guard({
+    patience: Math.max(30_000, Math.min(240_000, left())),
+    onWait: (s, why) => console.error(`waiting ${s} s: ${why}`),
+  })
   const row: Record<string, unknown> = { at: new Date().toISOString(), netuid }
   try {
     const { block } = await lastEpoch(guard, netuid)
@@ -72,6 +95,7 @@ for (const netuid of [...PAGE.slice(0, 2), ...extra, ...PAGE.slice(2)]) {
       moved: p.moved,
       movedEqual: p.movedEqual,
     })
+    proved++
   } catch (e) {
     Object.assign(row, { verdict: 'could not run', error: String((e as Error).message).slice(0, 300) })
   } finally {
@@ -86,4 +110,5 @@ if (existsSync(`${out}/nightly.jsonl`)) {
   writeFileSync(`${out}/nightly.jsonl`, `${lines.slice(-300).join('\n')}\n`)
 }
 
-process.exit(0)
+// what there is gets published either way (the workflow's last step always runs); a night with nothing new is not green
+process.exit(renewed || proved ? 0 : 1)

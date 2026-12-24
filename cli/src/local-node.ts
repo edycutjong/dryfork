@@ -265,7 +265,7 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
         if (!refused) route = 'trigger'
       }
       // the newest epoch is the one from before: the call's own block may not have run one
-      return { netuid, ...(await standing()), route, refused }
+      return { netuid, ...(await standing()), lastEpoch: before.lastEpoch, route, refused }
     },
     /** one more block, with nobody's transaction but those already waiting */
     dryfork_block: async () => {

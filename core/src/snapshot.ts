@@ -151,7 +151,10 @@ export class Snapshot implements Upstream {
     const s = this.#at(hash)
     if (method === 'state_getKeysPaged') {
       const [prefix, count, cursor] = p as [Hex, number, Hex | undefined]
-      const from = cursor ?? prefix
+      // a cursor before the prefix asks for the same keys as none
+      const from = cursor && cursor > prefix ? cursor : prefix
+      // one that sorts after every key of the prefix has nothing left, and says nothing about the keys in between
+      if (!from.startsWith(prefix)) return []
       const known = this.#page(s, prefix, count, from)
       if (known) return known
       const keys: Hex[] = await this.#ask(method, p, `the keys after ${from}`, from)
@@ -174,7 +177,12 @@ export class Snapshot implements Upstream {
       }
       s.sorted = undefined
     }
-    if (method === 'state_getStorage') return this.#value(s, p[0]) ?? null
+    if (method === 'state_getStorage') {
+      const v = this.#value(s, p[0])
+      // the node left it out of its answer: unknown, and unknown is never empty
+      if (v === undefined) throw new OfflineRead(`no answer holds the key ${p[0]}`, p[0])
+      return v
+    }
     const changes = keys.flatMap((k) => {
       const v = this.#value(s, k)
       return v === undefined ? [] : [[k, v]]
@@ -390,10 +398,14 @@ export async function verifySnapshot(
   const all = [...s.states].flatMap(([hash, x]) =>
     hash === m.blockHash ? [] : [...x.kv.keys()].filter((k) => k !== RUNTIME_CODE).map((k) => [hash, k]),
   )
-  const picked = Array.from(
-    { length: Math.min(sample, all.length) },
-    () => all[Math.floor(random() * all.length)]!,
-  )
+  // without putting back: "sampled" counts that many different values
+  const picked = [...all]
+  const size = Math.min(sample, picked.length)
+  for (let i = 0; i < size; i++) {
+    const j = i + Math.floor(random() * (picked.length - i))
+    ;[picked[i], picked[j]] = [picked[j]!, picked[i]!]
+  }
+  picked.length = size
   for (const hash of new Set(picked.map(([h]) => h!)))
     await check(hash, [...new Set(picked.filter(([h]) => h === hash).map(([, k]) => k!))])
   const expected = [...(s.states.get(m.blockHash)?.kv.keys() ?? [])]

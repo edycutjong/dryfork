@@ -185,6 +185,14 @@ describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in
     expect((await run('/bin/echo', 'hi')).err).toContain('this program is not guarded')
   })
 
+  it('does not pass a Python program that never reported a guard', async () => {
+    // the hook is told to report nowhere: the program runs well, and nothing says it was guarded
+    const code = 'import os; os.remove(os.environ["DRYFORK_REPORT"])'
+    const r = await run('python3', '-c', code)
+    expect(r.err).toContain('this program is not guarded')
+    expect(r.code).toBe(5)
+  })
+
   it('passes on the exit code, and has its own for a refusal', async () => {
     expect((await run('python3', '-c', 'raise SystemExit(3)')).code).toBe(3)
     expect((await run('python3', '-I', '-c', '1')).code).toBe(5)

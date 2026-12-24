@@ -110,6 +110,11 @@ export async function slotReports(
   for (let uid = 0; uid < Math.max(a.pay.slots.length, b.pay.slots.length); uid++) {
     const x = a.pay.slots[uid] ?? none(uid, b.pay.slots[uid]!.hotkey)
     const y = b.pay.slots[uid] ?? none(uid, x.hotkey)
+    // rows are matched by slot number: a change that moved a key to another slot cannot be read as gain or loss
+    if (x.hotkey !== y.hotkey)
+      throw new NothingToMeasure(
+        `slot ${uid} holds another key after the change, so gains and losses cannot be compared slot by slot`,
+      )
     const [before, after] = [paidTo(x), paidTo(y)]
     const values = both(va.perSubnet, vb.perSubnet, uid)
     const mech = Array.from({ length: mechanisms }, (_, id) => ({

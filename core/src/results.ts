@@ -1,7 +1,7 @@
 import { hexToU8a } from '@polkadot/util'
 import type { Built, Fork } from './engine.ts'
 import { stored } from './engine.ts'
-import type { Guard } from './guard.ts'
+import { type Guard, OfflineRead } from './guard.ts'
 import { mechanismIndexes, RUNTIME_CODE, toNumber, u16le } from './keys.ts'
 import { checkNames } from './names.ts'
 import type { Hex } from './store.ts'
@@ -96,7 +96,12 @@ class Reader {
       parts.map(async (part) => {
         const r = await this.guard.send('state_queryStorageAt', [part, this.hash])
         const got = new Map<Hex, Hex | null>(r[0]?.changes ?? [])
-        for (const k of part) this.#kv.set(k, answered(got, k))
+        for (const k of part) {
+          // a trimmed snapshot leaves out what it does not hold: the caller may then ask a node
+          if (this.guard.partial && !got.has(k))
+            throw new OfflineRead(`the snapshot does not hold the key ${k}`, k)
+          this.#kv.set(k, answered(got, k))
+        }
       }),
     )
   }

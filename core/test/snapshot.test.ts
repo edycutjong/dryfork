@@ -51,6 +51,22 @@ describe('a snapshot', () => {
     expect(await scan(alone, 100, key(5))).toEqual([key(9)])
   })
 
+  it('learns nothing about a prefix from a cursor that is past all of it', async () => {
+    const s = new Snapshot({ node: new FakeNode(STATE) })
+    const past = `0x${'ff'.repeat(33)}`
+    expect(await scan(s, 10, past)).toEqual([])
+    await expect(read(unpack(pack(s)), [key(1)])).rejects.toThrow(key(1))
+    // a cursor before the prefix asks for the same keys as none
+    expect(await scan(s, 10, '0x00')).toEqual([1, 2, 5, 9].map(key))
+  })
+
+  it('does not call a key empty when the node left it out of its answer', async () => {
+    const silent = new FakeNode(STATE)
+    silent.send = async () => [{ block: HASH, changes: [] }]
+    const s = new Snapshot({ node: silent })
+    await expect(s.send('state_getStorage', [key(1), HASH])).rejects.toThrow(key(1))
+  })
+
   it('reads what it lacks from the node, when there is one, and keeps it', async () => {
     const node = new FakeNode(STATE)
     const s = unpack(pack(await recorded())).over(node)

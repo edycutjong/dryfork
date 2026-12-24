@@ -9,6 +9,7 @@
  * it with the network off and given the same answer.
  */
 
+import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
@@ -119,7 +120,8 @@ const state = recorder.states.get(forkHash)!
 const code = state.kv.get(CODE as `0x${string}`)
 if (!code) throw new Error('no runtime among the reads')
 state.kv.delete(CODE as `0x${string}`)
-const wasm = gzipSync(Buffer.from(code.slice(2), 'hex'), { level: 9 })
+const raw = Buffer.from(code.slice(2), 'hex')
+const wasm = gzipSync(raw, { level: 9 })
 
 const { manifest, file } = await sealSnapshot(recorder, {
   netuid,
@@ -130,6 +132,8 @@ const { manifest, file } = await sealSnapshot(recorder, {
   head,
   runs: runs.map((r) => ({ text: r.text, result: essence(r).length.toString() })),
 })
+// the runtime goes in its own file: name the hash of that one, not of whichever another block in the state holds
+manifest.wasmSha256 = createHash('sha256').update(raw).digest('hex')
 
 // the same answers from the small file alone
 const small = await openSnapshot(manifest, file)

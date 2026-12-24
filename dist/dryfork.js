@@ -1226,7 +1226,12 @@ async function hiddenWeights(f, layer, netuid) {
   const mechanisms = toNumber(await effective(f, layer, "MechanismCountCurrent", u16le(netuid))) || 1;
   for (const i of mechanismIndexes(netuid, mechanisms)) {
     const prefix = f.entry(TIMELOCKED).under(u16le(i));
-    out.push(...await layer.getKeysPaged(prefix, 1e3, prefix));
+    for (let cursor = prefix; ; ) {
+      const page = await layer.getKeysPaged(prefix, 1e3, cursor);
+      out.push(...page);
+      if (page.length < 1e3) break;
+      cursor = page.at(-1);
+    }
   }
   return out;
 }
@@ -2278,6 +2283,7 @@ var init_results = __esm({
   "core/src/results.ts"() {
     "use strict";
     init_engine();
+    init_guard();
     init_keys();
     init_names();
     init_store();
@@ -2338,7 +2344,11 @@ var init_results = __esm({
           parts.map(async (part) => {
             const r = await this.guard.send("state_queryStorageAt", [part, this.hash]);
             const got = new Map(r[0]?.changes ?? []);
-            for (const k of part) this.#kv.set(k, answered(got, k));
+            for (const k of part) {
+              if (this.guard.partial && !got.has(k))
+                throw new OfflineRead(`the snapshot does not hold the key ${k}`, k);
+              this.#kv.set(k, answered(got, k));
+            }
           })
         );
       }
@@ -2893,6 +2903,10 @@ async function slotReports(netuid, a, b, floor = MOVED_ALPHA) {
   for (let uid = 0; uid < Math.max(a.pay.slots.length, b.pay.slots.length); uid++) {
     const x = a.pay.slots[uid] ?? none2(uid, b.pay.slots[uid].hotkey);
     const y = b.pay.slots[uid] ?? none2(uid, x.hotkey);
+    if (x.hotkey !== y.hotkey)
+      throw new NothingToMeasure(
+        `slot ${uid} holds another key after the change, so gains and losses cannot be compared slot by slot`
+      );
     const [before, after] = [paidTo(x), paidTo(y)];
     const values = both(va.perSubnet, vb.perSubnet, uid);
     const mech = Array.from({ length: mechanisms }, (_, id) => ({
@@ -3543,10 +3557,13 @@ async function verifySnapshot(s, m, guard, { sample: sample2 = 200, random = Mat
   const all = [...s.states].flatMap(
     ([hash, x]) => hash === m.blockHash ? [] : [...x.kv.keys()].filter((k) => k !== RUNTIME_CODE).map((k) => [hash, k])
   );
-  const picked = Array.from(
-    { length: Math.min(sample2, all.length) },
-    () => all[Math.floor(random() * all.length)]
-  );
+  const picked = [...all];
+  const size2 = Math.min(sample2, picked.length);
+  for (let i = 0; i < size2; i++) {
+    const j = i + Math.floor(random() * (picked.length - i));
+    [picked[i], picked[j]] = [picked[j], picked[i]];
+  }
+  picked.length = size2;
   for (const hash of new Set(picked.map(([h]) => h)))
     await check(hash, [...new Set(picked.filter(([h]) => h === hash).map(([, k]) => k))]);
   const expected = [...s.states.get(m.blockHash)?.kv.keys() ?? []];
@@ -3649,7 +3666,8 @@ var init_snapshot = __esm({
         const s = this.#at(hash);
         if (method === "state_getKeysPaged") {
           const [prefix, count, cursor] = p;
-          const from = cursor ?? prefix;
+          const from = cursor && cursor > prefix ? cursor : prefix;
+          if (!from.startsWith(prefix)) return [];
           const known = this.#page(s, prefix, count, from);
           if (known) return known;
           const keys2 = await this.#ask(method, p, `the keys after ${from}`, from);
@@ -3671,7 +3689,11 @@ var init_snapshot = __esm({
           }
           s.sorted = void 0;
         }
-        if (method === "state_getStorage") return this.#value(s, p[0]) ?? null;
+        if (method === "state_getStorage") {
+          const v = this.#value(s, p[0]);
+          if (v === void 0) throw new OfflineRead(`no answer holds the key ${p[0]}`, p[0]);
+          return v;
+        }
         const changes = keys.flatMap((k) => {
           const v = this.#value(s, k);
           return v === void 0 ? [] : [[k, v]];
@@ -4995,7 +5017,7 @@ async function startNode(o) {
         refused = asked.error;
         if (!refused) route = "trigger";
       }
-      return { netuid, ...await standing(), route, refused };
+      return { netuid, ...await standing(), lastEpoch: before.lastEpoch, route, refused };
     },
     /** one more block, with nobody's transaction but those already waiting */
     dryfork_block: async () => {
@@ -5407,7 +5429,9 @@ function safeEnvironment(n2, home, report, from = process.env) {
 }
 async function runGuarded(command2, n2) {
   checkCommand(command2, n2.url);
-  if (!checkFirstLine(command2[0]).python)
+  if (!STARTUP) throw new Unsafe("the Python guard is missing from this install, so nothing is started");
+  const { python } = checkFirstLine(command2[0]);
+  if (!python)
     console.error(
       `dryfork: ${command2[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`
     );
@@ -5428,7 +5452,7 @@ async function runGuarded(command2, n2) {
       );
     const refused = new Set(lines.filter((l) => l !== "loaded"));
     for (const line of refused) console.error(`dryfork: ${line}`);
-    return refused.size ? 5 : code2;
+    return refused.size || python && !lines.includes("loaded") ? 5 : code2;
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

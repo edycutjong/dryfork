@@ -49,7 +49,7 @@ runs:
         if [ -n "$CHANGE" ]; then
           # the option and its value; the value goes on as one word
           args=(what-if "${args[@]}" "${CHANGE%% *}" "${CHANGE#* }")
-          shown='{netuid, epochBlock, change: .change.text, lose: [.slots[] | select(.moved and .after < .before) | {uid, before, after, pct}], gain: ([.slots[] | select(.moved and .after > .before)] | length), control: (.control | {entries, equal, moved, movedEqual}), next}'
+          shown='{netuid, epochBlock, change: .change.text, lose: [.slots[] | select(.moved and .after < .before) | {uid, before, after, pct}], gain: ([.slots[] | select(.moved and .after > .before)] | length), control: (.control | {entries, equal, moved, movedEqual, differedWithoutTransactions: (.transactions.differWithout // 0)}), next}'
         else
           args=(prove "${args[@]}")
           shown='{netuid, block, verdict, entries, equal, moved, movedEqual, differences: (.differences | length), absent, spec, seconds, requests, throttled}'

@@ -173,7 +173,7 @@ function checkFirstLine(program: string): { python: boolean } {
 
 const STARTUP = ['../../python/src/dryfork/startup', '../python/src/dryfork/startup']
   .map((p) => fileURLToPath(new URL(p, import.meta.url)))
-  .find(existsSync)!
+  .find(existsSync)
 
 export function safeEnvironment(
   n: Pick<Running, 'url' | 'port'>,
@@ -211,7 +211,10 @@ export function safeEnvironment(
  */
 export async function runGuarded(command: readonly string[], n: Running): Promise<number> {
   checkCommand(command, n.url)
-  if (!checkFirstLine(command[0]!).python)
+  // without the hook's folder a program would start unguarded: refuse rather than warn
+  if (!STARTUP) throw new Unsafe('the Python guard is missing from this install, so nothing is started')
+  const { python } = checkFirstLine(command[0]!)
+  if (!python)
     console.error(
       `dryfork: ${command[0]} is not a Python program: only Python that it starts is guarded, and it can reach any address itself`,
     )
@@ -232,8 +235,9 @@ export async function runGuarded(command: readonly string[], n: Running): Promis
       )
     const refused = new Set(lines.filter((l) => l !== 'loaded'))
     for (const line of refused) console.error(`dryfork: ${line}`)
-    // a program may catch the refusal and end well; it still tried to leave its fork
-    return refused.size ? 5 : code
+    // a program may catch the refusal and end well; it still tried to leave its fork.
+    // Python that never reported in ran unguarded: that is not a pass either
+    return refused.size || (python && !lines.includes('loaded')) ? 5 : code
   } finally {
     rmSync(home, { recursive: true, force: true })
   }

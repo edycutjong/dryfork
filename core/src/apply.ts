@@ -189,7 +189,12 @@ export async function hiddenWeights(f: Fork, layer: Layer, netuid: number): Prom
   const mechanisms = toNumber(await effective(f, layer, 'MechanismCountCurrent', u16le(netuid))) || 1
   for (const i of mechanismIndexes(netuid, mechanisms)) {
     const prefix = f.entry(TIMELOCKED).under(u16le(i))
-    out.push(...(await layer.getKeysPaged(prefix, 1000, prefix)))
+    for (let cursor = prefix; ; ) {
+      const page = await layer.getKeysPaged(prefix, 1000, cursor)
+      out.push(...page)
+      if (page.length < 1000) break
+      cursor = page.at(-1)!
+    }
   }
   return out
 }
