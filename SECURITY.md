@@ -23,8 +23,8 @@ bring a key that holds anything.
 
 - The fork uses `//Alice`, a published development key, in a wallet folder made for the run. To act as a real account,
   the local node takes the call with no signature of that account: you need no one's key.
-- `dryfork up --wallet-home <dir>` writes that test wallet, named `alice`, under a folder you choose. It refuses (exit 5)
-  when a wallet file there holds any other key.
+- `dryfork up --wallet-home <dir>` writes that test wallet, named `alice`, under a folder you choose. It writes nothing and
+  refuses (exit 5) when the `alice` wallet there holds anything else.
 - `dryfork run` gives your program a new home folder with only the test wallet in it. Your other environment variables
   are passed on, and the program can still open any file by its full path. When the program is `btcli`, a command that
   names a wallet path, a hardware or extension signer, another network or a second endpoint is refused (exit 5).

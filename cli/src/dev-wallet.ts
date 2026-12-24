@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Unsafe } from '@dryfork/core'
 import { hexToU8a, u8aToHex } from '@polkadot/util'
@@ -53,22 +53,40 @@ export async function writeDevWallet(home: string): Promise<void> {
     [join('hotkeys', 'default'), secret],
     [join('hotkeys', 'defaultpub.txt'), open],
   ]
-  // a wallet of yours may be called "alice" too: every file is looked at before any is written
+  // a wallet of yours may be called "alice" too: the whole folder is looked at before anything is written
+  const ours = new Set(['hotkeys', ...files.map(([name]) => name)])
+  for (const name of [...listed(folder), ...listed(join(folder, 'hotkeys')).map((n) => join('hotkeys', n))])
+    if (!ours.has(name)) refuse(join(folder, name), 'is not a file of the public test wallet')
   for (const [name] of files) keepOtherKeys(join(folder, name), open.ss58Address)
   mkdirSync(join(folder, 'hotkeys'), { recursive: true, mode: 0o700 })
   for (const [name, value] of files) writeFileSync(join(folder, name), JSON.stringify(value), { mode: 0o600 })
 }
 
-/** Throws when the file exists and is anything but the test key: an encrypted or unreadable file included. */
+const missing = (e: unknown) => (e as NodeJS.ErrnoException).code === 'ENOENT'
+
+const listed = (folder: string): string[] => {
+  try {
+    return readdirSync(folder)
+  } catch (e) {
+    if (missing(e)) return []
+    throw e
+  }
+}
+
+function refuse(file: string, why: string): never {
+  throw new Unsafe(`${file} ${why}. dryfork writes nothing there: give --wallet-home a new folder`)
+}
+
+/** Refuses a file that exists and is anything but the test key: a link, an encrypted or an unreadable file included. */
 function keepOtherKeys(file: string, ours: string): void {
   let theirs: unknown
   try {
+    // a link would carry the write somewhere else
+    if (lstatSync(file).isSymbolicLink()) refuse(file, 'is a link')
     theirs = JSON.parse(readFileSync(file, 'utf8'))?.ss58Address
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return
+    if (missing(e)) return
+    if (e instanceof Unsafe) throw e
   }
-  if (theirs !== ours)
-    throw new Unsafe(
-      `${file} holds a key that is not the public test key. dryfork does not overwrite it: give --wallet-home a new folder`,
-    )
+  if (theirs !== ours) refuse(file, 'holds a key that is not the public test key')
 }

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -16,6 +16,24 @@ describe('the test wallet', () => {
     const home = mkdtempSync(join(tmpdir(), 'dryfork-wallet-'))
     await writeDevWallet(home)
     await expect(writeDevWallet(home)).resolves.toBeUndefined()
+  })
+
+  it.each([['other hotkeys only', 'miner1']])('is not added to a folder with %s', async (_, hotkey) => {
+    const home = mkdtempSync(join(tmpdir(), 'dryfork-wallet-'))
+    const folder = join(home, '.bittensor', 'wallets', 'alice')
+    mkdirSync(join(folder, 'hotkeys'), { recursive: true })
+    writeFileSync(join(folder, 'hotkeys', hotkey), 'theirs')
+    await expect(writeDevWallet(home)).rejects.toMatchObject({ name: 'Unsafe' })
+    expect(() => readFileSync(join(folder, 'coldkey'))).toThrow()
+  })
+
+  it('is never written through a link', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'dryfork-wallet-'))
+    const folder = join(home, '.bittensor', 'wallets', 'alice')
+    mkdirSync(folder, { recursive: true })
+    symlinkSync(join(home, 'elsewhere'), join(folder, 'coldkey'))
+    await expect(writeDevWallet(home)).rejects.toMatchObject({ name: 'Unsafe' })
+    expect(() => readFileSync(join(home, 'elsewhere'))).toThrow()
   })
 
   it.each([
@@ -51,6 +69,7 @@ describe('a command for the fork', () => {
     'btcli tx transfer -w/real/wallet',
     'btcli wallet list -yp /Users/me/.bittensor/wallets',
     'btcli subnets list -yn finney',
+    'btcli wallet list --wallet.name /real/wallet',
     'python -m bittensor.cli.main --network finney subnets list',
     'env A=1 B=2 C=3 btcli --network finney subnets list',
     'uv run python -I x.py',
@@ -68,6 +87,8 @@ describe('a command for the fork', () => {
     expect(line('cd x && btcli wallet list --wallet-path /real')).toThrow('does not open a wallet')
     expect(line('python -E x.py')).toThrow('start-up files')
     expect(line('btcli subnets list | head')).not.toThrow()
+    expect(line('btcli subnets list | sort -rn | grep -in alpha')).not.toThrow()
+    expect(line('echo x | btcli wallet list -yp /real')).toThrow('on its own')
   })
 
   it.each([

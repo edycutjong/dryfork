@@ -90,8 +90,17 @@ export function control<T>(
 /** options of btcli that could take a program away from its fork, or to a real key */
 const NETWORKS = ['--network', '--networks', '--chain', '--url', '--rpc-url', '--extension-bridge', '-n']
 const FALLBACKS = ['--fallback-endpoints', '--archive-endpoints']
-const WALLETS = ['--wallet-path', '-p']
-const NAMES = ['--wallet', '--wallet-name', '--pq-wallet-name', '--wallet-hotkey', '-w', '-H']
+const WALLETS = ['--wallet-path', '--wallet.path', '-p']
+const NAMES = [
+  '--wallet',
+  '--wallet.name',
+  '--wallet-name',
+  '--pq-wallet-name',
+  '--wallet-hotkey',
+  '-w',
+  '-H',
+]
+const BTCLI = /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/
 /** each of these signs with a key that is not the test wallet's, or opens a store of real ones */
 const REAL_KEYS =
   /^--(signer|signer-address|ledger|ledger-.+|extension-.+|macos-password|keychain-password|wallet-password.*|pq-wallet-password.*)$/
@@ -124,12 +133,19 @@ export function checkCommand(command: readonly string[], url: string): void {
       )
   })
   // the options of any other program are its own business: the guard and the empty home cover those
-  if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return
+  if (!words.some((w) => BTCLI.test(w))) return
+  // short options written together, as in -yp, would slip a wallet or a network past the checks below. Only
+  // what follows btcli in its own part of a shell line: "| sort -rn" is another program's
+  const parts = shell ? command.flatMap((a) => a.split(/[;&|()]+/)).map((a) => a.split(/[\s"']+/)) : [command]
+  for (const part of parts) {
+    const at = part.findIndex((w) => BTCLI.test(w))
+    const together =
+      at < 0 ? undefined : part.slice(at + 1).find((w) => /^-(?![npwH])[A-Za-z]+[npwH]/.test(w))
+    if (together)
+      throw new Unsafe(`${together}: inside "dryfork run", write each short option of btcli on its own`)
+  }
   for (let i = 0; i < words.length; i++) {
     const word = words[i]!
-    // short options written together, as in -yp, would slip a wallet or a network past the checks below
-    if (/^-(?![npwH])[A-Za-z]+[npwH]/.test(word))
-      throw new Unsafe(`${word}: inside "dryfork run", write each short option of btcli on its own`)
     // --name=value, --name value, -n value and -nvalue are all the same to btcli
     const [, name, inline] =
       /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? ([word, word, undefined] as const)

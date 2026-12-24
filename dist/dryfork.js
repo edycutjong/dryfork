@@ -4884,7 +4884,7 @@ var init_cache = __esm({
 });
 
 // cli/src/dev-wallet.ts
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join as join2 } from "node:path";
 import { hexToU8a as hexToU8a11, u8aToHex as u8aToHex10 } from "@polkadot/util";
 import {
@@ -4918,23 +4918,28 @@ async function writeDevWallet(home) {
     [join2("hotkeys", "default"), secret],
     [join2("hotkeys", "defaultpub.txt"), open]
   ];
+  const ours = /* @__PURE__ */ new Set(["hotkeys", ...files.map(([name2]) => name2)]);
+  for (const name2 of [...listed(folder2), ...listed(join2(folder2, "hotkeys")).map((n2) => join2("hotkeys", n2))])
+    if (!ours.has(name2)) refuse(join2(folder2, name2), "is not a file of the public test wallet");
   for (const [name2] of files) keepOtherKeys(join2(folder2, name2), open.ss58Address);
   mkdirSync(join2(folder2, "hotkeys"), { recursive: true, mode: 448 });
   for (const [name2, value2] of files) writeFileSync(join2(folder2, name2), JSON.stringify(value2), { mode: 384 });
 }
+function refuse(file, why) {
+  throw new Unsafe(`${file} ${why}. dryfork writes nothing there: give --wallet-home a new folder`);
+}
 function keepOtherKeys(file, ours) {
   let theirs;
   try {
+    if (lstatSync(file).isSymbolicLink()) refuse(file, "is a link");
     theirs = JSON.parse(readFileSync(file, "utf8"))?.ss58Address;
   } catch (e) {
-    if (e.code === "ENOENT") return;
+    if (missing(e)) return;
+    if (e instanceof Unsafe) throw e;
   }
-  if (theirs !== ours)
-    throw new Unsafe(
-      `${file} holds a key that is not the public test key. dryfork does not overwrite it: give --wallet-home a new folder`
-    );
+  if (theirs !== ours) refuse(file, "holds a key that is not the public test key");
 }
-var DEV_PHRASE, DEV_WALLET, address, asBtcliKey;
+var DEV_PHRASE, DEV_WALLET, address, asBtcliKey, missing, listed;
 var init_dev_wallet = __esm({
   "cli/src/dev-wallet.ts"() {
     "use strict";
@@ -4949,6 +4954,15 @@ var init_dev_wallet = __esm({
       const out = secret.slice();
       for (let i = 0; i < 32; i++, scalar >>= 8n) out[i] = Number(scalar & 255n);
       return out;
+    };
+    missing = (e) => e.code === "ENOENT";
+    listed = (folder2) => {
+      try {
+        return readdirSync(folder2);
+      } catch (e) {
+        if (missing(e)) return [];
+        throw e;
+      }
     };
   }
 });
@@ -5524,7 +5538,7 @@ var init_proof_list = __esm({
 
 // cli/src/run.ts
 import { spawn } from "node:child_process";
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync, readFileSync as readFileSync3, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { homedir as homedir3, tmpdir } from "node:os";
 import { basename, delimiter, join as join3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5538,7 +5552,7 @@ function announce(n2) {
   return () => rmSync(file, { force: true });
 }
 function findRunning(port) {
-  const files = existsSync2(folder()) ? readdirSync(folder()).filter((f) => f.endsWith(".json")) : [];
+  const files = existsSync2(folder()) ? readdirSync2(folder()).filter((f) => f.endsWith(".json")) : [];
   const nodes = files.flatMap((f) => {
     const n2 = JSON.parse(readFileSync3(join3(folder(), f), "utf8"));
     if (alive(n2.pid)) return [n2];
@@ -5585,11 +5599,16 @@ function checkCommand(command2, url) {
         `"${word} ${flag}" skips Python's start-up files, and with them the guard that keeps this program on its fork`
       );
   });
-  if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return;
+  if (!words.some((w) => BTCLI.test(w))) return;
+  const parts = shell ? command2.flatMap((a) => a.split(/[;&|()]+/)).map((a) => a.split(/[\s"']+/)) : [command2];
+  for (const part of parts) {
+    const at2 = part.findIndex((w) => BTCLI.test(w));
+    const together = at2 < 0 ? void 0 : part.slice(at2 + 1).find((w) => /^-(?![npwH])[A-Za-z]+[npwH]/.test(w));
+    if (together)
+      throw new Unsafe(`${together}: inside "dryfork run", write each short option of btcli on its own`);
+  }
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
-    if (/^-(?![npwH])[A-Za-z]+[npwH]/.test(word))
-      throw new Unsafe(`${word}: inside "dryfork run", write each short option of btcli on its own`);
     const [, name2, inline] = /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? [word, word, void 0];
     const value2 = inline ?? words[i + 1] ?? "";
     if (NETWORKS.includes(name2) && value2 !== url)
@@ -5676,7 +5695,7 @@ async function runGuarded(command2, n2) {
     rmSync(home, { recursive: true, force: true });
   }
 }
-var folder, alive, NETWORKS, FALLBACKS, WALLETS, NAMES, REAL_KEYS, isPython, skipsStartup, PYTHON, STARTUP;
+var folder, alive, NETWORKS, FALLBACKS, WALLETS, NAMES, BTCLI, REAL_KEYS, isPython, skipsStartup, PYTHON, STARTUP;
 var init_run = __esm({
   "cli/src/run.ts"() {
     "use strict";
@@ -5694,8 +5713,17 @@ var init_run = __esm({
     };
     NETWORKS = ["--network", "--networks", "--chain", "--url", "--rpc-url", "--extension-bridge", "-n"];
     FALLBACKS = ["--fallback-endpoints", "--archive-endpoints"];
-    WALLETS = ["--wallet-path", "-p"];
-    NAMES = ["--wallet", "--wallet-name", "--pq-wallet-name", "--wallet-hotkey", "-w", "-H"];
+    WALLETS = ["--wallet-path", "--wallet.path", "-p"];
+    NAMES = [
+      "--wallet",
+      "--wallet.name",
+      "--wallet-name",
+      "--pq-wallet-name",
+      "--wallet-hotkey",
+      "-w",
+      "-H"
+    ];
+    BTCLI = /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/;
     REAL_KEYS = /^--(signer|signer-address|ledger|ledger-.+|extension-.+|macos-password|keychain-password|wallet-password.*|pq-wallet-password.*)$/;
     isPython = (program) => /^(python|pypy)[\d.]*(\.exe)?$/.test(basename(program));
     skipsStartup = (args) => {
@@ -6051,15 +6079,15 @@ async function main(argv) {
     const node2 = findRunning(port);
     return command2 === "as" ? callAs(node2, second, theirs, values.json) : delegate(node2, second, values.json);
   }
-  const listed = command2 === "prove" && (values.row !== void 0 || values.set !== void 0);
-  const rows = listed ? pickRows(proofList(new URL("evidence/", PACKAGE)), {
+  const listed2 = command2 === "prove" && (values.row !== void 0 || values.set !== void 0);
+  const rows = listed2 ? pickRows(proofList(new URL("evidence/", PACKAGE)), {
     ...values.row !== void 0 && { row: values.row },
     ...values.set?.[0] !== void 0 && { set: values.set[0] }
   }) : [];
   const past = command2 === "replay" ? Number(second) : void 0;
   if (past !== void 0 && !(/^\d+$/.test(second) && past > 1))
     throw new Usage(`replay needs a block number, for example: dryfork replay 9780113`);
-  const netuid = listed || past ? 0 : wholeNumber("netuid", values.netuid);
+  const netuid = listed2 || past ? 0 : wholeNumber("netuid", values.netuid);
   const limit = lossLimit(values["fail-if-loss"]);
   const change2 = command2 === "what-if" ? parseChange(changeText(values)) : void 0;
   const build = command2 === "upgrade" && values.wasm !== void 0 ? localBuild(values.wasm) : void 0;
@@ -6067,7 +6095,7 @@ async function main(argv) {
     throw new Usage("--wasm takes the place of --from and --to: the control runs the block's own runtime");
   if (values["no-migrations"] && !build) throw new Usage("--no-migrations needs --wasm");
   const versions = command2 === "upgrade" && !build ? [values.from, values.to].map(release) : [];
-  const block = command2 === "prove" && !listed || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
+  const block = command2 === "prove" && !listed2 || values.block !== void 0 ? wholeNumber("block", values.block) : void 0;
   if (values.mode !== void 0 && values.mode !== "tempo" && values.mode !== "rewind")
     throw new Usage(`--mode is rewind or tempo, not "${values.mode}"`);
   const tempo = values.mode === "tempo";
@@ -6075,10 +6103,10 @@ async function main(argv) {
   if (tempo && (values.offline || values.snapshot))
     throw new Usage("--mode tempo reads what other subnets need too: no snapshot holds that");
   const blocks = values.blocks === void 0 ? void 0 : wholeNumber("blocks", values.blocks);
-  const canUseSnapshot = command2 === "what-if" || command2 === "up" || command2 === "prove" && !listed;
+  const canUseSnapshot = command2 === "what-if" || command2 === "up" || command2 === "prove" && !listed2;
   if (!canUseSnapshot && (values.offline || values.snapshot && command2 !== "snapshot"))
     throw new Usage(
-      `${command2}${listed ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
+      `${command2}${listed2 ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
     );
   const say = (text2) => console.error(`  ${text2}`);
   const folder2 = values.snapshot ?? fileURLToPath2(new URL(`snapshots/${netuid}/`, PACKAGE));
@@ -6153,7 +6181,7 @@ async function main(argv) {
       const codes = reports.map((r) => isPassedOver(r) ? 0 : reportCode(r, limit));
       return codes.includes(4) ? 4 : codes.includes(7) ? 7 : 0;
     }
-    if (listed) {
+    if (listed2) {
       const done = values.out ? finished(values.out) : /* @__PURE__ */ new Map();
       const { version } = JSON.parse(readFileSync4(PACKAGE, "utf8"));
       for (const row of rows.filter((r) => !done.has(r.id))) {

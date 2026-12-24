@@ -115,7 +115,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 266 TypeScript and 23 Python                                                                                                                                      |
+| Tests on recorded chain data, no network | 269 TypeScript and 23 Python                                                                                                                                      |
 | Lines of `core` and `cli` the tests run  | 84.2%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
@@ -130,8 +130,8 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | A key the snapshot lacks is named, never read as empty    | a silent zero would give a wrong pay report    | [`core/test/snapshot.test.ts:37`](core/test/snapshot.test.ts#L37) |
 | A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
 | A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
-| The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:83`](cli/test/offline.test.ts#L83)     |
-| A guarded program cannot reach a public host              | the SDK falls back to mainnet by itself        | [`cli/test/run.test.ts:185`](cli/test/run.test.ts#L185)           |
+| The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
+| A guarded program cannot reach a public host              | the SDK falls back to mainnet by itself        | [`cli/test/run.test.ts:206`](cli/test/run.test.ts#L206)           |
 
 ### Honest limits
 
@@ -163,7 +163,7 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 266 tests on recorded chain data, no network
+npm test                                    # 269 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
