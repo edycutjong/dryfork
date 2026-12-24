@@ -40,6 +40,25 @@ describe('a released runtime', () => {
     await expect(fetchRelease(601, site({ spec_version: 601 }, code))).rejects.toThrow(Integrity)
   })
 
+  it('may carry a deployment record in place of the manifest, as v502 does', async () => {
+    const digest = async (wasm: Uint8Array) => ({ sha256: `0x${await sha256(wasm)}` })
+    const hotfix = (files: Record<string, object>, wasm = code) => ({
+      fetcher: async (url: string) => {
+        const name = url.split('/').at(-1)!
+        if (name === 'subtensor.wasm') return new Response(wasm.slice())
+        return files[name] ? Response.json(files[name]) : new Response('', { status: 404 })
+      },
+    })
+    const files = {
+      'deployment.json': { spec_version: 502, first_mainnet_block: 9695241 },
+      'subtensor-digest.json': await digest(code),
+    }
+    expect(await fetchRelease(502, hotfix(files))).toMatchObject({ spec: 502, proposed: 9695236 })
+    await expect(fetchRelease(502, hotfix(files, new Uint8Array([1])))).rejects.toThrow(Integrity)
+    await expect(fetchRelease(507, hotfix(files))).rejects.toThrow(Integrity)
+    await expect(fetchRelease(999, hotfix({}))).rejects.toThrow(/there is no release v999/)
+  })
+
   it('is not downloaded twice', async () => {
     const { asked, fetcher } = site(await manifest(), code)
     await fetchRelease(601, { fetcher, cache: { load: async () => code, save: async () => {} } })

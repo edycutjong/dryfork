@@ -57,16 +57,49 @@ export async function releasesBetween(from: number, to: number, fetcher: Fetch =
   return [...found].filter((v) => v >= from && v <= to).sort((a, b) => a - b)
 }
 
-/** A released runtime. Its hash must be the one in the release's own upgrade manifest, or it does not run. */
+interface Named {
+  spec: unknown
+  sha256: string
+  proposed: number
+}
+/**
+ * What a release says about itself. Most carry the manifest of the vote. One published after it had gone live (v502, for
+ * example) carries a deployment record and the build's digest instead: the version, the block and the same kind of hash.
+ */
+async function manifestOf(at: string, name: string, fetcher: Fetch): Promise<Named> {
+  const r = await fetcher(`${at}/upgrade-manifest.json`)
+  if (r.status !== 404) {
+    if (!r.ok) throw new NodeUnavailable(`GitHub answered ${r.status} for ${name}`)
+    const m: any = await r.json()
+    return {
+      spec: m.spec_version,
+      sha256: String(m.wasm_sha256 ?? ''),
+      proposed: Number(m.proposal?.blockHeight ?? 0),
+    }
+  }
+  const [live, digest]: any[] = await Promise.all(
+    ['deployment.json', 'subtensor-digest.json'].map(async (f) =>
+      (await get(`${at}/${f}`, name, fetcher)).json(),
+    ),
+  )
+  return {
+    spec: live.spec_version,
+    sha256: String(digest.sha256 ?? ''),
+    // a few blocks earlier, so that the search for the first block starts under the version before
+    proposed: Math.max(0, Number(live.first_mainnet_block ?? 0) - 5),
+  }
+}
+
+/** A released runtime. Its hash must be the one the release itself names, or it does not run. */
 export async function fetchRelease(
   spec: number,
   { cache, fetcher = fetch }: { cache?: CodeCache; fetcher?: Fetch } = {},
 ): Promise<Release> {
   const name = `v${spec}`
   const at = `${RELEASES}/download/${name}`
-  const manifest: any = await (await get(`${at}/upgrade-manifest.json`, name, fetcher)).json()
-  const expected = String(manifest.wasm_sha256 ?? '').replace(/^0x/, '')
-  if (!/^[0-9a-f]{64}$/.test(expected) || manifest.spec_version !== spec)
+  const named = await manifestOf(at, name, fetcher)
+  const expected = named.sha256.replace(/^0x/, '')
+  if (!/^[0-9a-f]{64}$/.test(expected) || named.spec !== spec)
     throw new Integrity(`the manifest of release ${name} does not name its runtime`)
   let code = await cache?.load(expected)
   if (!code) {
@@ -81,7 +114,7 @@ export async function fetchRelease(
   return {
     spec,
     sha256: expected,
-    proposed: Number(manifest.proposal?.blockHeight ?? 0),
+    proposed: named.proposed,
     code: u8aToHex(code),
   }
 }
