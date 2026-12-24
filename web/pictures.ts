@@ -6,12 +6,72 @@ type Pt = readonly [number, number]
 const f = (n: number) => n.toFixed(1)
 const n = (x: number) => x.toLocaleString('en-US')
 
-/** a picture that is only looked at: relative steps of a tenth, and nothing a script would need */
-export const still = (svg: string) =>
+/** the points of a line that matter: without the others it moves by less than `off` (Ramer, Douglas and Peucker) */
+function fewer(p: readonly Pt[], off: number): Pt[] {
+  const keep = new Set([0, p.length - 1])
+  const parts: [number, number][] = [[0, p.length - 1]]
+  for (let part = parts.pop(); part; part = parts.pop()) {
+    const [i, j] = part
+    const [[ax, ay], [bx, by]] = [p[i]!, p[j]!]
+    const long = Math.hypot(bx - ax, by - ay)
+    let [far, most] = [i, off]
+    for (let k = i + 1; k < j; k++) {
+      const [x, y] = p[k]!
+      const away = long
+        ? Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / long
+        : Math.hypot(x - ax, y - ay)
+      if (away > most) [far, most] = [k, away]
+    }
+    if (far === i) continue
+    keep.add(far)
+    parts.push([i, far], [far, j])
+  }
+  return [...keep].sort((x, y) => x - y).map((k) => p[k]!)
+}
+
+/**
+ * A contour line: its corners, each rounded off from the middle of one side to the middle of the next. With the corners
+ * on whole units the middles are exact, so the short form of the curve (T) can name the middles alone.
+ */
+function contour(line: string): string {
+  const [first, ...curves] = line.slice(1).split('Q')
+  const pair = (at: string) => at.trim().split(/[ ,]+/).map(Number)
+  const ends = curves.map(pair)
+  if (ends.some((c) => c.length !== 4)) return line
+  const corners = [pair(first!), ...ends.map((c) => c.slice(0, 2)), ends.at(-1)!.slice(2)] as unknown as Pt[]
+  const [start, ...rest] = fewer(corners, 1).map(([x, y]): Pt => [Math.round(x), Math.round(y)])
+  const last = rest.pop()!
+  if (!rest.length) return `M${start!.join(' ')}L${last.join(' ')}`
+  const middle = (i: number) => {
+    const [[ax, ay], [bx, by]] = [rest[i]!, rest[i + 1]!]
+    return `${(ax + bx) / 2} ${(ay + by) / 2}`
+  }
+  const middles = rest.slice(1).map((_, i) => middle(i))
+  const at = (i: number) => middles[i] ?? last.join(' ')
+  return `M${start!.join(' ')}Q${rest[0]!.join(' ')} ${at(0)}${rest
+    .slice(1)
+    .map((_, i) => `T${at(i + 1)}`)
+    .join('')}`
+}
+
+/** a picture that is only looked at: the points that matter, as relative steps of a tenth, and nothing a script needs */
+export const still = (svg: string, off = 0.2) =>
   svg.replace(/ data-(on-main|own|uid)="[^"]*"/g, '').replace(/ d="(M[^"C]+)"/g, (_, d: string) => {
     let [x, y] = [0, 0]
     const tenth = (v: number) => String(Math.round(v) / 10).replace(/^(-?)0\./, '$1.')
-    const steps = [...d.matchAll(/([MLQ])([^MLQ]+)/g)].map(([, kind, list]) => {
+    const lines = d
+      .split(/(?=M)/)
+      .map((line) => {
+        if (line.includes('Q')) return contour(line)
+        if (line.includes('Z')) return line
+        const points = line.slice(1).split('L')
+        const all = points.map((at) => at.trim().split(/[ ,]+/).map(Number) as unknown as Pt)
+        return `M${fewer(all, off)
+          .map((at) => at.join(' '))
+          .join('L')}`
+      })
+      .join('')
+    const steps = [...lines.matchAll(/([MLQT])([^MLQT]+)/g)].map(([, kind, list]) => {
       const [px, py] = [x, y]
       const all = list!
         .trim()
@@ -211,6 +271,7 @@ export function proof(rows: ProofRow[]): string {
   const values = rows.reduce((sum, r) => sum + r.entries, 0)
   return still(
     `<svg class="proof-river" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMaxYMid meet" role="img" aria-label="${rows.length} threads, one for each past epoch that was run again, in ${specs.length} branches, one for each runtime version. ${n(values)} values were compared and every thread ends in solid blue: equal to mainnet."><g class="ran-bed">${threads.map((t) => t.bed).join('')}</g><g class="ran">${threads.map((t) => t.dry).join('')}</g><g class="is-equal">${threads.map((t) => t.wet).join('')}</g><g class="versions">${labels}</g></svg>`,
+    0.4, // its threads are two units wide
   )
 }
 
@@ -334,7 +395,7 @@ export const subnets128 = (): string => {
   const paths = Array.from({ length: 128 }, (_, i) => {
     const left = i >= 110
     const cut = i >= 125
-    const down = left ? 74 + (i - 110) * 8 + (cut ? 84 : 0) : 0
+    const down = left ? 118 + (i - 110) * 4 + (cut ? 96 : 0) : 0
     const at = Array.from({ length: 87 }, (_, j) => {
       const x = j * 16 - 90
       const u = Math.max(0, Math.min(1, (x - 430 - (127 - i) * (left ? 9 : 0)) / 640))
@@ -352,7 +413,7 @@ export const subnets128 = (): string => {
     return `<path${cut ? ' class="cut"' : left ? ' class="left"' : ''} d="M${line.slice(cut ? parts : 0).join('L')}"/>`
   }).join('')
   return still(
-    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1316" y="160">110 kept the default</text><text class="left" x="1316" y="402">15 left it</text><text class="cut" x="1316" y="544">3 cut miners to the floor</text><text class="cut most" x="1313" y="618">41% → 33%</text></svg>`,
+    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1316" y="160">110 kept the default</text><path class="both" d="M1294 392L1306 392L1306 573L1294 573"/><text class="left" x="1322" y="420">18 left it</text><text class="cut" x="1322" y="524">3 of them cut miners</text><text class="cut most" x="1319" y="598">41% → 33%</text></svg>`,
   )
 }
 
