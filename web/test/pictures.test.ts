@@ -51,9 +51,10 @@ describe('pictures drawn from the evidence', () => {
   })
 
   it('counts 110, 18 and 3 of 128 subnets', () => {
-    expect(count(subnets128(), /<path/g)).toBe(128)
-    expect(count(subnets128(), /class="(left|cut)"/g)).toBe(18)
-    expect(count(subnets128(), /class="cut"/g)).toBe(3)
+    // the extra one is the stretch in which the three that turn red still lie in the river
+    expect(count(subnets128(), /<path/g)).toBe(128 + 1)
+    expect(count(subnets128(), /<path class="(left|cut)"/g)).toBe(18)
+    expect(count(subnets128(), /<path class="cut"/g)).toBe(3)
   })
 
   it('draws the three moves without ids or numbers a script would need', () => {

@@ -90,9 +90,12 @@ pre {
 .proof-river path {
   fill: none;
 }
+.proof-river .ran-bed path {
+  stroke: #cfb5cd;
+}
 .proof-river .ran path {
   stroke: var(--after);
-  stroke-dasharray: 26 7 6 7;
+  stroke-dasharray: 60 7 6 7;
 }
 .proof-river .is-equal path {
   stroke: var(--before);
@@ -105,7 +108,7 @@ pre {
   stroke: var(--before);
 }
 .proof-river text {
-  font: italic 900 24px var(--display);
+  font: 700 25px var(--body);
   font-variant-numeric: lining-nums tabular-nums;
   fill: var(--before);
 }
@@ -206,4 +209,8 @@ pre {
 }
 .same-epoch.play .long {
   animation: run 2.6s linear both;
+}
+
+.pair {
+  white-space: nowrap;
 }

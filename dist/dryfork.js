@@ -3647,7 +3647,7 @@ async function openSnapshot(m, file) {
     );
   return unpack(await through(file, new DecompressionStream("gzip")));
 }
-async function verifySnapshot(s, m, guard, { sample: sample2 = 200, random = Math.random } = {}) {
+async function verifySnapshot(s, m, guard, { sample = 200, random = Math.random } = {}) {
   const different = [];
   const check = async (hash, keys) => {
     const { kv } = s.states.get(hash);
@@ -3662,7 +3662,7 @@ async function verifySnapshot(s, m, guard, { sample: sample2 = 200, random = Mat
     ([hash, x]) => hash === m.blockHash ? [] : [...x.kv.keys()].filter((k) => k !== RUNTIME_CODE).map((k) => [hash, k])
   );
   const picked = [...all];
-  const size2 = Math.min(sample2, picked.length);
+  const size2 = Math.min(sample, picked.length);
   for (let i = 0; i < size2; i++) {
     const j = i + Math.floor(random() * (picked.length - i));
     [picked[i], picked[j]] = [picked[j], picked[i]];
@@ -4407,10 +4407,38 @@ function threads(r) {
   if (before > DUST || after > DUST) shown2.push({ uid: "withheld", before, after });
   return shown2;
 }
+function worn(points, reach) {
+  const raw = Array.from({ length: 401 }, (_, i) => at(points, i / 400));
+  const far = [0];
+  for (let i = 1; i < raw.length; i++)
+    far.push(far[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const n2 = Math.max(24, Math.round(far.at(-1) / 6));
+  let k = 0;
+  let line = Array.from({ length: n2 + 1 }, (_, i) => {
+    const d = far.at(-1) * i / n2;
+    while (k < raw.length - 2 && far[k + 1] < d) k++;
+    const u = (d - far[k]) / (far[k + 1] - far[k] || 1);
+    return [raw[k][0] + (raw[k + 1][0] - raw[k][0]) * u, raw[k][1] + (raw[k + 1][1] - raw[k][1]) * u];
+  });
+  for (let pass = 2 * (reach / 6) ** 2; pass > 0; pass--)
+    line = line.map((p, i) => {
+      if (i === 0 || i === n2) return p;
+      const [a, b] = [line[i - 1], line[i + 1]];
+      return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
+    });
+  return line;
+}
+function courses(shape) {
+  const reach = shape.water * 0.36;
+  const river2 = worn([...shape.trunk, ...shape.main.slice(1)], reach);
+  const [x, y] = shape.trunk.at(-1);
+  const away = river2.map((p) => Math.hypot(p[0] - x, p[1] - y));
+  const fork = away.indexOf(Math.min(...away));
+  return { river: river2, fork, dry: worn([river2[fork], ...shape.dry.slice(1)], reach) };
+}
 function contours(shape, seed) {
-  const pts = [...sample(shape.trunk, 30), ...sample(shape.main, 40), ...sample(shape.dry, 40)].map(
-    (s) => s.p
-  );
+  const { river: river2, dry } = courses(shape);
+  const pts = [...river2, ...dry].filter((_, i) => i % 3 === 0);
   const height = (x, y) => {
     let s = 0;
     for (const p of pts) s += Math.exp(-Math.hypot(p[0] - x, p[1] - y) / 26);
@@ -4418,43 +4446,65 @@ function contours(shape, seed) {
     return d * 0.9 + 36 * Math.sin(x / 104 + 1.2 * Math.sin(y / 91) + seed) + 29 * Math.sin(y / 67 + x / 180) + 13 * Math.sin((x - y) / 57);
   };
   const g = shape.grid ?? (shape.w > 600 ? 10 : 8);
-  const nx = Math.ceil(shape.w / g) + 2;
-  const ny = Math.ceil(shape.h / g) + 2;
+  const off = shape.bleed ?? 0;
+  const nx = Math.ceil((shape.w + 2 * off) / g) + 2;
+  const ny = Math.ceil((shape.h + 2 * off) / g) + 2;
   const field = Array.from(
     { length: ny },
-    (_, j) => Array.from({ length: nx }, (_2, i) => height(i * g, j * g))
+    (_, j) => Array.from({ length: nx }, (_2, i) => height(i * g - off, j * g - off))
   );
   let out = "";
   for (let level = -20, k = 0; level < 520; level += 22, k++) {
-    let d = "";
+    const point = /* @__PURE__ */ new Map();
+    const next = /* @__PURE__ */ new Map();
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
-        const v = [field[j][i], field[j][i + 1], field[j + 1][i + 1], field[j + 1][i]];
-        const c = [
-          [i, j],
-          [i + 1, j],
-          [i + 1, j + 1],
-          [i, j + 1]
-        ];
-        const q = [];
-        for (let e = 0; e < 4; e++) {
-          const a = v[e];
-          const b = v[(e + 1) % 4];
-          if (a < level !== b < level) {
-            const u = (level - a) / (b - a);
-            const p = c[e];
-            const r = c[(e + 1) % 4];
-            q.push(`${f1((p[0] + (r[0] - p[0]) * u) * g)},${f1((p[1] + (r[1] - p[1]) * u) * g)}`);
-          }
+        const met = [];
+        for (const [di, dj, right] of [
+          [0, 0, true],
+          [1, 0, false],
+          [0, 1, true],
+          [0, 0, false]
+        ]) {
+          const [x, y] = [i + di, j + dj];
+          const a = field[y][x];
+          const b = right ? field[y][x + 1] : field[y + 1][x];
+          if (a < level === b < level) continue;
+          const u = (level - a) / (b - a);
+          const key2 = `${x},${y},${right}`;
+          point.set(key2, [(x + (right ? u : 0)) * g - off, (y + (right ? 0 : u)) * g - off]);
+          met.push(key2);
         }
-        for (let e = 0; e + 1 < q.length; e += 2) d += `M${q[e]}L${q[e + 1]}`;
+        for (let e = 0; e + 1 < met.length; e += 2)
+          for (const [a, b] of [
+            [met[e], met[e + 1]],
+            [met[e + 1], met[e]]
+          ])
+            next.set(a, [...next.get(a) ?? [], b]);
       }
+    let d = "";
+    const seen = /* @__PURE__ */ new Set();
+    for (const start of [...next.keys()].sort((a, b) => next.get(a).length - next.get(b).length)) {
+      if (seen.has(start)) continue;
+      const line = [];
+      for (let key2 = start; key2; key2 = next.get(key2).find((x) => !seen.has(x))) {
+        seen.add(key2);
+        line.push(point.get(key2));
+      }
+      if (line.length < 3) continue;
+      if (next.get(start).length === 2) line.push(line[0]);
+      d += `M${f1(line[0][0])} ${f1(line[0][1])}`;
+      for (let i = 1; i < line.length - 1; i++) {
+        const [p, q] = [line[i], line[i + 1]];
+        const to = i === line.length - 2 ? q : [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        d += `Q${f1(p[0])} ${f1(p[1])} ${f1(to[0])} ${f1(to[1])}`;
+      }
+    }
     if (d) out += `<path d="${d}" stroke-width="${k % 5 === 4 ? 1.5 : 0.7}"/>`;
   }
   return `<g class="contours" aria-hidden="true">${out}</g>`;
 }
-function course(path, list3, widths, shape, fan, spring) {
-  const s = sample(path, 72);
+function course(s, list3, widths, shape, fan, spring) {
   const sum2 = widths.reduce((a, b) => a + b, 0);
   const last = list3.length - 1;
   const gap = Math.min(13, shape.spread / Math.max(1, list3.length));
@@ -4481,7 +4531,10 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
   const held = live.filter((d) => d.t.uid === "withheld");
   const weight = (t) => side === "main" ? t.before : Math.abs(t.after - t.before);
   const chosen = [
-    ...live.filter((d) => d.t.uid !== "withheld").sort((a, b) => weight(b.t) - weight(a.t)).slice(0, (side === "dry" ? shape.forkLabels ?? shape.labels : shape.labels) - held.length),
+    ...live.filter((d) => d.t.uid !== "withheld").sort((a, b) => weight(b.t) - weight(a.t)).slice(
+      0,
+      Math.max(0, (side === "dry" ? shape.forkLabels ?? shape.labels : shape.labels) - held.length)
+    ),
     ...held
   ].sort((a, b) => a.end[1] - b.end[1]);
   const unnamed = slots.filter((s) => s.moved && !chosen.some((d) => d.t.uid === s.uid));
@@ -4495,14 +4548,15 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
       end: chosen[last].end
     });
   const more = `${unnamed.length} more ${lose === unnamed.length ? lose === 1 ? "loses" : "lose" : lose ? "change" : unnamed.length === 1 ? "gains" : "gain"}`;
-  const step = side === "dry" ? 25 : 20;
+  const room = side === "dry" ? shape.forkRoom : void 0;
+  const step = room?.step ?? (side === "dry" ? 25 : 20);
   const ys = chosen.map((d) => d.end[1]);
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + step);
   const over = (ys.at(-1) ?? 0) - ceil;
   if (over > 0)
     for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i], ceil - (ys.length - 1 - i) * step);
   for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], floor + i * step);
-  const x = shape.w - (side === "dry" ? 172 : 156);
+  const x = shape.w - (room?.right ?? (side === "dry" ? 172 : 156));
   return chosen.map((d, i) => {
     const y = ys[i];
     const t = d.t;
@@ -4512,7 +4566,8 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
     const held2 = side === "dry" && t.uid === "withheld" ? " held" : "";
     const cls = side === "main" ? "on-main" : !moved ? `on-dry${held2}` : t.after < t.before ? "loses" : "gains";
     const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${whole2(change(t, sharesOnly)).replace("-", "\u2212").replace(" alpha", "")}` : held2 ? `${t.after.toFixed(2)} to nobody` : name(t);
-    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ""}<text class="${cls}" x="${x}" y="${f1(y + (held2 ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
+    const half = Math.max(0, x - 6 - d.end[0]) / 2;
+    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + half)} ${f1(d.end[1])} ${f1(x - 6 - half)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ""}<text class="${cls}" x="${x}" y="${f1(y + (held2 ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
   }).join("");
 }
 function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
@@ -4520,18 +4575,22 @@ function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
   const total = list3.reduce((n2, t) => n2 + t.before, 0) || list3.reduce((n2, t) => n2 + t.after, 0) || 1;
   const k = shape.water / total;
   const widthsOf = (side) => list3.map((t) => Math.min(shape.water * 1.4, t[side] * k));
-  const main3 = course(shape.main, list3, widthsOf("before"), shape, true);
-  const trunk = course(shape.trunk, list3, widthsOf("before"), shape, false).map((d, i) => ({
-    ...d,
-    d: `${d.d}L${main3[i].d.slice(1).split("L").slice(0, 3).join("L")}`
-  }));
-  const [sx, sy] = shape.trunk.at(-1);
-  const river2 = [...sample(shape.trunk, 40), ...sample(shape.main, 60)].map((q) => q.p);
-  const { p: mark, t: spring } = sample(shape.dry, 72).find(
-    ({ p }) => river2.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= shape.water / 2)
+  const line = courses(shape);
+  const mainland = steps(line.river, line.fork, line.river.length - 1, 72);
+  const main3 = course(mainland, list3, widthsOf("before"), shape, true);
+  const trunk = course(steps(line.river, 0, line.fork, 72), list3, widthsOf("before"), shape, false).map(
+    (d, i) => ({
+      ...d,
+      d: `${d.d}L${main3[i].d.slice(1).split("L").slice(0, 3).join("L")}`
+    })
   );
-  const dry = course(shape.dry, list3, widthsOf("after"), shape, true, spring);
-  const onto = course(shape.main, list3, widthsOf("after"), shape, true);
+  const [sx, sy] = shape.trunk.at(-1);
+  const leaving = steps(line.dry, 0, line.dry.length - 1, 72);
+  const { p: mark, t: spring } = leaving.find(
+    ({ p }) => line.river.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= shape.water / 2)
+  );
+  const dry = course(leaving, list3, widthsOf("after"), shape, true, spring);
+  const onto = course(mainland, list3, widthsOf("after"), shape, true);
   const missed = r.control.misses.length > 0;
   const sharesOnly = potNotFull(r);
   const bed = (drawn, side) => drawn.filter((d) => d.t[side] > DUST).map((d) => `<path class="bed" d="${d.d}" stroke-width="${f1(d.width + 7)}"/>`).join("");
@@ -4547,7 +4606,7 @@ function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
   const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text>${checking ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text><text class="water-name equal-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}"><tspan class="on-fork">the fork</tspan><tspan class="is"> = </tspan><tspan class="on-main">Mainnet</tspan></text>` : `<text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`}` : "";
   const miss = missed ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>` : "";
   const paid2 = list3.filter((t) => typeof t.uid === "number").length;
-  const summary = `Two rivers. ${paid2} of mainnet\u2019s paid slots are drawn one by one, the smallest together; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
+  const summary = `Two rivers. ${paid2} paid slots are drawn one by one, the smallest together; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
   return `<svg class="river${unproven ? " unproven" : ""}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
 ${checking ? "" : `<g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>`}
@@ -4557,10 +4616,10 @@ ${checking ? "" : `<g class="course dry">${bed(dry, "after")}${water(dry, "after
 ${checking ? `<g class="course same">${water(main3, "before", true)}</g>` : ""}
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? "" : `<g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`}` : ""}
+${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8, sharesOnly, checking)}</g>` : ""}${checking || !(shape.labels || shape.forkLabels) ? "" : `<g class="labels on-the-fork">${labels(dry, shape, "dry", shape.forkRoom?.top ?? shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`}
 </svg>`;
 }
-var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change, whole2, turn, equalSign;
+var MOST_THREADS, at, steps, WIDE, f1, DASH, name, tip, change, whole2, turn, equalSign;
 var init_river = __esm({
   "core/src/view/river.ts"() {
     "use strict";
@@ -4579,12 +4638,17 @@ var init_river = __esm({
       };
       return [axis(0), axis(1)];
     };
-    sample = (p, n2) => Array.from({ length: n2 + 1 }, (_, i) => {
-      const t = i / n2;
-      const a = at(p, Math.max(0, t - 0.02));
-      const b = at(p, Math.min(1, t + 0.02));
+    steps = (line, from, to, n2) => Array.from({ length: n2 + 1 }, (_, i) => {
+      const on = (x2) => {
+        const c = Math.max(0, Math.min(line.length - 1, x2));
+        const k = Math.min(line.length - 2, Math.floor(c));
+        const [a2, b2] = [line[k], line[k + 1]];
+        return [a2[0] + (b2[0] - a2[0]) * (c - k), a2[1] + (b2[1] - a2[1]) * (c - k)];
+      };
+      const x = from + (to - from) * i / n2;
+      const [a, b] = [on(x - 2), on(x + 2)];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      return { p: at(p, t), n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], t };
+      return { p: on(x), n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], t: i / n2 };
     });
     WIDE = {
       w: 1124,
@@ -4602,8 +4666,8 @@ var init_river = __esm({
         [392, 226],
         [500, 208],
         [640, 162],
-        [780, 134],
-        [916, 120]
+        [790, 128],
+        [892, 124]
       ],
       dry: [
         [300, 178],
@@ -4611,8 +4675,8 @@ var init_river = __esm({
         [405, 330],
         [500, 362],
         [650, 356],
-        [780, 340],
-        [916, 318]
+        [790, 332],
+        [888, 328]
       ],
       spread: 162,
       labels: 9,
@@ -4680,7 +4744,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river .mark text{font:700 15px var(--body);fill:var(--ink);stroke:var(--bg);stroke-width:5;paint-order:stroke}
 .river .water-name{font-family:var(--display);font-style:italic;font-weight:900;stroke:var(--bg);stroke-width:7;stroke-linejoin:round;paint-order:stroke}
 .river .on-main{fill:var(--before)}.river .on-fork,.river .on-dry{fill:var(--after)}
-.river .labels text{font:700 16px var(--display);font-style:italic;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.river .labels text{font:700 16px var(--body);font-variant-numeric:lining-nums tabular-nums;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 .river .labels .gains{fill:var(--gain)}.river .labels .loses{fill:var(--loss)}
 .river .on-the-fork text{font-size:19px}
 .river .labels .held{font-size:22px;font-weight:900}

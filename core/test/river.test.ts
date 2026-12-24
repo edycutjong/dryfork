@@ -37,6 +37,13 @@ describe('the river while the unchanged fork is compared', () => {
     expect(phone).not.toContain('class="equal"')
   })
 
+  it('names on a phone the slots that moved most, and what goes to nobody', () => {
+    const names = group(river(report, { shape: NARROW }), 'labels on-the-fork')
+    expect(count(names, /data-uid="\d+"/g)).toBeGreaterThan(1)
+    expect(names).toMatch(/\d+ more (lose|loses|gain|gains|change)/)
+    expect(river(report, { shape: NARROW })).not.toContain('<g class="labels">')
+  })
+
   it('leaves the river of a finished report as it was', () => {
     const done = river(report)
     expect(done).toContain('course dry')

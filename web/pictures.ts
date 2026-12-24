@@ -11,10 +11,14 @@ export const still = (svg: string) =>
   svg.replace(/ data-(on-main|own|uid)="[^"]*"/g, '').replace(/ d="(M[^"C]+)"/g, (_, d: string) => {
     let [x, y] = [0, 0]
     const tenth = (v: number) => String(Math.round(v) / 10).replace(/^(-?)0\./, '$1.')
-    const steps = [...d.matchAll(/([ML])(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(([, kind, a, b]) => {
+    const steps = [...d.matchAll(/([MLQ])([^MLQ]+)/g)].map(([, kind, list]) => {
       const [px, py] = [x, y]
-      ;[x, y] = [Math.round(Number(a) * 10), Math.round(Number(b) * 10)]
-      return `${kind === 'M' ? 'm' : 'l'}${tenth(x - px)} ${tenth(y - py)}`
+      const all = list!
+        .trim()
+        .split(/[ ,]+/)
+        .map((v) => Math.round(Number(v) * 10))
+      ;[x, y] = all.slice(-2) as [number, number]
+      return kind!.toLowerCase() + all.map((v, i) => tenth(v - (i % 2 ? py : px))).join(' ')
     })
     return ` d="${steps.join('').replace(/ -/g, '-').replace('m', 'M')}"`
   })
@@ -111,29 +115,31 @@ const curve = (p: readonly Pt[], t: number): Pt => {
   return [axis(0), axis(1)]
 }
 
-const STEPS = 60
+const STEPS = 84
 
 /** as wide as the values compared; dashed while only the fork had run it, solid from where every value was equal */
 export function proof(rows: ProofRow[]): string {
   const off = rows.find((r) => r.equal !== r.entries)
   if (off) throw new Error(`row ${off.row} is not equal to mainnet: this picture has no way to show that yet`)
-  const [w, h] = [1440, 560]
+  const w = 1440
   const specs = [...new Set(rows.map((r) => r.spec))].sort((a, b) => a - b)
   const list = [...rows].sort((a, b) => a.spec - b.spec || b.entries - a.entries)
-  const k = 150 / list.reduce((sum, r) => sum + r.entries, 0)
-  const pitch = (h - 40 - 34 * (specs.length - 1)) / list.length
+  const TRUNK = 190
+  const k = TRUNK / list.reduce((sum, r) => sum + r.entries, 0)
+  const pitch = 4 // whole pixels at the mouth, where the lines run level
+  const h = 40 + pitch * list.length + 34 * (specs.length - 1)
   const centre: Pt[] = [
-    [650, -60],
-    [646, 40],
-    [690, 150],
-    [800, 236],
-    [930, 268],
-    [1060, h / 2],
+    [676, -60],
+    [672, 40],
+    [714, 160],
+    [816, 252],
+    [940, 292],
+    [1070, h / 2],
     [1290, h / 2],
   ]
-  let along = -75
+  let along = -TRUNK / 2
   const threads = list.map((r, i) => {
-    const wide = Math.max(0.7, r.entries * k)
+    const wide = Math.max(1, r.entries * k)
     const lane = along + (r.entries * k) / 2
     along += r.entries * k
     const y = 20 + pitch * (i + 0.5) + 34 * specs.indexOf(r.spec)
@@ -145,23 +151,27 @@ export function proof(rows: ProofRow[]): string {
       const [x, mid] = curve(centre, t)
       const [a, b] = [curve(centre, Math.max(0, t - 0.02)), curve(centre, Math.min(1, t + 0.02))]
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-      const u = Math.max(0, Math.min(1, (x - 770) / 370))
-      const own = u * u * (3 - 2 * u)
+      const u = Math.max(0, Math.min(1, (x - 760) / 480))
+      const own = u * u * u * (10 - 15 * u + 6 * u * u)
       const across = [x - ((b[1] - a[1]) / l) * lane, mid + ((b[0] - a[0]) / l) * lane] as const
       return [across[0] * (1 - own) + x * own, across[1] * (1 - own) + y * own]
     })
     // where the dash ends: staggered, so that the change of water reads as a shore and not as a cut
     const until = Math.round(STEPS * (0.45 + 0.25 * place))
     // straight at the mouth: its two ends are enough
-    const d = (part: Pt[]) =>
+    const d = (part: readonly Pt[]) =>
       `M${part
-        .filter((p, j) => p[0] < 1150 || j === part.length - 1)
+        .filter((p, j) => p[0] < 1244 || j === part.length - 1)
         .map((p) => `${f(p[0])} ${f(p[1])}`)
         .join('L')}`
     const own = r.verdict !== 'equal'
+    const ran = points.slice(0, until + 1)
     return {
       y,
-      dry: `<path d="${d(points.slice(0, until + 1))}" stroke-width="${wide.toFixed(2)}" stroke-dashoffset="${(i * 17.3 + ((i * i) % 7) * 9) % 46}"/>`,
+      // under the dashes a light tint, so that they read as one water; a third of the points is enough for it
+      bed: `<path d="${d(ran.filter((_, j) => j % 3 === 0 || j === until))}" stroke-width="${(wide + 0.6).toFixed(2)}"/>`,
+      // the dashes of one runtime's epochs run side by side: four streams, not a weave
+      dry: `<path d="${d(ran)}" stroke-width="${wide.toFixed(2)}" stroke-dashoffset="${(specs.indexOf(r.spec) * 34 + group.indexOf(r) * 1.7).toFixed(1)}"/>`,
       wet: `<path d="${d(points.slice(until))}" stroke-width="${wide.toFixed(2)}" style="--i:${i}"><title>Subnet ${r.netuid}, block ${n(r.block)}: ${n(r.equal)} of ${n(r.entries)} values equal${own ? ", with the block's own transactions" : ''}</title></path>${own ? `<circle cx="1297" cy="${f(y)}" r="2.6"/>` : ''}`,
     }
   })
@@ -174,7 +184,7 @@ export function proof(rows: ProofRow[]): string {
     .join('')
   const values = rows.reduce((sum, r) => sum + r.entries, 0)
   return still(
-    `<svg class="proof-river" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMaxYMid meet" role="img" aria-label="${rows.length} threads, one for each past epoch that was run again, in ${specs.length} branches, one for each runtime version. ${n(values)} values were compared and every thread ends in solid blue: equal to mainnet."><g class="ran">${threads.map((t) => t.dry).join('')}</g><g class="is-equal">${threads.map((t) => t.wet).join('')}</g><g class="versions">${labels}</g></svg>`,
+    `<svg class="proof-river" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMaxYMid meet" role="img" aria-label="${rows.length} threads, one for each past epoch that was run again, in ${specs.length} branches, one for each runtime version. ${n(values)} values were compared and every thread ends in solid blue: equal to mainnet."><g class="ran-bed">${threads.map((t) => t.bed).join('')}</g><g class="ran">${threads.map((t) => t.dry).join('')}</g><g class="is-equal">${threads.map((t) => t.wet).join('')}</g><g class="versions">${labels}</g></svg>`,
   )
 }
 
@@ -231,11 +241,12 @@ const SHOWN: [RegExp, string?][] = [
   [/slot +(0|5|1) /, 'gains'],
   [/^Next/, 'next'],
 ]
-export function terminal(output: string): string {
+/** `without`: lines a smaller frame has no room for; the dots stand for them too */
+export function terminal(output: string, without?: RegExp): string {
   let cut = false
   const out: string[] = []
   for (const line of output.split('\n')) {
-    const found = SHOWN.find(([r]) => r.test(line))
+    const found = without?.test(line) ? undefined : SHOWN.find(([r]) => r.test(line))
     if (!found) {
       if (line.trim() && !line.startsWith('#')) cut = true
       continue
@@ -255,6 +266,7 @@ const REACH: Shape = {
   h: 400,
   water: 74,
   trunk: [
+    [662, -130],
     [640, -50],
     [628, 30],
     [664, 110],
@@ -264,42 +276,59 @@ const REACH: Shape = {
     [760, 158],
     [860, 190],
     [980, 160],
-    [1090, 112],
-    [1180, 88],
-    [1262, 80],
+    [1080, 114],
+    [1156, 94],
+    [1218, 92],
   ],
   dry: [
     [760, 158],
     [776, 236],
     [860, 296],
     [980, 312],
-    [1100, 300],
-    [1180, 290],
-    [1256, 284],
+    [1090, 302],
+    [1160, 294],
+    [1212, 293],
   ],
   spread: 128,
   labels: 6,
   forkLabels: 5,
   grid: 14,
-  names: { main: [880, 104], dry: [600, 330], same: [0, 0], size: 38 },
+  bleed: 28,
+  names: { main: [818, 82], dry: [600, 330], same: [0, 0], size: 38 },
 }
 export const reach = (r: Report) =>
   still(river(r, { shape: REACH }).replace('<svg ', '<svg preserveAspectRatio="xMaxYMid meet" '))
 
 // ---- for the deck
 
-/** 128 subnets, one stroke each: the ones that had left the default split, and the three that cut miners to 33% */
-export const subnets128 = (): string =>
-  `<svg class="subnets-128" viewBox="0 0 1720 300" role="img" aria-label="128 strokes, one for each subnet: 110 on the default split, 18 that left it, three of which pushed miners down to 33%.">${Array.from(
-    { length: 128 },
-    (_, i) => {
-      const left = i >= 110
-      const cut = i >= 125
-      return `<path${cut ? ' class="cut"' : left ? ' class="left"' : ''} d="M${(i * 13.4 + 6).toFixed(1)} ${left ? 60 : 0}V${cut ? 300 : left ? 270 : 200}"/>`
-    },
-  ).join(
-    '',
-  )}<text x="4" y="244">110 kept the default split</text><text x="1480" y="40">18 left it</text></svg>`
+/** 128 subnets, one thread each: the ones that left the default split leave the river, three of them cut miners to 33% and turn
+ * red where they part from it */
+export const subnets128 = (): string => {
+  const stay: string[] = []
+  const paths = Array.from({ length: 128 }, (_, i) => {
+    const left = i >= 110
+    const cut = i >= 125
+    const down = left ? 74 + (i - 110) * 8 + (cut ? 84 : 0) : 0
+    const at = Array.from({ length: 87 }, (_, j) => {
+      const x = j * 16 - 90
+      const u = Math.max(0, Math.min(1, (x - 430 - (127 - i) * (left ? 9 : 0)) / 640))
+      const y =
+        40 +
+        i * 2 +
+        Math.floor(i / 10) * 1.6 + // a hair of ground after every tenth: the river can be counted
+        26 * Math.sin(x / 210 + 0.6) * (1 - 0.8 * u) +
+        down * u * u * u * (10 - 15 * u + 6 * u * u)
+      return { to: `${x} ${f(y)}`, gone: u > 0.12 }
+    })
+    const line = at.map((p) => p.to)
+    const parts = at.findIndex((p) => p.gone)
+    if (cut) stay.push(`M${line.slice(0, parts + 1).join('L')}`)
+    return `<path${cut ? ' class="cut"' : left ? ' class="left"' : ''} d="M${line.slice(cut ? parts : 0).join('L')}"/>`
+  }).join('')
+  return still(
+    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1316" y="160">110 kept the default</text><text class="left" x="1316" y="402">15 left it</text><text class="cut" x="1316" y="544">3 left and cut miners</text><text class="cut most" x="1313" y="618">41% → 33%</text></svg>`,
+  )
+}
 
 const SHOW: Shape = {
   ...REACH,
@@ -316,9 +345,10 @@ const SHOW: Shape = {
     [500, 236],
     [640, 306],
     [800, 276],
-    [960, 200],
-    [1110, 150],
-    [1232, 134],
+    [960, 202],
+    [1090, 152],
+    [1168, 138],
+    [1222, 136],
   ],
   dry: [
     [500, 236],
@@ -326,13 +356,14 @@ const SHOW: Shape = {
     [620, 456],
     [780, 512],
     [940, 524],
-    [1090, 518],
-    [1218, 502],
+    [1080, 516],
+    [1160, 508],
+    [1212, 507],
   ],
   spread: 224,
   labels: 8,
   forkLabels: 7,
-  names: { main: [676, 158], dry: [640, 706], same: [0, 0], size: 58 },
+  names: { main: [650, 140], dry: [640, 706], same: [0, 0], size: 58 },
 }
 const LAST_SLIDE: Shape = {
   ...REACH,
@@ -348,21 +379,23 @@ const LAST_SLIDE: Shape = {
     [820, 254],
     [930, 296],
     [1044, 262],
-    [1140, 196],
-    [1232, 160],
+    [1124, 200],
+    [1176, 172],
+    [1224, 168],
   ],
   dry: [
     [820, 254],
     [812, 360],
     [880, 460],
     [990, 514],
-    [1110, 526],
-    [1218, 512],
+    [1100, 524],
+    [1160, 518],
+    [1212, 517],
   ],
   spread: 190,
   labels: 7,
   forkLabels: 6,
-  names: { main: [872, 128], dry: [640, 640], same: [0, 0], size: 56 },
+  names: { main: [836, 116], dry: [640, 640], same: [0, 0], size: 56 },
 }
 export const show = (r: Report) => still(river(r, { shape: SHOW }))
 export const lastSlide = (r: Report) => still(river(r, { shape: LAST_SLIDE }))

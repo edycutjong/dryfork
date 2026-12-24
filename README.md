@@ -90,14 +90,14 @@ Blue is the chain's own, green is Chopsticks, black is ours, purple is your chan
 
 ## 🏆 Track 2: Developer Tools & Infrastructure Integration
 
-| Criterion (weight)                     | What to check                                                                                                                                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Problem relevance (10%)                | [The problem](#the-problem). Release v501 → v502 moved two validators' pay with unchanged dividends ([below](#compare-two-releases-of-the-runtime))                                              |
-| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.vercel.app/), no install                                                                                           |
-| Technical execution, reliability (25%) | the proof table above; [Engineering Rigor](#-engineering-rigor): tests, refused attacks, limits                                                                                                  |
-| Originality (10%)                      | It runs the chain's released runtime instead of re-implementing its rules, and checks the unchanged side against mainnet byte for byte. The nearest neighbour is subtensor's own `mainnet-clone` |
-| Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                             |
-| Interoperability, extensibility (15%)  | unmodified `btcli` and SDK ([checked](evidence/clients.json)); [pytest fixture and Action](#in-ci-and-in-pytest); JSON with [published schemas](schemas)                                         |
+| Criterion (weight)                     | What to check                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Problem relevance (10%)                | [The problem](#the-problem). Release v501 → v502 moved two validators' pay with unchanged dividends ([below](#compare-two-releases-of-the-runtime))                                                   |
+| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.vercel.app/), no install                                                                                                |
+| Technical execution, reliability (25%) | the proof table above; [Engineering Rigor](#-engineering-rigor): tests, refused attacks, limits                                                                                                       |
+| Originality (10%)                      | It runs the chain's released runtime instead of re-implementing Yuma consensus, and checks the unchanged side against mainnet byte for byte. The nearest neighbour is subtensor's own `mainnet-clone` |
+| Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                                  |
+| Interoperability, extensibility (15%)  | unmodified `btcli` and SDK ([checked](evidence/clients.json)); [pytest fixture and Action](#in-ci-and-in-pytest); JSON with [published schemas](schemas)                                              |
 
 How the engine is used: [`core/src/engine.ts`](core/src/engine.ts) builds a Chopsticks `Blockchain` whose `Api` reads through our
 own provider (our state store and read guard), makes `Block`s on it and calls the runtime with `Block.call`.
@@ -261,7 +261,7 @@ It downloads both released binaries and checks their SHA-256 against the hash th
 epoch before the newer one went live, runs it under the older one, and again with the newer one going live in that block,
 migrations included. Releases in between are compared pair by pair.
 
-**Was it the upgrade?** Twice, yes. We ran v501 against v502 on subnets 114, 44, 80 and 13. Two slots moved by 1% or more, both
+**Was it the upgrade?** For two slots, yes. We ran v501 against v502 on subnets 114, 44, 80 and 13. Two slots moved by 1% or more, both
 validators, both with unchanged dividends in the chain. Mainnet's next epochs under v502 paid what the fork had computed:
 
 | Alpha paid per million dividend points | mainnet, v501 | the fork, same epoch, v502 | mainnet, next epochs, v502 |

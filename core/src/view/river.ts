@@ -52,14 +52,60 @@ const at = (p: readonly Pt[], t: number): Pt => {
   }
   return [axis(0), axis(1)]
 }
-const sample = (p: readonly Pt[], n: number) =>
-  Array.from({ length: n + 1 }, (_, i) => {
-    const t = i / n
-    const a = at(p, Math.max(0, t - 0.02))
-    const b = at(p, Math.min(1, t + 0.02))
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-    return { p: at(p, t), n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as Pt, t }
+interface Step {
+  p: Pt
+  /** which way is across */
+  n: Pt
+  t: number
+}
+
+/** The points as one line, at even distances, with every corner worn round, as water would: `reach` is how far, in pixels. */
+function worn(points: readonly Pt[], reach: number): Pt[] {
+  const raw = Array.from({ length: 401 }, (_, i) => at(points, i / 400))
+  const far = [0]
+  for (let i = 1; i < raw.length; i++)
+    far.push(far[i - 1]! + Math.hypot(raw[i]![0] - raw[i - 1]![0], raw[i]![1] - raw[i - 1]![1]))
+  const n = Math.max(24, Math.round(far.at(-1)! / 6))
+  let k = 0
+  let line = Array.from({ length: n + 1 }, (_, i): Pt => {
+    const d = (far.at(-1)! * i) / n
+    while (k < raw.length - 2 && far[k + 1]! < d) k++
+    const u = (d - far[k]!) / (far[k + 1]! - far[k]! || 1)
+    return [raw[k]![0] + (raw[k + 1]![0] - raw[k]![0]) * u, raw[k]![1] + (raw[k + 1]![1] - raw[k]![1]) * u]
   })
+  for (let pass = 2 * (reach / 6) ** 2; pass > 0; pass--)
+    line = line.map((p, i): Pt => {
+      if (i === 0 || i === n) return p
+      const [a, b] = [line[i - 1]!, line[i + 1]!]
+      return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]
+    })
+  return line
+}
+
+/** `n` even steps along a part of a line; what is across is read from the whole line, so that two parts meet without a kink */
+const steps = (line: readonly Pt[], from: number, to: number, n: number): Step[] =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const on = (x: number): Pt => {
+      const c = Math.max(0, Math.min(line.length - 1, x))
+      const k = Math.min(line.length - 2, Math.floor(c))
+      const [a, b] = [line[k]!, line[k + 1]!]
+      return [a[0] + (b[0] - a[0]) * (c - k), a[1] + (b[1] - a[1]) * (c - k)]
+    }
+    const x = from + ((to - from) * i) / n
+    const [a, b] = [on(x - 2), on(x + 2)]
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    return { p: on(x), n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], t: i / n }
+  })
+
+/** trunk and mainnet's course are one river; the fork leaves it at the end of the trunk */
+function courses(shape: Shape) {
+  const reach = shape.water * 0.36
+  const river = worn([...shape.trunk, ...shape.main.slice(1)], reach)
+  const [x, y] = shape.trunk.at(-1)!
+  const away = river.map((p) => Math.hypot(p[0] - x, p[1] - y))
+  const fork = away.indexOf(Math.min(...away))
+  return { river, fork, dry: worn([river[fork]!, ...shape.dry.slice(1)], reach) }
+}
 
 export interface Shape {
   w: number
@@ -74,8 +120,12 @@ export interface Shape {
   /** how many slots are named at the mouth: on mainnet's course, and on the fork's, where each name has a percentage */
   labels: number
   forkLabels?: number
+  /** the room for the names on the fork's course: from the right edge, from the top, and from name to name */
+  forkRoom?: { right: number; top: number; step: number }
   /** how fine the contour lines are traced, in pixels */
   grid?: number
+  /** how far the contour lines run on past the picture's edge, in pixels */
+  bleed?: number
   /** `same`: under mainnet's course, where the unchanged fork is named while it is compared */
   names: { main: Pt; dry: Pt; same: Pt; size: number } | null
 }
@@ -96,8 +146,8 @@ export const WIDE: Shape = {
     [392, 226],
     [500, 208],
     [640, 162],
-    [780, 134],
-    [916, 120],
+    [790, 128],
+    [892, 124],
   ],
   dry: [
     [300, 178],
@@ -105,8 +155,8 @@ export const WIDE: Shape = {
     [405, 330],
     [500, 362],
     [650, 356],
-    [780, 340],
-    [916, 318],
+    [790, 332],
+    [888, 328],
   ],
   spread: 162,
   labels: 9,
@@ -116,40 +166,42 @@ export const WIDE: Shape = {
 
 export const NARROW: Shape = {
   w: 390,
-  h: 330,
-  water: 44,
+  h: 232,
+  water: 42,
   trunk: [
-    [-20, 74],
-    [40, 84],
-    [88, 70],
-    [120, 116],
+    [-24, 34],
+    [22, 48],
+    [62, 44],
+    [98, 74],
   ],
   main: [
-    [120, 116],
-    [170, 142],
-    [240, 112],
-    [310, 96],
-    [410, 66],
+    [98, 74],
+    [146, 104],
+    [212, 92],
+    [290, 60],
+    [360, 44],
+    [414, 38],
   ],
   dry: [
-    [120, 116],
-    [132, 190],
-    [190, 232],
-    [280, 224],
-    [410, 208],
+    [98, 74],
+    [102, 122],
+    [136, 160],
+    [182, 172],
+    [228, 174],
   ],
-  spread: 92,
+  spread: 62,
   labels: 0,
-  names: { main: [236, 38], dry: [180, 316], same: [150, 218], size: 24 },
+  forkLabels: 4,
+  forkRoom: { right: 140, top: 128, step: 19 },
+  names: { main: [138, 44], dry: [10, 214], same: [112, 176], size: 25 },
 }
 
 const f1 = (n: number) => n.toFixed(1)
 
-/** contour lines around the water, by marching squares; deterministic for a given shape and subnet */
+/** contour lines around the water, by marching squares, joined into curves; deterministic for a given shape and subnet */
 function contours(shape: Shape, seed: number): string {
-  const pts = [...sample(shape.trunk, 30), ...sample(shape.main, 40), ...sample(shape.dry, 40)].map(
-    (s) => s.p,
-  )
+  const { river, dry } = courses(shape)
+  const pts = [...river, ...dry].filter((_, i) => i % 3 === 0)
   const height = (x: number, y: number) => {
     let s = 0
     for (const p of pts) s += Math.exp(-Math.hypot(p[0] - x, p[1] - y) / 26)
@@ -162,36 +214,62 @@ function contours(shape: Shape, seed: number): string {
     )
   }
   const g = shape.grid ?? (shape.w > 600 ? 10 : 8)
-  const nx = Math.ceil(shape.w / g) + 2
-  const ny = Math.ceil(shape.h / g) + 2
+  const off = shape.bleed ?? 0
+  const nx = Math.ceil((shape.w + 2 * off) / g) + 2
+  const ny = Math.ceil((shape.h + 2 * off) / g) + 2
   const field = Array.from({ length: ny }, (_, j) =>
-    Array.from({ length: nx }, (_, i) => height(i * g, j * g)),
+    Array.from({ length: nx }, (_, i) => height(i * g - off, j * g - off)),
   )
   let out = ''
   for (let level = -20, k = 0; level < 520; level += 22, k++) {
-    let d = ''
+    // where the level crosses the grid, and which crossings share a square
+    const point = new Map<string, Pt>()
+    const next = new Map<string, string[]>()
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
-        const v = [field[j]![i]!, field[j]![i + 1]!, field[j + 1]![i + 1]!, field[j + 1]![i]!]
-        const c = [
-          [i, j],
-          [i + 1, j],
-          [i + 1, j + 1],
-          [i, j + 1],
-        ]
-        const q: string[] = []
-        for (let e = 0; e < 4; e++) {
-          const a = v[e]!
-          const b = v[(e + 1) % 4]!
-          if (a < level !== b < level) {
-            const u = (level - a) / (b - a)
-            const p = c[e]!
-            const r = c[(e + 1) % 4]!
-            q.push(`${f1((p[0]! + (r[0]! - p[0]!) * u) * g)},${f1((p[1]! + (r[1]! - p[1]!) * u) * g)}`)
-          }
+        const met: string[] = []
+        for (const [di, dj, right] of [
+          [0, 0, true],
+          [1, 0, false],
+          [0, 1, true],
+          [0, 0, false],
+        ] as const) {
+          const [x, y] = [i + di, j + dj]
+          const a = field[y]![x]!
+          const b = right ? field[y]![x + 1]! : field[y + 1]![x]!
+          if (a < level === b < level) continue
+          const u = (level - a) / (b - a)
+          const key = `${x},${y},${right}`
+          point.set(key, [(x + (right ? u : 0)) * g - off, (y + (right ? 0 : u)) * g - off])
+          met.push(key)
         }
-        for (let e = 0; e + 1 < q.length; e += 2) d += `M${q[e]}L${q[e + 1]}`
+        for (let e = 0; e + 1 < met.length; e += 2)
+          for (const [a, b] of [
+            [met[e]!, met[e + 1]!],
+            [met[e + 1]!, met[e]!],
+          ] as const)
+            next.set(a, [...(next.get(a) ?? []), b])
       }
+    let d = ''
+    const seen = new Set<string>()
+    // open lines from their ends first, then the closed ones
+    for (const start of [...next.keys()].sort((a, b) => next.get(a)!.length - next.get(b)!.length)) {
+      if (seen.has(start)) continue
+      const line: Pt[] = []
+      for (let key: string | undefined = start; key; key = next.get(key)!.find((x) => !seen.has(x))) {
+        seen.add(key)
+        line.push(point.get(key)!)
+      }
+      if (line.length < 3) continue
+      if (next.get(start)!.length === 2) line.push(line[0]!)
+      // through the middles, bent at the crossings
+      d += `M${f1(line[0]![0])} ${f1(line[0]![1])}`
+      for (let i = 1; i < line.length - 1; i++) {
+        const [p, q] = [line[i]!, line[i + 1]!]
+        const to = i === line.length - 2 ? q : [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+        d += `Q${f1(p[0])} ${f1(p[1])} ${f1(to[0]!)} ${f1(to[1]!)}`
+      }
+    }
     if (d) out += `<path d="${d}" stroke-width="${k % 5 === 4 ? 1.5 : 0.7}"/>`
   }
   return `<g class="contours" aria-hidden="true">${out}</g>`
@@ -206,14 +284,13 @@ interface Drawn {
 
 /** `spring`: where on its path a course comes to light, all threads in one bundle, before each takes its own lane */
 function course(
-  path: Pt[],
+  s: Step[],
   list: Thread[],
   widths: number[],
   shape: Shape,
   fan: boolean,
   spring?: number,
 ): Drawn[] {
-  const s = sample(path, 72)
   const sum = widths.reduce((a, b) => a + b, 0)
   const last = list.length - 1
   const gap = Math.min(13, shape.spread / Math.max(1, list.length))
@@ -281,7 +358,10 @@ function labels(
     ...live
       .filter((d) => d.t.uid !== 'withheld')
       .sort((a, b) => weight(b.t) - weight(a.t))
-      .slice(0, (side === 'dry' ? (shape.forkLabels ?? shape.labels) : shape.labels) - held.length),
+      .slice(
+        0,
+        Math.max(0, (side === 'dry' ? (shape.forkLabels ?? shape.labels) : shape.labels) - held.length),
+      ),
     ...held,
   ].sort((a, b) => a.end[1] - b.end[1])
   // the slots that moved and have no room for a name are counted, so that the names add up to the headline
@@ -296,14 +376,15 @@ function labels(
       end: chosen[last]!.end,
     })
   const more = `${unnamed.length} more ${lose === unnamed.length ? (lose === 1 ? 'loses' : 'lose') : lose ? 'change' : unnamed.length === 1 ? 'gains' : 'gain'}`
-  const step = side === 'dry' ? 25 : 20
+  const room = side === 'dry' ? shape.forkRoom : undefined
+  const step = room?.step ?? (side === 'dry' ? 25 : 20)
   const ys = chosen.map((d) => d.end[1])
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + step)
   const over = (ys.at(-1) ?? 0) - ceil
   if (over > 0)
     for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, ceil - (ys.length - 1 - i) * step)
   for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, floor + i * step)
-  const x = shape.w - (side === 'dry' ? 172 : 156)
+  const x = shape.w - (room?.right ?? (side === 'dry' ? 172 : 156))
   return chosen
     .map((d, i) => {
       const y = ys[i]!
@@ -320,7 +401,8 @@ function labels(
           : held
             ? `${t.after.toFixed(2)} to nobody`
             : name(t)
-      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + (held ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text)}</text>`
+      const half = Math.max(0, x - 6 - d.end[0]) / 2
+      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + half)} ${f1(d.end[1])} ${f1(x - 6 - half)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + (held ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text)}</text>`
     })
     .join('')
 }
@@ -348,21 +430,25 @@ export function river(
   const total = list.reduce((n, t) => n + t.before, 0) || list.reduce((n, t) => n + t.after, 0) || 1
   const k = shape.water / total
   const widthsOf = (side: 'before' | 'after') => list.map((t) => Math.min(shape.water * 1.4, t[side] * k))
-  const main = course(shape.main, list, widthsOf('before'), shape, true)
+  const line = courses(shape)
+  const mainland = steps(line.river, line.fork, line.river.length - 1, 72)
+  const main = course(mainland, list, widthsOf('before'), shape, true)
   // each thread of the trunk runs on a little way under its own continuation, so that no seam shows at the mark
-  const trunk = course(shape.trunk, list, widthsOf('before'), shape, false).map((d, i) => ({
-    ...d,
-    d: `${d.d}L${main[i]!.d.slice(1).split('L').slice(0, 3).join('L')}`,
-  }))
+  const trunk = course(steps(line.river, 0, line.fork, 72), list, widthsOf('before'), shape, false).map(
+    (d, i) => ({
+      ...d,
+      d: `${d.d}L${main[i]!.d.slice(1).split('L').slice(0, 3).join('L')}`,
+    }),
+  )
   // the mark stands on the bank, where the fork comes out from under the river
   const [sx, sy] = shape.trunk.at(-1)!
-  const river = [...sample(shape.trunk, 40), ...sample(shape.main, 60)].map((q) => q.p)
-  const { p: mark, t: spring } = sample(shape.dry, 72).find(({ p }) =>
-    river.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= shape.water / 2),
+  const leaving = steps(line.dry, 0, line.dry.length - 1, 72)
+  const { p: mark, t: spring } = leaving.find(({ p }) =>
+    line.river.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= shape.water / 2),
   )!
-  const dry = course(shape.dry, list, widthsOf('after'), shape, true, spring)
+  const dry = course(leaving, list, widthsOf('after'), shape, true, spring)
   // the same slot on mainnet's course with the fork's width: what the blink shows
-  const onto = course(shape.main, list, widthsOf('after'), shape, true)
+  const onto = course(mainland, list, widthsOf('after'), shape, true)
   const missed = r.control.misses.length > 0
   const sharesOnly = potNotFull(r)
 
@@ -397,7 +483,7 @@ export function river(
     ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>`
     : ''
   const paid = list.filter((t) => typeof t.uid === 'number').length
-  const summary = `Two rivers. ${paid} of mainnet’s paid slots are drawn one by one, the smallest together; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`
+  const summary = `Two rivers. ${paid} paid slots are drawn one by one, the smallest together; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`
 
   return `<svg class="river${unproven ? ' unproven' : ''}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
@@ -408,6 +494,10 @@ ${checking ? '' : `<g class="course dry">${bed(dry, 'after')}${water(dry, 'after
 ${checking ? `<g class="course same">${water(main, 'before', true)}</g>` : ''}
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? '' : `<g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`}` : ''}
+${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly, checking)}</g>` : ''}${
+  checking || !(shape.labels || shape.forkLabels)
+    ? ''
+    : `<g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.forkRoom?.top ?? shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`
+}
 </svg>`
 }

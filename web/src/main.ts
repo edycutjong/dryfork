@@ -289,7 +289,10 @@ const snapshotNote = () => {
 }
 
 function showAge() {
-  $('at-age').textContent = subnet.built ? `state: ${snapshotNote()}` : 'state: read from the public node'
+  const [where, read] = snapshotNote().split(/(?<=\d), /)
+  $('at-age').innerHTML = subnet.built
+    ? `<span class="where">state: ${where}, </span>${read}`
+    : 'state: read from the public node'
 }
 
 /** stop what the engine is doing: a late answer must never be drawn over a newer question */
@@ -471,7 +474,7 @@ function run(push = true) {
   // the public node may be slow, busy or down: the page's own answer is one press away, from the first second
   if (live && subnet.built)
     notice(
-      `Reading the public node can take a minute. <button type="button" class="try" id="no-wait">Do not wait: show the ready answer (${snapshotNote()})</button>`,
+      `Reading the public node can take several minutes. <button type="button" class="try" id="no-wait">Do not wait: show the ready answer (${snapshotNote()})</button>`,
     )
   if (push) remember(change, live)
 }
@@ -498,6 +501,8 @@ function answer(a: Answer) {
     subnet = { netuid: a.facts.netuid, facts: a.facts, offered: a.offered, built: null }
     fillControls()
     showAge()
+    if (asking) wish(asking)
+    asking = undefined
     showKind()
     run()
     return
@@ -609,6 +614,15 @@ async function freshen(netuid: number, change: string) {
   }
 }
 
+/** the change a link brought for a subnet that is still being read from the node */
+let asking: string | undefined
+/** put a change into the form: one from the list, or the visitor's own */
+function wish(change: string) {
+  const listed = subnet.offered.includes(change)
+  $<HTMLSelectElement>('change').value = listed ? change : 'own'
+  if (!listed) fillOwn(change)
+}
+
 async function choose(netuid: number, change?: string) {
   cancel()
   try {
@@ -627,13 +641,9 @@ async function choose(netuid: number, change?: string) {
   showAge()
   const select = $<HTMLSelectElement>('change')
   const wanted = change ?? opening(subnet)
-  if (subnet.offered.includes(wanted)) select.value = wanted
-  else select.value = 'own'
+  wish(wanted)
   showKind()
-  if (!showBuilt(wanted)) {
-    fillOwn(wanted)
-    run(false)
-  }
+  if (!showBuilt(wanted)) run(false)
   remember(wanted, false)
   void freshen(netuid, wanted)
 }
@@ -690,10 +700,10 @@ async function buildButtons() {
   )
 }
 
-/** on a phone the answer is above the controls: go to it, or a press looks like nothing happened */
+/** on a phone the river moves next to the answer: go there, or a press looks like nothing happened */
 const showAnswer = () => {
-  if (matchMedia('(max-width: 699px)').matches)
-    $('outcome').parentElement!.scrollIntoView({ block: 'start', behavior: 'instant' })
+  $('map').parentElement!.classList.add('asked')
+  if (narrow.matches) $('map').scrollIntoView({ block: 'start', behavior: 'instant' })
 }
 
 $('ask').addEventListener('submit', (e) => {
@@ -824,6 +834,7 @@ buildButtons()
     if (BUNDLED.includes(first)) await choose(first, change)
     else {
       await choose(BUNDLED[0]!)
+      asking = change
       load(first)
     }
   })

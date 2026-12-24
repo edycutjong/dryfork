@@ -42,6 +42,7 @@ const FILL: Record<string, () => string> = {
   PROOF: () => proof(epochs),
   UPGRADE: () => upgrade(JSON.parse(text('../evidence/upgrade-502.json'))),
   TERMINAL: () => terminal(text('../evidence/terminal-114.txt')),
+  TERMINAL_SHORT: () => terminal(text('../evidence/terminal-114.txt'), /^ {2}(forked|loaded|ran the epoch)/),
   RIVER114: () => lastSlide(split114),
   RIVER44: () => show(lead),
   SUBNETS128: subnets128,
@@ -62,7 +63,7 @@ const FILL: Record<string, () => string> = {
   AT_SUBNET: () => `<strong>Subnet ${lead.netuid}</strong> <span class="name">${lead.subnetName}</span>`,
   AT_EPOCH: () => `epoch <strong>${n(lead.epochBlock)}</strong>`,
   AT_RUNTIME: () => `runtime <strong>v${lead.runtime.spec}</strong>`,
-  AT_AGE: () => `state: block ${n(lead.epochBlock)}`,
+  AT_AGE: () => `<span class="where">state: block ${n(lead.epochBlock)}</span>`,
   BUTTONS: () =>
     [44, 114, 80, 13]
       .map(
@@ -73,7 +74,7 @@ const FILL: Record<string, () => string> = {
   EPOCH114: () => n(split114.epochBlock),
   MINERS114: () => {
     const { before, after } = split114.pot.split!.miner!
-    return `${before.toFixed(1)}% → ${after.toFixed(0)}%`
+    return `<span class="pair">${before.toFixed(1)}% → ${after.toFixed(0)}%</span>`
   },
   CLIENTS: () =>
     `${clients.results.filter((r: { ok: boolean }) => r.ok).length} of ${clients.results.length}`,

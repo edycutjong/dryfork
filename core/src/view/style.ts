@@ -41,7 +41,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river .mark text{font:700 15px var(--body);fill:var(--ink);stroke:var(--bg);stroke-width:5;paint-order:stroke}
 .river .water-name{font-family:var(--display);font-style:italic;font-weight:900;stroke:var(--bg);stroke-width:7;stroke-linejoin:round;paint-order:stroke}
 .river .on-main{fill:var(--before)}.river .on-fork,.river .on-dry{fill:var(--after)}
-.river .labels text{font:700 16px var(--display);font-style:italic;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.river .labels text{font:700 16px var(--body);font-variant-numeric:lining-nums tabular-nums;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 .river .labels .gains{fill:var(--gain)}.river .labels .loses{fill:var(--loss)}
 .river .on-the-fork text{font-size:19px}
 .river .labels .held{font-size:22px;font-weight:900}

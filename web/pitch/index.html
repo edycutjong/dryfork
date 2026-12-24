@@ -15,8 +15,8 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dryfork.vercel.app/pitch/">
 <meta property="og:image" content="https://dryfork.vercel.app/og-image.png">
-<meta property="og:image:width" content="2400">
-<meta property="og:image:height" content="1260">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A blue river, mainnet, and a dashed purple dry fork: with one setting changed, half the miners’ pay goes to nobody; miner 155 falls 50%, validator 184 gains 138%.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -43,8 +43,7 @@
   <div class="sheet plain">
     <h2>A change on mainnet is tried on <em class="on-main">real pay</em>.</h2>
     %SUBNETS128%
-    <p class="big"><strong>18 of 128</strong> subnets left the default split within nine days. <strong class="loses">Three</strong> pushed miners down to 33% from 41%.</p>
-    <p class="source">Own Your Mind, read on chain at block 9,382,996, 28 October 2026</p>
+    <p class="source">18 of 128 subnets had left the default split nine days after owners could. Own Your Mind, read on chain at block 9,382,996, 28 October 2026</p>
   </div>
 </section>
 
@@ -91,7 +90,7 @@
 <section class="slide dark tools" aria-label="In your tools">
   <div class="sheet">
     <h2>It works with the tools you have.</h2>
-    <pre>%TERMINAL%</pre>
+    <pre>%TERMINAL_SHORT%</pre>
     <ul>
       <li><b>Browser</b> the epoch runs in your tab</li>
       <li><b>Terminal</b> one line of npx</li>
@@ -111,20 +110,22 @@
       <dt>Dryfork</dt>
       <dd><i class="short"></i><span>built and checked in <strong>42.6 s</strong>: it knows what an epoch reads, 117,010 values in bulk</span></dd>
     </dl>
-    <p class="big">No pay rule is written again here. The official harness, mainnet-clone, is for people who change the runtime; this is for people who run a subnet.</p>
+    <p class="big">No rule of Yuma consensus is written again here. The official harness, <span class="pair">mainnet-clone</span>, is for people who change the runtime; this is for people who run a subnet.</p>
     <p class="source">The same epoch block of subnet 114, one run each on an Apple M1 Max. Engine by Acala, Apache-2.0.</p>
   </div>
 </section>
 
 <section class="slide market" aria-label="Go to market">
   <div class="sheet plain">
-    <h2>Three people ask this question. Each has a way in.</h2>
+    <h2>The question travels as a link.</h2>
+    <p class="link"><span>dryfork.vercel.app/?</span>subnet=<b>44</b>&amp;change=<b>set mechanism_split=32768,32767</b></p>
+    <svg class="ways-out" viewBox="0 0 1690 190" aria-hidden="true"><path d="M845 0V40C845 120 250 60 250 190M845 40V190M845 40C845 120 1440 60 1440 190"/></svg>
     <ol>
-      <li><h3>Subnet owner</h3><p>opens the page before a change; installs nothing</p><p class="reach">Every question has its own link. Send it with the proposal.</p></li>
-      <li><h3>Subnet developer</h3><p>adds the Action or the pytest helper to the subnet’s pull-request checks</p><p class="reach">The pay table lands in the check’s summary, in front of the whole team.</p></li>
-      <li><h3>Miner or validator</h3><p>tries a proposed change and finds their own slot</p><p class="reach">Opens the same link, or asks first.</p></li>
+      <li><h3>Subnet owner</h3><p>sends it with the proposal</p></li>
+      <li><h3>Miner or validator</h3><p>opens it, finds their own slot</p></li>
+      <li><h3>Subnet developer</h3><p>puts the same question in the pull-request check</p></li>
     </ol>
-    <p class="big"><strong>No users yet.</strong> First to reach: owners of active subnets, in their own channels, each with a link to their subnet’s answer. Next: npm, PyPI, saved copies of more subnets. Free, MIT.</p>
+    <p class="big"><strong>No users yet.</strong> First: owners of active subnets, in their own channels. Next: npm, PyPI, saved copies of more subnets. Free, MIT.</p>
   </div>
 </section>
 

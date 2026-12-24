@@ -136,7 +136,7 @@ input::placeholder {
   min-height: 50px;
 }
 .subnets button {
-  font: 800 19px / 1.1 var(--display);
+  font: 700 20px / 1.1 var(--body);
   font-variant-numeric: lining-nums tabular-nums;
   text-align: left;
   color: var(--ink);
@@ -331,8 +331,8 @@ input::placeholder {
     pointer-events: auto;
   }
   .words h1 {
-    font-size: clamp(60px, calc(var(--high) * 0.103), 98px);
-    line-height: 0.9;
+    font-size: clamp(58px, calc(var(--high) * 0.098), 94px);
+    line-height: 0.97;
     pointer-events: none;
   }
   .words h1 {
@@ -357,7 +357,7 @@ input::placeholder {
 
 @media (min-width: 1400px) {
   .words h1 {
-    font-size: clamp(70px, calc(var(--high) * 0.121), 116px);
+    font-size: clamp(67px, calc(var(--high) * 0.115), 110px);
   }
   .words h1 .three.three {
     display: inline;
@@ -597,8 +597,8 @@ input::placeholder {
 }
 .story-words {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 20px 60px;
+  grid-template-columns: 7fr 5fr;
+  gap: 20px 40px;
   align-items: end;
   padding: 0 40px 44px;
 }
@@ -718,7 +718,7 @@ input::placeholder {
 
 .upgrade {
   display: grid;
-  grid-template-columns: 1fr 1.45fr;
+  grid-template-columns: 5fr 7fr;
   gap: 30px 70px;
   align-items: center;
 }
@@ -743,7 +743,7 @@ input::placeholder {
   background: var(--ink);
   color: var(--open);
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 36px 50px;
   align-items: start;
 }
@@ -866,7 +866,7 @@ input::placeholder {
 
 .beside-others {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 7fr 5fr;
   gap: 40px 70px;
   align-items: end;
 }
@@ -900,8 +900,8 @@ input::placeholder {
   border-block: 1.6px solid var(--ink);
   padding: 70px 40px;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 26px 50px;
+  grid-template-columns: calc((100% - 40px) * 5 / 12) 1fr 1fr;
+  gap: 26px 40px;
 }
 .limits > :is(h2, p) {
   grid-column: 1 / -1;
@@ -920,7 +920,7 @@ input::placeholder {
 
 .faq {
   display: grid;
-  grid-template-columns: 1fr 1.7fr;
+  grid-template-columns: 5fr 7fr;
   gap: 30px 60px;
 }
 .faq details {
@@ -987,10 +987,6 @@ input::placeholder {
   text-shadow: none;
 }
 .last .which {
-  position: absolute;
-  left: 41.5%;
-  bottom: 14px;
-  margin: 0;
   font-size: 16px;
 }
 .last p {
@@ -1083,27 +1079,9 @@ footer p {
     padding-inline: 26px;
   }
 }
-@media (min-width: 700px) and (max-width: 1099px) {
-  .results {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 849px) {
-  .moves {
-    grid-template-columns: 1fr;
-  }
-  .moves li,
-  .moves li + li {
-    padding: 0 26px 30px;
-    border-left: 0;
-  }
-  .moves .river,
-  .moves li + li .river {
-    margin: 0 -26px 20px;
-    border-top: 1.6px solid var(--ink);
-  }
-  .moves li:first-child .river {
-    border-top: 0;
+  .moves p {
+    font-size: 17px;
   }
   .limits {
     grid-template-columns: 1fr;
@@ -1119,6 +1097,26 @@ footer p {
   }
 }
 @media (max-width: 699px) {
+  .moves {
+    grid-template-columns: 1fr;
+  }
+  .moves li,
+  .moves li + li {
+    border-left: 0;
+  }
+  .moves .river,
+  .moves li + li .river {
+    height: 200px;
+    width: calc(100% + 32px);
+    border-top: 1.6px solid var(--ink);
+  }
+  .moves li:first-child .river {
+    border-top: 0;
+  }
+  #at-runtime,
+  .collar .where {
+    display: none;
+  }
   /* the step list grows under the headline: anchoring the page to what is below would push the headline off */
   html {
     overflow-anchor: none;
@@ -1141,15 +1139,46 @@ footer p {
   .collar nav a {
     min-height: 44px;
   }
+  /* the river right under the headline; once a question runs, it moves next to the answer */
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
   .words {
-    padding: 20px 16px 18px;
+    display: contents;
+  }
+  .words h1 {
+    order: 1;
+    margin: 14px 16px 16px;
+  }
+  .hero .map {
+    order: 2;
+    aspect-ratio: 390 / 232;
+    overflow: hidden;
+    border-bottom: 1.6px solid var(--ink);
+  }
+  .hero.asked .map {
+    order: 5;
+    border-bottom: 0;
+  }
+  .hero .on-the-fork text {
+    font-size: 15.5px;
+  }
+  .hero .on-the-fork .held {
+    font-size: 17.5px;
+  }
+  .hero .mark text {
+    display: none;
   }
   .words .sub {
+    order: 3;
     font-size: 17px;
-    margin: 10px 0 14px;
+    margin: 12px 16px 14px;
   }
   #ask {
-    padding: 12px;
+    order: 4;
+    margin: 0 16px 18px;
+    padding: 10px 12px;
   }
   #ask > fieldset,
   .one-change,
@@ -1160,8 +1189,17 @@ footer p {
     grid-column: 1;
     grid-row: auto;
   }
-  .subnets {
-    grid-template-columns: 1fr 1fr;
+  .subnets button {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .subnets button small {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.1;
+    white-space: normal;
   }
   #ask .other input {
     flex: 1;
@@ -1208,7 +1246,8 @@ footer p {
     transform: translate(-14px, 14px);
   }
   .proof-river .of,
-  .last .labels {
+  .last .labels,
+  .last .mark text {
     display: none;
   }
   .last > .river {
@@ -1230,6 +1269,11 @@ footer p {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 379px) {
+  .subnets {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @media (max-width: 359px) {
   .slot-head,
   .slot > summary {
@@ -1249,12 +1293,79 @@ footer p {
   .cli code {
     font-size: 12px;
   }
-  .last .which {
-    position: static;
-    padding: 8px 16px 14px;
-  }
   .releases figcaption small {
     display: block;
     margin: 2px 0 0;
+  }
+}
+
+/* who gains and who loses, as one ledger whose bars run from one zero line; beside it, why to trust it */
+@media (min-width: 700px) {
+  .page .results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page .results > :is(.bank, .trust) {
+    grid-column: 1;
+    border-right: 0;
+    padding: 18px 26px 22px;
+  }
+  .page .results > .bank.loss {
+    border-top: 1px solid var(--line);
+  }
+  .page .bank.gain + .bank.loss > .why {
+    display: none;
+  }
+  .page .slot-head,
+  .page .slot > summary {
+    grid-template-columns: 44px 110px 76px minmax(60px, 1fr) 76px 84px;
+    gap: 10px;
+  }
+  .page .slot .bar {
+    align-self: stretch;
+    height: auto;
+    margin-block: -3px;
+  }
+  .page .slot .bar i {
+    top: 9px;
+    bottom: 9px;
+  }
+  .page .gains .bar {
+    margin-left: 50%;
+    border-left: 1.4px solid var(--ink);
+  }
+  .page .loses .bar {
+    margin-right: 50%;
+    border-right: 1.4px solid var(--ink);
+  }
+}
+.page .trust .check:not(.bad) {
+  margin: 4px 0 12px;
+  font: 700 22px / 1.25 var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--before);
+}
+@media (min-width: 1100px) {
+  .page .results {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .page .results > .bank {
+    grid-column: 1;
+    padding: 20px 40px 24px;
+    border-right: 1px solid var(--line);
+  }
+  .page .results > .trust {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    padding: 20px 40px 24px 40px;
+  }
+}
+@media (min-width: 1200px) {
+  .subnets {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr);
+  }
+  #ask .other input {
+    width: 116px;
+    padding-inline: 10px 4px;
   }
 }
