@@ -95,7 +95,8 @@ function list(title: string, cls: string, slots: SlotReport[], max: number, limi
           : ''
       }`
     : '<p class="none">Nobody.</p>'
-  return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${body}</section>`
+  const hint = slots.length ? '<p class="why">Open a row to see what the chain stored.</p>' : ''
+  return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${hint}${body}</section>`
 }
 
 export function banks(r: Report, { limit = 8 } = {}): string {

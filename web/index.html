@@ -86,6 +86,7 @@
     <p id="plain"></p>
     <p class="computed" id="computed"></p>
     <div id="next"></div>
+    <a class="jump" href="#ask">Change it yourself ↓</a>
   </section>
   <div class="notice" id="notice" role="status" hidden></div>
   <ol class="steps" id="steps" aria-live="polite" hidden></ol>
@@ -122,7 +123,7 @@
       <thead><tr><th></th><th>Chopsticks 1.6.5 with a config file</th><th>Dryfork</th></tr></thead>
       <tbody>
         <tr><th>Time to the epoch block</th><td>No block after 45 minutes (it starts in under 3 seconds)</td><td>Built and checked in 42.6 s</td></tr>
-        <tr><th>Asked of the public node</th><td>8,574 storage values, one per request</td><td>117,010 values in 148 bulk requests</td></tr>
+        <tr><th>Asked of the public node</th><td>8,574 storage values, one per request, before we stopped it at 45 minutes, unfinished</td><td>117,010 values in 148 bulk requests</td></tr>
         <tr><th>Equal to mainnet</th><td>Nothing to compare</td><td>440 of 440 values, 174 of the 174 the epoch changed</td></tr>
         <tr><th>btcli 11.3.16</th><td>Reading a subnet's settings and sending a transfer both failed</td><td>Reads, sends and changes a setting (checked in CI)</td></tr>
       </tbody>

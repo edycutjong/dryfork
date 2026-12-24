@@ -2395,7 +2395,7 @@ function realCases(change2) {
     if (!c2?.cases) return none("no recorded split change was repeated yet");
     return {
       source: "C20",
-      text: `In ${c2.equal} of ${c2.cases} real split changes, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
+      text: `In ${c2.equal} of the ${c2.cases} real split changes that could be scored, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
       cases: c2.cases,
       equal: c2.equal
     };
@@ -3924,7 +3924,8 @@ function list2(title, cls, slots, max, limit) {
   const first = slots.slice(0, limit);
   const more = slots.slice(limit);
   const body = slots.length ? `${HEAD}${first.map((s) => slotRow(s, max)).join("")}${more.length ? `<details class="more"><summary>${plural2(more.length, "more slot")}</summary>${more.map((s) => slotRow(s, max)).join("")}</details>` : ""}` : '<p class="none">Nobody.</p>';
-  return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${body}</section>`;
+  const hint = slots.length ? '<p class="why">Open a row to see what the chain stored.</p>' : "";
+  return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${hint}${body}</section>`;
 }
 function banks(r, { limit = 8 } = {}) {
   const up = winners(r);
@@ -4326,6 +4327,8 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .hash{color:var(--muted)}
 .next{padding:14px 26px;border-top:1.6px solid var(--ink);font-size:20px;margin:0}
 .repeat{padding:0 26px 22px;margin:0;color:var(--muted);font-size:15px}
+/* the notes span the row: they come after the trust column, which keeps its place beside the lists */
+@media (min-width:1100px){.results>.tail{order:1}}
 @media (max-width:1099px){.results{grid-template-columns:1fr 1fr}.results>.trust{grid-column:1/-1;border-top:1px solid var(--line)}.bank.loss{border-right:0}}
 @media (max-width:699px){
 .results{grid-template-columns:1fr}.bank{border-right:0;border-bottom:1px solid var(--line)}

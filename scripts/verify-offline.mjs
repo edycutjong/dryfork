@@ -42,7 +42,9 @@ for (const netuid of netuids) {
       // where the two answers part, so that a red run says why
       let i = 0
       while (got[i] === want[i]) i++
-      console.log(`  here ${got.slice(Math.max(0, i - 80), i + 160)}\n  page ${want.slice(Math.max(0, i - 80), i + 160)}`)
+      console.log(
+        `  here ${got.slice(Math.max(0, i - 80), i + 160)}\n  page ${want.slice(Math.max(0, i - 80), i + 160)}`,
+      )
     }
     console.log(
       `${ok ? 'ok    ' : 'FAILED'} subnet ${netuid} ${text} (${((Date.now() - started) / 1000).toFixed(1)} s)`,

@@ -6,7 +6,7 @@ epoch again, and read who gains and who loses.
 On mainnet, a changed setting shows who gains and who loses when the next epoch pays. dryfork shows it before you send
 anything, for an epoch that already happened. It is not a forecast of the next one, and every report says so.
 
-This repository is under construction.
+**Try it in a browser, nothing to install:** <https://dryfork.vercel.app/>
 
 ## Ask what a change does
 
@@ -155,7 +155,7 @@ with it, none ([`evidence/escape.json`](evidence/escape.json)).
 | ----------- | -------------------------------------------------------------- |
 | `core`      | guard, storage loader, block builder, changes, pay, comparison |
 | `cli`       | the `dryfork` command and the local node                       |
-| `web`       | the same core in a browser, still a trial                      |
+| `web`       | the same core in a browser: <https://dryfork.vercel.app/>      |
 | `python`    | start-up guard for Python programs that use a fork             |
 | `action`    | GitHub Action                                                  |
 | `snapshots` | everything one epoch reads, in one file, with its checksum     |

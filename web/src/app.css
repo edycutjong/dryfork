@@ -320,6 +320,9 @@ footer td {
 .scroll {
   overflow-x: auto;
 }
+.jump {
+  display: none;
+}
 @media (max-width: 1099px) {
   .app {
     grid-template-columns: 1fr;
@@ -348,6 +351,10 @@ footer td {
   }
 }
 @media (max-width: 699px) {
+  /* the step list grows under the headline: anchoring the page to what is below would push the headline off */
+  html {
+    overflow-anchor: none;
+  }
   .app {
     display: flex;
     flex-direction: column;
@@ -398,8 +405,13 @@ footer td {
     padding-left: 16px;
     padding-right: 16px;
   }
-  .blink-hint kbd {
-    display: inline;
+  .blink-hint {
+    display: none;
+  }
+  .jump {
+    display: inline-block;
+    min-height: 44px;
+    padding: 10px 0;
   }
 }
 
@@ -417,11 +429,11 @@ footer td {
 }
 
 .cli {
-  white-space: pre;
+  white-space: pre-wrap;
   overflow-x: auto;
 }
 .cli code {
-  white-space: pre;
+  white-space: pre-wrap;
   word-break: normal;
   overflow-wrap: normal;
   font-size: 12px;

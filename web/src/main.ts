@@ -232,7 +232,7 @@ function draw(read: Report, computed: string, stateOf?: string) {
 /** a change the chain refuses, or one with nothing to measure, is an answer too */
 function drawRefusal(text: string, error: { name: string; message: string }) {
   notice(
-    `<strong>${error.name === 'ChainRefused' ? 'The chain refuses this change.' : 'There is nothing to measure here.'}</strong> ${escapeText(error.message)} ${ready()}`,
+    `<strong>${error.name === 'ChainRefused' ? 'The chain refuses this change.' : 'There is nothing to measure here.'}</strong> ${escapeText(error.message)} Next: ${error.name === 'ChainRefused' ? 'choose another value or another change' : 'choose a change that acts in an epoch'}, or try one that does. ${ready()}`,
     true,
   )
   $('outcome').textContent =
@@ -442,7 +442,7 @@ function answer(a: Answer) {
       )
     }
     return a.name === 'Usage'
-      ? fail('Check the change', a.message)
+      ? fail('Check the change', `${a.message}. Next: correct the line and press Run the epoch.`)
       : fail(
           'It did not finish',
           `${a.message}. Press Run the epoch again; the command beside the controls does the same in a terminal.`,
@@ -600,9 +600,17 @@ async function buildButtons() {
   )
 }
 
+/** on a phone the answer is above the controls: go to it, or a press looks like nothing happened */
+const showAnswer = () => {
+  if (matchMedia('(max-width: 699px)').matches)
+    $('outcome').scrollIntoView({ block: 'start', behavior: 'instant' })
+}
+
 $('ask').addEventListener('submit', (e) => {
   e.preventDefault()
-  if (!pending && !loading) run()
+  if (pending || loading) return
+  run()
+  showAnswer()
 })
 $('change').addEventListener('change', () => {
   showKind()

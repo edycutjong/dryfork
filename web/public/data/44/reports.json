@@ -740,7 +740,7 @@
           ],
           "realCase": {
             "source": "C20",
-            "text": "In 54 of 54 real split changes, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference 0.000%). That is arithmetic on mainnet's own numbers, not a fork run.",
+            "text": "In 54 of the 54 real split changes that could be scored, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference 0.000%). That is arithmetic on mainnet's own numbers, not a fork run.",
             "cases": 54,
             "equal": 54
           }

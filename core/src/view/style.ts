@@ -84,6 +84,8 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .hash{color:var(--muted)}
 .next{padding:14px 26px;border-top:1.6px solid var(--ink);font-size:20px;margin:0}
 .repeat{padding:0 26px 22px;margin:0;color:var(--muted);font-size:15px}
+/* the notes span the row: they come after the trust column, which keeps its place beside the lists */
+@media (min-width:1100px){.results>.tail{order:1}}
 @media (max-width:1099px){.results{grid-template-columns:1fr 1fr}.results>.trust{grid-column:1/-1;border-top:1px solid var(--line)}.bank.loss{border-right:0}}
 @media (max-width:699px){
 .results{grid-template-columns:1fr}.bank{border-right:0;border-bottom:1px solid var(--line)}
