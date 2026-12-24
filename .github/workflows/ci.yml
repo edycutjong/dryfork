@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -25,7 +27,8 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      # the tests, with a floor under the share of core and cli that they run
+      - run: npm run test:coverage
       - run: npm run build
       # the bundle is in the repository so that npx can run it without a build step; it must be the one of this source
       - run: git diff --exit-code --stat dist
@@ -41,12 +44,57 @@ jobs:
       - run: ruff check python && ruff format --check python
       # the fixture's own tests run in the clients job, which has the time for them
       - run: python -m pytest python/tests/test_guard.py -q
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: what a user installs has no known high or critical advisory
+        run: npm audit --omit=dev --audit-level=high
+      - name: the development tools, reported
+        run: npm audit || echo '::warning::npm audit reports an advisory in a development tool'
+      - name: the Python environment
+        run: |
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install -q --upgrade pip setuptools
+          "$RUNNER_TEMP/v/bin/pip" install -q -e '.[dev]' pip-audit==2.10.1
+          "$RUNNER_TEMP/v/bin/pip-audit" --skip-editable
+  page:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build -w web
+      # the budget keeps the first screen light; the engine and the chain's data load after it
+      - run: node scripts/check-size.mjs
+      - name: the page in Chrome, under its content policy, with the public node gone or busy
+        run: node scripts/check-page.mjs
+        env:
+          CHROME: /usr/bin/google-chrome
   page-data:
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -60,6 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: gitleaks over the whole history
         run: |
@@ -73,6 +122,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: a change after which nobody loses more than 10% passes
         uses: ./action
         with:
@@ -96,6 +147,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -117,6 +170,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: proof
         uses: ./action
         with:
