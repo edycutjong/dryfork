@@ -24,6 +24,7 @@ For your own subnet, change the number and drop `--offline`: it then reads a pub
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.edycu.dev/)
 [![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.edycu.dev/proof/)
+[![Demo Video](https://img.shields.io/badge/▶_Demo-Video-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/tYtNUNYLBZo)
 [![Pitch Deck](https://img.shields.io/badge/📽️_Pitch-Deck-7A2A8C?style=for-the-badge)](https://dryfork.edycu.dev/pitch/)
 [![Built for Bittensor Global Hackathon](https://img.shields.io/badge/HackQuest-Bittensor_Global_Hackathon-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
