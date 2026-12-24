@@ -1662,23 +1662,23 @@
    }
   ],
   "realCase": {
-   "source": "none",
-   "text": "No real case of this kind was checked: no owner's change of mechanism_split that made a difference was repeated.",
-   "cases": 0,
-   "equal": 0
+   "source": "C",
+   "text": "6 of 6 real owner changes of mechanism_split came out equal to mainnet when repeated.",
+   "cases": 6,
+   "equal": 6
   }
  },
  "send": {
   "source": "node",
   "status": "now",
-  "head": 9787981,
-  "fromBlock": 9787982,
+  "head": 9794037,
+  "fromBlock": 9794038,
   "wait": 7200,
-  "text": "You can send this now (read at block 9787981). It is one try: after that, not again for 7200 blocks, if epochs keep their schedule."
+  "text": "You can send this now (read at block 9794037). It is one try: after that, not again for 7200 blocks, if epochs keep their schedule."
  },
  "next": "10 slots would lose more than 10%. Tell them before you send this.",
  "timing": {
-  "seconds": 9.351,
+  "seconds": 79.067,
   "requests": 284,
   "throttled": 0
  }

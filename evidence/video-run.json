@@ -1,0 +1,155 @@
+{
+  "note": "The demo video's footage. Browser runs were filmed on the live page, frame by frame as Chrome painted them; a logger in the page only read its text. The pointer is drawn at the logged places of the real one, the opening is the end of the subnet 44 run, and one long view joins two frames of that run. The two columns beside subnet 44's map are the film's own drawing of report-44-mechanisms.json, the bar that moves over subnet 107's table is its drawing of row M2 in proof-mechanisms-v1.json, and the rings that light up mark the 19 epochs of proof.jsonl that needed their block's own transactions. The bars of the upgrade are the live page's; the film keeps mainnet's epochs after the release covered until the voice names them, and says so. The run of row M2 in the terminal used state saved by an earlier run (10 requests); the row in proof.jsonl was made without it (501 requests, 158 s). Terminal lines are word for word from recorded runs, some left out; above the pytest run stands the test that failed, from pytestFile below.",
+  "video": {
+    "seconds": 160.966,
+    "speeds": [
+      {
+        "at": 4.8,
+        "shown": "sped up ×1.6"
+      },
+      {
+        "at": 13.2,
+        "shown": "slowed ×1.5"
+      },
+      {
+        "at": 29.1,
+        "shown": "a cached run took 45 s"
+      },
+      {
+        "at": 46.1,
+        "shown": "sped up ×2.7"
+      },
+      {
+        "at": 47.2,
+        "shown": "sped up ×2.7"
+      },
+      {
+        "at": 51.4,
+        "shown": "slowed ×3.4"
+      },
+      {
+        "at": 56.0,
+        "shown": "slowed ×1.6"
+      },
+      {
+        "at": 105.0,
+        "shown": "last rows covered"
+      },
+      {
+        "at": 118.0,
+        "shown": "the run took 18 s"
+      },
+      {
+        "at": 121.3,
+        "shown": "3 commands took 37 s"
+      },
+      {
+        "at": 127.7,
+        "shown": "the run took 52 s"
+      }
+    ]
+  },
+  "browser": {
+    "subnet114": {
+      "url": "https://dryfork.edycu.dev/",
+      "at": "2026-12-24T15:36:45Z",
+      "chrome": "Chrome/159.0.8154.113",
+      "paintedFrames": 475,
+      "secondsAfterPressingRun": {
+        "unchangedSideChecked": 9.26,
+        "changeNamed": 11.2,
+        "answer": 16.86
+      },
+      "said": [
+        "First, nothing is changed.",
+        "440 of 440 values equal mainnet’s.",
+        "Now, one change: Miners 41%, validators 41%.",
+        "Computed in your browser in 16.5 s, with no other request. Same numbers as when the page was built."
+      ]
+    },
+    "subnet44": {
+      "url": "https://dryfork.edycu.dev/?subnet=44&change=set%20mechanism_split%3D32768,32767",
+      "at": "2026-12-24T15:37:29Z",
+      "chrome": "Chrome/159.0.8154.113",
+      "paintedFrames": 351,
+      "secondsAfterPressingRun": {
+        "unchangedSideChecked": 8.78,
+        "changeNamed": 10.72,
+        "answer": 12.09
+      },
+      "said": [
+        "First, nothing is changed.",
+        "454 of 454 values equal mainnet’s.",
+        "Now, one change: Mechanisms share pay equally.",
+        "Computed in your browser in 11.7 s, with no other request. Same numbers as when the page was built."
+      ]
+    }
+  },
+  "terminal": [
+    {
+      "command": "dryfork prove --row M2",
+      "at": "2026-12-24T14:16:38Z",
+      "seconds": 45.16,
+      "exit": 0
+    },
+    {
+      "command": "dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline --fail-if-loss 10%",
+      "at": "2026-12-24T14:16:19Z",
+      "seconds": 18.409,
+      "exit": 7
+    },
+    {
+      "command": "dryfork delegate owner",
+      "at": "2026-12-24T14:19:55Z",
+      "seconds": 0.775,
+      "exit": 0
+    },
+    {
+      "command": "dryfork run -- btcli tx set-hyperparameter --netuid 114 --name activity_cutoff_factor --value 2000 -w alice --proxy-for 5FHrQMjzzAhmL5zS9ys87ZrGCwG3vsVT9hXAUWZQ8SNdRqig --no-mev-shield -y",
+      "at": "2026-12-24T14:19:56Z",
+      "seconds": 32.719,
+      "exit": 0
+    },
+    {
+      "command": "dryfork run -- btcli subnets hyperparameters 114",
+      "at": "2026-12-24T14:20:29Z",
+      "seconds": 3.144,
+      "exit": 0
+    },
+    {
+      "command": "cd my-subnet && pytest -q --tb=line -p no:cacheprovider",
+      "at": "2026-12-24T14:23:16Z",
+      "seconds": 52.182,
+      "exit": 1
+    }
+  ],
+  "githubActions": {
+    "run": 51619847188,
+    "job": 159555361591,
+    "step": "a split that takes 42.7% from ten miners must fail",
+    "exit": 7,
+    "note": "our CI lets this one step fail on purpose and then checks that it did, so the job itself passes"
+  },
+  "pytestFile": [
+    "def test_owner_can_switch_consensus(dryfork_fork):",
+    "    dryfork_fork.as_(\"owner\", \"adminUtils.sudoSetEpochConsensus\", 114, \"Null\")",
+    "    report = dryfork_fork.what_if(\"--set\", \"epoch_consensus=null\")",
+    "    assert report[\"control\"][\"equal\"] == report[\"control\"][\"entries\"]",
+    "",
+    "",
+    "def test_no_miner_loses_more_than_a_tenth(dryfork_fork):",
+    "    report = dryfork_fork.what_if(\"--split\", \"owner=18,validator=41,miner=rest\")",
+    "    losers = [s[\"uid\"] for s in report[\"slots\"] if (s[\"pct\"] or 0) < -10]",
+    "    assert losers == []",
+    ""
+  ],
+  "numbersSaid": {
+    "440 of 440": "browser.subnet114 above",
+    "454 of 454": "browser.subnet44 above",
+    "1 slot +50%, 22 lost, 7 barely moved, all 30 equal": "owner-case-107.json",
+    "307 of 307, one value needed the block's own transactions": "proof.jsonl, row M2",
+    "half the miners' pay, 10 lose, 1 gains 138%": "report-44-mechanisms.json",
+    "117 epochs, 19 with their block's transactions": "proof.jsonl",
+    "-13% (-12.95%); per million dividend points: 80.28 on the fork, then 80.29 and 80.26 on mainnet": "upgrade-502.json"
+  }
+}
