@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Dryfork — one river splits in two; on the dry side, some threads run wide and some run thin.">
+<!-- STORYBOARD (one loop, 6 s)
+1 0.00-0.20 finished mark: a solid river, a dashed branch, a ringed mark where they part
+2 0.20-0.36 the branch runs dry, back to the mark
+3 0.36-0.46 the change lands: the mark fills and a ring leaves it
+  frozen moment, 0.56: One river splits in two; on the dry side, some threads run wide and some run thin.
+4 0.46-0.68 the branch runs again, thin first, then to its full width
+5 0.68-1.00 finished mark, held through the seam; light keeps moving on the solid river -->
+<style>.still{display:none}@media (prefers-reduced-motion:reduce){.moves{display:none}.still{display:inline}}</style>
+<defs><mask id="run" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path d="M160 190C160 330 240 396 360 396L530 396" fill="none" stroke="#fff" stroke-width="100" pathLength="100" stroke-dasharray="101 101" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" dur="6s" repeatCount="indefinite" values="0;0;101;101;0;0" keyTimes="0;0.2;0.36;0.46;0.68;1" calcMode="spline" keySplines="0 0 1 1;.5 0 .8 .6;0 0 1 1;.3 0 .3 1;0 0 1 1"/></path></mask></defs>
+<rect width="512" height="512" fill="#D3E4BD"/>
+<g fill="none">
+<g class="still"><path d="M160 190C160 330 240 396 360 396L530 396" stroke="#D3B4DB" stroke-width="84"/><path d="M160 190C160 330 240 396 360 396L530 396" stroke="#7A2A8C" stroke-width="84" stroke-dasharray="262 24 28 24 28 24 200 24"/></g>
+<g class="moves" mask="url(#run)">
+<path d="M160 190C160 330 240 396 360 396L530 396" stroke="#D3B4DB" stroke-width="84"><animate attributeName="stroke-width" dur="6s" repeatCount="indefinite" values="84;84;30;30;84;84" keyTimes="0;0.36;0.37;0.5;0.72;1" calcMode="spline" keySplines="0 0 1 1;0 0 1 1;0 0 1 1;.3 0 .2 1;0 0 1 1"/></path>
+<path d="M160 190C160 330 240 396 360 396L530 396" stroke="#7A2A8C" stroke-width="84" stroke-dasharray="262 24 28 24 28 24 200 24"><animate attributeName="stroke-width" dur="6s" repeatCount="indefinite" values="84;84;30;30;84;84" keyTimes="0;0.36;0.37;0.5;0.72;1" calcMode="spline" keySplines="0 0 1 1;0 0 1 1;0 0 1 1;.3 0 .2 1;0 0 1 1"/></path></g>
+<path d="M-12 186C60 186 110 190 160 190C290 190 360 90 524 84" stroke="#D3E4BD" stroke-width="118"/>
+<path d="M-12 186C60 186 110 190 160 190C290 190 360 90 524 84" stroke="#0B62A8" stroke-width="104"/>
+<path class="moves" d="M-12 160C60 160 116 164 166 164C288 164 352 66 524 58" stroke="#7FB2DE" stroke-width="8" stroke-linecap="round" stroke-dasharray="70 330" stroke-dashoffset="-240"><animate attributeName="stroke-dashoffset" dur="6s" repeatCount="indefinite" values="-240;-1040" keyTimes="0;1"/></path>
+</g>
+<circle cx="160" cy="190" r="46" fill="none" stroke="#fff" stroke-width="14" data-story="the change lands" opacity="0"><animate attributeName="r" dur="6s" repeatCount="indefinite" values="46;46;120;120" keyTimes="0;0.4;0.56;1"/><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;0;0" keyTimes="0;0.4;0.42;0.56;1"/></circle>
+<circle cx="160" cy="190" r="46" fill="#fff" stroke="#15201B" stroke-width="17"/>
+<circle cx="160" cy="190" r="20" fill="#7A2A8C" data-story="the change is in" opacity="0"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.4;0.43;0.8;0.88;1"/></circle>
+<rect x="9" y="9" width="494" height="494" fill="none" stroke="#15201B" stroke-width="18"/>
+</svg>

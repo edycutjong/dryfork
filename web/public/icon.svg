@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Dryfork: a solid blue river; at a ringed mark a dashed purple branch leaves it">
+  <rect width="512" height="512" fill="var(--bg-base, #D3E4BD)"/>
+  <g fill="none" stroke-linecap="butt">
+    <!-- the branch only the fork has run: a long dash and dots, the printed sign for a stream that may be dry -->
+    <path d="M160 190 C160 330 240 396 360 396 L530 396" stroke="var(--tint, #D3B4DB)" stroke-width="84"/>
+    <path d="M160 190 C160 330 240 396 360 396 L530 396" stroke="var(--accent, #7A2A8C)" stroke-width="84" stroke-dasharray="262 24 28 24 28 24 200 24"/>
+    <!-- mainnet -->
+    <path d="M-12 186 C60 186 110 190 160 190 C290 190 360 90 524 84" stroke="var(--bg-base, #D3E4BD)" stroke-width="118"/>
+    <path d="M-12 186 C60 186 110 190 160 190 C290 190 360 90 524 84" stroke="var(--primary, #0B62A8)" stroke-width="104"/>
+  </g>
+  <circle cx="160" cy="190" r="46" fill="#FFFFFF" stroke="var(--text-hi, #15201B)" stroke-width="17"/>
+  <rect x="9" y="9" width="494" height="494" fill="none" stroke="var(--text-hi, #15201B)" stroke-width="18"/>
+</svg>

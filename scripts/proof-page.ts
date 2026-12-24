@@ -99,7 +99,13 @@ tbody th{font-weight:700}tr.miss{background:#fbe9e7}tr.miss .verdict{color:var(-
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dryfork: every proof row, against mainnet</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23D3E4BD'/%3E%3Cpath d='M2 12 C10 4 14 18 30 8' stroke='%230B62A8' stroke-width='5' fill='none'/%3E%3Cpath d='M12 11 C14 24 20 25 30 23' stroke='%237A2A8C' stroke-width='3' stroke-dasharray='6 3 2 3' fill='none'/%3E%3C/svg%3E">
+<meta property="og:title" content="Dryfork: every proof row, against mainnet">
+<meta property="og:image" content="https://dryfork.vercel.app/og-image.png">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="A blue river, mainnet, and a dashed purple dry fork: with one setting changed, slot 155 falls 50%, slot 65 falls 51% and slot 184 gains 138%.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
 <meta name="description" content="Past Bittensor epochs run again on a fork and compared with what mainnet stored, row by row, with the command that repeats each.">
 <style>${css}</style></head><body>
 <header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a></header>
