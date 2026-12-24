@@ -1108,10 +1108,10 @@ var init_change = __esm({
 
 // core/src/pots.ts
 async function readPots(f, layer, netuid) {
-  const pots = {};
+  const pots2 = {};
   for (const [pot, name2] of Object.entries(POT_ENTRIES))
-    pots[pot] = f.has(name2) ? toBig(await stored2(layer, f.entry(name2).key(u16le(netuid)))) : 0n;
-  return pots;
+    pots2[pot] = f.has(name2) ? toBig(await stored2(layer, f.entry(name2).key(u16le(netuid)))) : 0n;
+  return pots2;
 }
 async function readSplit(f, layer, netuid) {
   const values = u64List(await effective(f, layer, "SubnetEmissionWeights", u16le(netuid)));
@@ -1134,18 +1134,18 @@ function newSplit(now, gamma, asked) {
   if (out[rest] < 0n) throw new Usage(`the shares add up to more than 100%: nothing is left for ${rest}`);
   return out;
 }
-function divideAgain(pots, old, next) {
+function divideAgain(pots2, old, next) {
   const untouched = old.miner + old.owner;
   let total = 0n;
-  if (untouched >= READABLE) total = (pots.miner + pots.owner) * ONE / untouched;
-  else if (old.validator >= READABLE) total = (pots.validator + pots.root) * ONE / old.validator;
+  if (untouched >= READABLE) total = (pots2.miner + pots2.owner) * ONE / untouched;
+  else if (old.validator >= READABLE) total = (pots2.validator + pots2.root) * ONE / old.validator;
   if (total === 0n)
     throw new NothingToMeasure("the split in force fills no pot, so there is nothing to divide again");
-  if (pots.validator === 0n && old.validator > 0n && pots.root > 0n && next.validator !== old.validator)
+  if (pots2.validator === 0n && old.validator > 0n && pots2.root > 0n && next.validator !== old.validator)
     throw new NothingToMeasure(
       "root took the validators' whole share in this epoch, so its full part cannot be read from the pots"
     );
-  const validator = pots.validator + total * next.validator / ONE - total * old.validator / ONE;
+  const validator = pots2.validator + total * next.validator / ONE - total * old.validator / ONE;
   if (validator < 0n)
     throw new NothingToMeasure("the validators' new share would not cover the part root took in this epoch");
   return {
@@ -1154,8 +1154,8 @@ function divideAgain(pots, old, next) {
       miner: total * next.miner / ONE,
       owner: total * next.owner / ONE,
       validator,
-      root: pots.root,
-      gamma: pots.gamma
+      root: pots2.root,
+      gamma: pots2.gamma
     }
   };
 }
@@ -1282,8 +1282,8 @@ async function applySplit(b, netuid, change2, dividePots) {
   const { from, call, timer } = await splitCall(f, b.changed, netuid, next);
   const send = () => b.callOnChanged(change2.text, { from, call, lift: timersOf(f, netuid, timer) });
   if (!dividePots) {
-    const pots = await readPots(f, b.changed, netuid);
-    return { old, next, before: pots, after: pots, wrote: await send() };
+    const pots2 = await readPots(f, b.changed, netuid);
+    return { old, next, before: pots2, after: pots2, wrote: await send() };
   }
   const lastEpoch2 = toNumber(await stored2(b.changed, f.entry("LastEpochBlock").key(u16le(netuid))));
   const lastChange = toNumber(await stored2(b.changed, timer));
@@ -1669,11 +1669,11 @@ async function epochMode(f, layer, netuid) {
 }
 async function sumsOff(f, netuid, before, after, pay) {
   if (!f.has("SubnetEmissionWeights")) return null;
-  const pots = await readPots(f, before, netuid);
+  const pots2 = await readPots(f, before, netuid);
   const { split } = await readSplit(f, before, netuid);
   const out = toBig(await stored2(after, f.entry("SubnetAlphaOutEmission").key(u16le(netuid))));
-  const miners = pots.miner + out * split.miner / ONE;
-  const validators = pots.validator + pots.root + out * split.validator / ONE;
+  const miners = pots2.miner + out * split.miner / ONE;
+  const validators = pots2.validator + pots2.root + out * split.validator / ONE;
   return {
     miners: alpha(pay.miners + pay.withheld - miners),
     validators: alpha(validatorsTotal(pay) - validators)
@@ -2278,7 +2278,7 @@ async function compareWritten(f, built, after) {
   }
   return out;
 }
-var RESULT_SET, COMPARED, READ_NAMES, MINER_PAY, Reader, minerPay, writtenKeys;
+var RESULT_SET, COMPARED, READ_NAMES, MINER_PAY, Reader, minerPay, writtenKeys, compareBlock;
 var init_results = __esm({
   "core/src/results.ts"() {
     "use strict";
@@ -2373,6 +2373,7 @@ var init_results = __esm({
     };
     minerPay = (f, raw, netuid) => [...f.registry.createType("Vec<EventRecord>", hexToU8a6(raw ?? "0x00"))].map((r) => r.event).filter((e) => e.section === "subtensorModule" && e.method === "IncentiveAlphaEmittedToMiners").filter((e) => mechanismIndexes(netuid, 16).includes(Number(e.data[0]))).map((e) => e.toHex());
     writtenKeys = (built) => [...built.diff.keys()].filter((k) => k !== RUNTIME_CODE);
+    compareBlock = (f, built, mainnetHash) => compareWritten(f, built, new Reader(f.guard, mainnetHash));
   }
 });
 
@@ -2725,7 +2726,7 @@ var init_report = __esm({
     init_report_types();
     plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
     amount = (n2) => n2 > 0 && n2 < 1e-4 ? "<0.0001" : n2 >= 100 ? n2.toFixed(1) : n2 >= 1 ? n2.toFixed(2) : n2.toFixed(4);
-    percentText = (s) => s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
+    percentText = (s) => s.pct !== null && s.pct >= 1e3 && s.before < 1 ? `+${amount(s.after - s.before)} alpha` : s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
     byAlpha = (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before);
     losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
     winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha);
@@ -3382,12 +3383,35 @@ async function releasesBetween(from, to, fetcher = fetch) {
   if (from >= to) throw new Usage(`--from must be older than --to: v${from} is not older than v${to}`);
   return [...found].filter((v) => v >= from && v <= to).sort((a, b) => a - b);
 }
+async function manifestOf(at2, name2, fetcher) {
+  const r = await fetcher(`${at2}/upgrade-manifest.json`);
+  if (r.status !== 404) {
+    if (!r.ok) throw new NodeUnavailable(`GitHub answered ${r.status} for ${name2}`);
+    const m = await r.json();
+    return {
+      spec: m.spec_version,
+      sha256: String(m.wasm_sha256 ?? ""),
+      proposed: Number(m.proposal?.blockHeight ?? 0)
+    };
+  }
+  const [live, digest] = await Promise.all(
+    ["deployment.json", "subtensor-digest.json"].map(
+      async (f) => (await get(`${at2}/${f}`, name2, fetcher)).json()
+    )
+  );
+  return {
+    spec: live.spec_version,
+    sha256: String(digest.sha256 ?? ""),
+    // a few blocks earlier, so that the search for the first block starts under the version before
+    proposed: Math.max(0, Number(live.first_mainnet_block ?? 0) - 5)
+  };
+}
 async function fetchRelease(spec, { cache, fetcher = fetch } = {}) {
   const name2 = `v${spec}`;
   const at2 = `${RELEASES}/download/${name2}`;
-  const manifest = await (await get(`${at2}/upgrade-manifest.json`, name2, fetcher)).json();
-  const expected = String(manifest.wasm_sha256 ?? "").replace(/^0x/, "");
-  if (!/^[0-9a-f]{64}$/.test(expected) || manifest.spec_version !== spec)
+  const named2 = await manifestOf(at2, name2, fetcher);
+  const expected = named2.sha256.replace(/^0x/, "");
+  if (!/^[0-9a-f]{64}$/.test(expected) || named2.spec !== spec)
     throw new Integrity(`the manifest of release ${name2} does not name its runtime`);
   let code2 = await cache?.load(expected);
   if (!code2) {
@@ -3402,7 +3426,7 @@ async function fetchRelease(spec, { cache, fetcher = fetch } = {}) {
   return {
     spec,
     sha256: expected,
-    proposed: Number(manifest.proposal?.blockHeight ?? 0),
+    proposed: named2.proposed,
     code: u8aToHex7(code2)
   };
 }
@@ -3444,6 +3468,74 @@ var init_releases = __esm({
       if (!m) throw new Usage(`"${text2}" is not a release: they are named v601, for example`);
       return Number(m[1]);
     };
+  }
+});
+
+// core/src/replay.ts
+async function replayBlock({
+  block,
+  guard = new Guard(),
+  cache,
+  onStep
+}) {
+  const started = Date.now();
+  const f = await openFork({ block: block - 1, guard, ...cache && { cache } });
+  onStep?.(`forked mainnet at block ${block - 1}, runtime ${f.spec}`);
+  const { real, due, built } = await keeping(f, cache, onStep, async () => {
+    const real2 = await mainnetBlock(guard, block);
+    const { due: due2 } = await loadNextBlock(f);
+    const own = real2.extrinsics.slice(1);
+    await loadForTransactions(f, own);
+    onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`);
+    const parent = { number: f.block, hash: f.hash, layer: f.layer };
+    return { real: real2, due: due2, built: await buildBlock(f, parent, { like: real2, transactions: own }) };
+  });
+  onStep?.(`built block ${block}: ${built.diff.size} values written`);
+  const wrote = await compareBlock(f, built, real.hash);
+  await cache?.save(f.store).catch((err) => onStep?.(`could not keep the state for next time: ${err.message}`));
+  return {
+    block,
+    mainnetHash: real.hash,
+    spec: f.spec,
+    epochs: due,
+    transactions: {
+      inBlock: built.outcomes.length,
+      applied: built.outcomes.filter(applied).length,
+      notApplied: built.outcomes.flatMap((outcome2, i) => {
+        if (applied(outcome2)) return [];
+        const { method } = f.registry.createType("Extrinsic", real.extrinsics[i + 1]);
+        return [`${method.section}.${method.method}: ${outcome2}`];
+      })
+    },
+    wrote,
+    seconds: (Date.now() - started) / 1e3,
+    requests: guard.requests,
+    throttled: guard.throttled
+  };
+}
+function describeReplay(r) {
+  const { inBlock, applied: ran, notApplied } = r.transactions;
+  const kinds = /* @__PURE__ */ new Map();
+  for (const n2 of notApplied) kinds.set(n2, (kinds.get(n2) ?? 0) + 1);
+  return [
+    `Block ${r.block}, built again under runtime ${r.spec} with its own transactions`,
+    `  equal        ${r.wrote.equal} of the ${r.wrote.keys} values the fork wrote are the same bytes on mainnet`,
+    ...Object.entries(r.wrote.differing).map(([name2, k]) => `    differs: ${name2}${k > 1 ? ` (${k})` : ""}`),
+    `  transactions ${ran} of ${inBlock} applied`,
+    ...[...kinds].map(([name2, k]) => `    not applied: ${name2}${k > 1 ? ` (${k})` : ""}`),
+    `  epochs       ${r.epochs.length ? `of subnet ${r.epochs.join(" and ")}` : "none in this block"}`,
+    `  mainnet      ${r.mainnetHash}`,
+    `  took         ${r.seconds.toFixed(1)} s, ${r.requests} read requests, ${r.throttled} throttled`
+  ].join("\n");
+}
+var init_replay = __esm({
+  "core/src/replay.ts"() {
+    "use strict";
+    init_engine();
+    init_guard();
+    init_loader();
+    init_prove();
+    init_results();
   }
 });
 
@@ -4115,6 +4207,19 @@ function list2(title, cls, slots, max, limit) {
   const hint = slots.length ? '<p class="why">Open a row to see what the chain stored.</p>' : "";
   return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${hint}${body}</section>`;
 }
+function pots(r) {
+  const t = r.totals;
+  const line = (w) => `<strong>${Math.abs(w.after - w.before) < MOVED_ALPHA ? paid(w.before) : `${paid(w.before)} \u2192 ${paid(w.after)}`}</strong>`;
+  if ([t.miners, t.validators, t.owner].every((w) => Math.abs(w.after - w.before) < MOVED_ALPHA)) return "";
+  const root = { before: r.pot.control.root, after: r.pot.changed.root };
+  const cells = [
+    `miners ${line(t.miners)}`,
+    ...t.withheld.before || t.withheld.after ? [`nobody ${line(t.withheld)}`] : [],
+    `validators ${line(t.validators)}, of which for root stake ${line(root)}`,
+    `owner ${line(t.owner)}`
+  ];
+  return `<p class="pots">Alpha paid in this epoch: ${cells.map((c) => `<span>${c}</span>`).join("")}</p>`;
+}
 function banks(r, { limit = 8 } = {}) {
   const up2 = winners(r);
   const down = losers(r);
@@ -4122,8 +4227,8 @@ function banks(r, { limit = 8 } = {}) {
   const less = slightly(r, "down").length;
   const more = slightly(r, "up").length;
   const tail = less || more ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural2(less, "slot")} lose and ${n(more)} gain.</p>` : "";
-  const times = [...up2, ...down].some((s) => pct(s).includes("\xD7")) ? '<p class="tail">\xD7184 means 184 times as much as before.</p>' : "";
-  return `${list2("Gain", "gain", up2, max, limit)}${list2("Lose", "loss", down, max, limit)}${tail}${times}`;
+  const times = [...up2, ...down].some((s) => pct(s).includes("\xD7")) ? '<p class="tail">\xD712 means 12 times as much as before.</p>' : "";
+  return `${pots(r)}${list2("Gain", "gain", up2, max, limit)}${list2("Lose", "loss", down, max, limit)}${tail}${times}`;
 }
 function trust(r) {
   const control2 = controlText(r.control);
@@ -4136,7 +4241,7 @@ function trust(r) {
   return `<section class="trust" aria-label="Can you trust it?">
 <h2>Can you trust it?</h2>
 <h3>Unchanged fork against mainnet</h3><p class="check${bad2 ? " bad" : ""}">${escapeText(control2)}</p>
-<h3>Your change</h3><p>Mainnet has no answer for it. ${escapeText(r.change.realCase.text)}</p>
+<h3>The same epoch with your change</h3><p>Run on the same fork, by the same released runtime. Mainnet never ran it, so there is nothing to compare this side with. ${escapeText(r.change.realCase.text)}</p>
 <h3>Pot</h3><p>${pot}</p>
 ${send ? `<h3>Sending it</h3><p>${escapeText(send)}</p>` : ""}
 <details class="more"><summary>Edits, what is not listed, and the runtime's hash</summary>
@@ -4158,8 +4263,12 @@ function outcome(r) {
   const miners = same && down.every((s) => s.role.includes("miner") && s.role.length === 1);
   if (miners)
     return `<span class="loses">All ${down.length} paid miners lose ${size(down[0].pct ?? 0)}.</span>${up2.length ? ` <span class="gains">${plural2(up2.length, "validator")} gain${up2.length === 1 ? "s" : ""}.</span>` : ""}${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}${best.role.includes("owner") ? ", the owner's own" : ""}, ${amount(best.before)} \u2192 ${amount(best.after)} alpha.</span>` : ""}`;
+  const nobody = r.totals.withheld.after - r.totals.withheld.before;
+  const forMiners = r.totals.miners.before + r.totals.withheld.before;
+  const lost = nobody >= forMiners / 100 && nobody >= MOVED_ALPHA ? ` <span class="nobody">${amount(nobody)} of the miners\u2019 ${amount(forMiners)} alpha goes to nobody.</span>` : "";
+  const only = up2.length === 1 && up2[0].before >= 1 ? ` ${size(up2[0].pct ?? 0)}` : "";
   if (worst)
-    return `<span class="loses">${plural2(down.length, "slot")} lose${down.length === 1 ? "s" : ""} pay</span>${up2.length ? `, <span class="gains">${up2.length} gain${up2.length === 1 ? "s" : ""}</span>` : ""}. <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} \u2192 ${amount(worst.after)} alpha).</span>`;
+    return `<span class="loses">${plural2(down.length, "slot")} lose${down.length === 1 ? "s" : ""} pay</span>${up2.length ? `, <span class="gains">${up2.length} gain${up2.length === 1 ? "s" : ""}${only}</span>` : ""}.${lost} <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} \u2192 ${amount(worst.after)} alpha).</span>`;
   return `<span class="gains">${plural2(up2.length, "slot")} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
 }
 function plainChange(r) {
@@ -4190,6 +4299,18 @@ function plainChange(r) {
   const [name2, to] = value2.split("=");
   if (name2 === "epoch_consensus")
     return to === "null" ? "The consensus mode becomes Null instead of Yuma." : "The consensus mode becomes Yuma instead of Null.";
+  if (name2 === "mechanism_split") {
+    const shares = (hex2) => {
+      const list3 = hex2?.slice(4).match(/.{4}/g);
+      const parts = list3?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16));
+      const all = parts?.reduce((x, y) => x + y, 0);
+      return parts && all ? parts.map((x) => `${Math.round(x / all * 100)}%`).join(" and ") : "";
+    };
+    const wrote = c.wrote.find((e) => e.name.endsWith(".MechanismEmissionSplit"));
+    const [was, now] = [shares(wrote?.before), shares(wrote?.after)];
+    if (now)
+      return `If the subnet\u2019s separate competitions, its mechanisms, shared the output ${now} instead of ${was || "equally"}:`;
+  }
   if (name2 === "yuma3_enabled") return `Yuma3 is turned ${to}.`;
   return `The setting ${name2} becomes ${to}.`;
 }
@@ -4202,7 +4323,7 @@ var init_report2 = __esm({
     init_text();
     n = (x) => x.toLocaleString("en-US");
     plural2 = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
-    pct = (s) => percentText(s).replace("-", "\u2212").replace(/^x/, "\xD7");
+    pct = (s) => percentText(s).replace("-", "\u2212").replace(/^x/, "\xD7").replace(" alpha", "<small>alpha</small>");
     paid = (x) => x === 0 ? "0" : amount(x);
     signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
     command = (r) => {
@@ -4434,12 +4555,9 @@ var init_river = __esm({
     };
     f1 = (n2) => n2.toFixed(1);
     DASH = "40 7 6 7 6 7 6 7";
-    name = (t) => t.uid === "withheld" ? "held back" : t.uid === "rest" ? "the rest" : `slot ${t.uid}`;
+    name = (t) => t.uid === "withheld" ? "to nobody" : t.uid === "rest" ? "the rest" : `slot ${t.uid}`;
     tip = (t, pct2) => `<title>${name(t)}: ${t.before.toFixed(4)} \u2192 ${t.after.toFixed(4)} alpha (${pct2})</title>`;
-    change = (t) => percentText({ pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null, after: t.after }).replace(
-      /^x/,
-      "\xD7"
-    );
+    change = (t) => percentText({ ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null }).replace(/^x/, "\xD7");
   }
 });
 
@@ -4472,6 +4590,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .outcome h1{font-size:clamp(24px,3.1vw,38px);letter-spacing:-.01em}
 .outcome h1 .alpha{display:block;margin-top:4px;font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
 .outcome p{color:var(--muted);margin:6px 0 0}
+.outcome .asked{color:var(--ink);margin:0 0 5px}
 .loses{color:var(--loss)}.gains{color:var(--gain)}
 .map{background:var(--bg);border-bottom:1.6px solid var(--ink);position:relative;touch-action:pan-y}
 .river{display:block;width:100%;height:auto}
@@ -4528,6 +4647,9 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .more>summary:hover{text-decoration:underline}
 .none{color:var(--muted)}
 .results>.tail{grid-column:1/-1;border-top:1px solid var(--line);margin:0;padding:8px 20px;color:var(--muted);font-size:15px}
+.results>.pots{grid-column:1/-1;margin:0;padding:9px 26px;border-bottom:1px solid var(--line);font-size:16px;color:var(--muted)}
+.pots span{display:inline-block;margin-left:14px;color:var(--ink)}
+.pct small{display:block;font-weight:400;font-size:12px;line-height:1.05}
 .trust h2{margin-bottom:0}.trust p,.trust ul{margin:2px 0 0}.trust ul{padding-left:18px}
 .check{font-weight:700}.check.bad{color:var(--loss)}
 .hash{color:var(--muted)}
@@ -4557,7 +4679,7 @@ function reportDocument(r, { fonts = "" } = {}) {
 <style>${fonts}${STYLE}</style></head><body>
 ${collar(r)}
 <main>
-<section class="outcome"><h1>${outcome(r)}</h1><p>${escapeText(plainChange(r))} ${escapeText(r.notForecast)}</p></section>
+<section class="outcome"><p class="asked">${escapeText(plainChange(r))}</p><h1>${outcome(r)}</h1><p>${escapeText(r.notForecast)}</p></section>
 <div class="map">${river(r)}</div>${LEGEND}
 <div class="results">${banks(r, { limit: 40 })}${trust(r)}</div>
 ${nextLine(r)}${repeat(r)}
@@ -4599,6 +4721,7 @@ var init_src = __esm({
     init_real_cases2();
     init_real_change();
     init_releases();
+    init_replay();
     init_report();
     init_report_types();
     init_results();
@@ -5808,6 +5931,7 @@ async function main(argv) {
   const [command2, second, ...rest] = positionals;
   const kinds = {
     snapshot: 1,
+    replay: 1,
     as: 1,
     delegate: 1,
     jump: 0,
@@ -5839,7 +5963,10 @@ async function main(argv) {
     ...values.row !== void 0 && { row: values.row },
     ...values.set?.[0] !== void 0 && { set: values.set[0] }
   }) : [];
-  const netuid = listed ? 0 : wholeNumber("netuid", values.netuid);
+  const past = command2 === "replay" ? Number(second) : void 0;
+  if (past !== void 0 && !(/^\d+$/.test(second) && past > 1))
+    throw new Usage(`replay needs a block number, for example: dryfork replay 9780113`);
+  const netuid = listed || past ? 0 : wholeNumber("netuid", values.netuid);
   const limit = lossLimit(values["fail-if-loss"]);
   const change2 = command2 === "what-if" ? parseChange(changeText(values)) : void 0;
   const build = command2 === "upgrade" && values.wasm !== void 0 ? localBuild(values.wasm) : void 0;
@@ -5875,6 +6002,11 @@ async function main(argv) {
   const reading = { guard, ...cache && { cache }, onStep: say };
   const shared2 = { netuid, ...reading };
   try {
+    if (past) {
+      const replay = await replayBlock({ ...reading, block: past });
+      console.log(values.json ? JSON.stringify(replay, null, 2) : describeReplay(replay));
+      return 0;
+    }
     if (command2 === "snapshot")
       return await snapshotCommand(second, {
         folder: folder2,
@@ -5977,6 +6109,7 @@ Usage
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
   dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
   dryfork prove --set <C|R|H|J>            repeat a whole group of it
+  dryfork replay <block>                   build a past block again with its own transactions and compare all it wrote
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK
   dryfork run -- <command>                 run btcli or a Python script on it; its Python sockets reach this fork only
@@ -6060,6 +6193,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
         "wallet-home"
       ],
       snapshot: [...READ.filter((o) => o !== "json"), "block", "from", "snapshot", "local-node", "offline"],
+      replay: READ.filter((o) => o !== "netuid"),
       run: ["port"],
       as: ["port", "json"],
       delegate: ["port", "json"],
