@@ -1,12 +1,39 @@
+<p align="center">
+  <a href="https://dryfork.vercel.app/">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/assets/readme-hero-mobile.png">
+      <img src="docs/assets/readme-hero-animated.svg" alt="Dryfork — one river splits in two; on the dry side, some threads run wide and some run thin. Subnet 44 with one setting changed: miner 155 falls 50%, validator 65 falls 51%, validator 184 gains 138%, and half the miners’ pay goes to nobody." width="100%">
+    </picture>
+  </a>
+</p>
+
 # dryfork
 
-Fork Bittensor onto your laptop: a subnet's real state, the chain's own runtime, one real epoch. Change one thing, run the
-epoch again, and read who gains and who loses.
+[![ci](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml)
+
+**See who gains and who loses before you change your subnet.** dryfork forks Bittensor onto your laptop: a subnet's real state,
+the chain's own runtime, one real epoch. Change one thing, run the epoch again, and read what each slot would have earned.
 
 On mainnet, a changed setting shows who gains and who loses when the next epoch pays. dryfork shows it before you send
 anything, for an epoch that already happened. It is not a forecast of the next one, and every report says so.
 
 **Try it in a browser, nothing to install:** <https://dryfork.vercel.app/>
+
+## Set it up
+
+Nothing to set up for the page above, or for one question with `npx`. To work on the code, or to use the fixture and the local
+node from a clone (Node 22.18 or newer; Python 3.10 or newer for the fixture):
+
+```sh
+git clone https://github.com/edycutjong/dryfork && cd dryfork
+npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
+npm test                                    # 245 tests on recorded chain data, no network
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
+```
+
+No key, no account, no environment variable and no TAO are needed. `node cli/src/bin.ts doctor` checks the Node version, the free
+disk and what the public node answers.
 
 ## Ask what a change does
 
@@ -31,8 +58,7 @@ Next: 10 slots would lose more than 10%. Tell them before you send this.
 ```
 
 Once installed, `--split miner=33,validator=rest` was answered from the snapshot in 16.6 to 16.8 seconds in 5 runs on an M1 Max
-laptop ([`evidence/bench.json`](evidence/bench.json)). Without `--offline` dryfork takes the subnet's newest finished epoch from a
-public archive node, and has to read its state first: 57.1 to 60.5 seconds for the same question from an empty cache, in 5 runs
+laptop ([`evidence/bench.json`](evidence/bench.json)). Without `--offline` dryfork takes the subnet's newest finished epoch from a public archive node, and has to read its state first. The same question about the same past epoch (`--block 9780113`) took 57.1 to 60.5 seconds that way, from an empty cache, in 5 runs
 in which the node never asked us to slow down. When it does, the same can take many minutes.
 
 | Change                           | Example                           |
@@ -47,8 +73,8 @@ in which the node never asked us to slow down. When it does, the same can take m
   byte, and the counts are printed.
 - **Every storage value we set by hand for these two epochs is listed** under "edits we made", with what it was before.
 - **A value that is in force already is called that.** A loss of 0.000001 alpha or less is rounding and is not counted.
-- `--fail-if-loss 10%` ends with exit code 7 when a slot would lose more, for a check in CI. There is a
-  [GitHub Action](action/action.yml) for that. `--json` prints the report in a [published format](schemas).
+- `--fail-if-loss 10%` ends with exit code 7 when a slot would lose more, for a check in CI. The
+  [GitHub Action](#in-ci-and-in-pytest) does that. `--json` prints the report in a [published format](schemas).
 - A setting that decides nothing in an epoch is refused with the reason (exit 8). A value or a sender the chain refuses is
   refused with the chain's own error (exit 9). The freeze window and the owner's waiting time are put aside for that one
   call and listed; "sending it" says from which block mainnet would take it.
@@ -87,9 +113,19 @@ it equals mainnet in 440 of 440 values. Slot by slot, in [`evidence/real-split-1
 npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601
 ```
 
-It downloads both released binaries and checks their SHA-256 against the release's manifest. Then it takes the subnet's last
+It downloads both released binaries and checks their SHA-256 against the hash the release itself names: in its upgrade manifest, or in its build digest for releases that have no manifest, such as v502. Then it takes the subnet's last
 epoch before the newer one went live, runs it under the older one, and again with the newer one going live in that block,
 migrations included. Releases in between are compared pair by pair.
+
+**Was it the upgrade?** Twice, yes. We ran v501 against v502 on subnets 114, 44, 80 and 13. Two slots moved by 1% or more, both
+validators, both with unchanged dividends in the chain. Mainnet's next epochs under v502 paid what the fork had computed:
+
+| Alpha paid per million dividend points | mainnet, v501 | the fork, same epoch, v502 | mainnet, next epochs, v502 |
+| -------------------------------------- | ------------- | -------------------------- | -------------------------- |
+| Subnet 44, slot 112 (−12.95%)          | 92.22         | 80.28                      | 80.29, then 80.26          |
+| Subnet 13, slot 77 (−10.68%)           | 198.03        | 176.88                     | 176.91                     |
+
+We ran this after v502 had gone live, so it is a check and not a forecast. Four more pairs, v507 against v508, were planned and none finished: one was stopped after 13 minutes and three were not started, because the public node kept asking us to slow down. All of it is in [`evidence/upgrade-502.json`](evidence/upgrade-502.json).
 
 ## Repeat a past epoch and check it against mainnet
 
@@ -102,10 +138,9 @@ The [list of rows](evidence) and its hash were committed before the first record
 changes by subnet owners that are made again on the fork. Results are in
 [`evidence/proof.jsonl`](evidence/proof.jsonl), one line per row.
 
-- **The 18 owner changes are done.** They are on 17 subnets and 12 versions of the runtime. In 17 of them the change made a
-  difference, and all 17 came out equal to mainnet: 6 under Yuma consensus, 11 under `null`. One made no difference. Two were
+- **The 18 owner changes are done.** They are on 17 subnets and 12 versions of the runtime. In 17 of them the change altered what the epoch stored, and in 10 of those it moved a slot's pay by 1% or more. All 17 came out equal to mainnet: 6 under Yuma consensus, 11 under `null`. One altered nothing. Two were
   equal only with their block's own transactions.
-- **The 117 epochs are still running.**
+- **Of the 117 epochs, 82 have run and 82 are equal to mainnet**, 13 of them only with their block's own transactions. None differs.
 
 Row C5 could not run at first: the list gives no value for it, and our check expected one. We fixed the check and ran it again.
 The first eight epoch rows could not run either: with `--set`, a bug of ours asked for subnet 0 instead of the row's own subnet.
@@ -113,6 +148,45 @@ We fixed that, added a test over all 117 rows, and started them again. The first
 
 If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says so in
 the verdict, and lists every transaction it could not apply.
+
+## Build a past block again
+
+```sh
+npx github:edycutjong/dryfork replay 9780000
+```
+
+It forks the block before, runs the block's own transactions in order, and compares every value the fork wrote with mainnet's.
+For block 9,780,000 5,745 of 5,754 values were the same bytes as mainnet's
+([`evidence/replay-9780000.json`](evidence/replay-9780000.json)). The other nine are named. They are the block's own records
+(events, weight, digest, Ethereum block data) and three values of the randomness beacon: 4 of the 16 transactions carry beacon
+pulses, and the fork's engine lacks the function that checks them. Values that only mainnet wrote, such as what those four stored, are not in this count.
+
+## In CI and in pytest
+
+A pull request that changes a subnet's settings can fail when a slot would lose too much:
+
+```yaml
+- uses: edycutjong/dryfork/action@main
+  with:
+    netuid: 114
+    change: --split miner=33,validator=rest
+    fail-if-loss: 10
+    offline: "true" # the state of subnet 114 that comes with dryfork; leave it out to read the newest epoch
+```
+
+A test can have a fork of its own. After the `pip install` above, or `pip install git+https://github.com/edycutjong/dryfork` with
+`npm install -g github:edycutjong/dryfork`:
+
+```python
+def test_owner_can_switch_consensus(dryfork_fork):
+    dryfork_fork.as_("owner", "adminUtils.sudoSetEpochConsensus", 114, "Null")
+    report = dryfork_fork.what_if("--set", "epoch_consensus=null")
+    assert report["control"]["equal"] == report["control"]["entries"]
+```
+
+By default the fixture starts from the bundled state of subnet 114 with the network off, and the test process can connect to
+nothing but its fork. Offline, owner calls through `as_` and the SDK's ordinary reads work. Sending transactions with the SDK, or
+building more than four blocks, needs `@pytest.mark.dryfork(live=True)`, which reads the missing state from the public node.
 
 ## Use btcli and the SDK on the fork
 
@@ -164,6 +238,18 @@ with it, none ([`evidence/escape.json`](evidence/escape.json)).
 
 Checks: `npm run lint`, `npm run typecheck`, `npm test`, and `pip install -e '.[dev]' && npm run test:python`.
 `npm run build && npm run preview -w web` serves the proof for a browser tab.
+
+## Who it is for, and how it reaches them
+
+Three people have this question: a subnet owner before a settings change, a miner or validator who sees a proposed
+change, and a developer whose subnet code must survive the next runtime release. The owner opens the page, and nothing has to be
+installed. The developer adds the Action or the fixture, and it runs on every pull request. The scheduled `watch` job compares each
+new release with the one before it and puts the result on the [proof page](https://dryfork.vercel.app/proof/). dryfork is free and MIT licensed; the
+next steps are packages on npm and PyPI, and state files for more subnets.
+
+## Made during the event
+
+All the code here was written for the 2026 Bittensor Global Hackathon; the first commit is of 23 December 2026, and there was no earlier version. Files from others in this repository: the fonts Alegreya, Alegreya Sans and Azeret Mono (OFL), copies of Bittensor's runtime v601 and v602 (Apache-2.0), and state read from the chain. Packages are listed in [`package.json`](package.json), licenses in [NOTICE](NOTICE).
 
 ## Credits
 

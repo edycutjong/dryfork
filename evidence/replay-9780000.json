@@ -1,0 +1,34 @@
+{
+  "block": 9780000,
+  "mainnetHash": "0xa3f70768b4202f4bbc433b6a555a86cad589463254dbb8915f3f30d97d9542aa",
+  "spec": 601,
+  "epochs": [],
+  "transactions": {
+    "inBlock": 16,
+    "applied": 12,
+    "notApplied": [
+      "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`",
+      "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`",
+      "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`",
+      "drand.writePulse: cannot run here: Called unresolved function `env`:`ext_host_calls_bls12_381_mul_projective_g2_version_1`"
+    ]
+  },
+  "wrote": {
+    "keys": 5754,
+    "equal": 5745,
+    "differing": {
+      "System.EventCount": 1,
+      "System.BlockWeight": 1,
+      "System.Events": 1,
+      "System.Digest": 1,
+      "Drand.NextUnsignedAt": 1,
+      "Drand.LastStoredRound": 1,
+      "Drand.OldestStoredRound": 1,
+      "Ethereum.BlockHash": 1,
+      "Ethereum.CurrentBlock": 1
+    }
+  },
+  "seconds": 32.89,
+  "requests": 74,
+  "throttled": 0
+}
