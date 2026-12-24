@@ -1,0 +1,13 @@
+.git
+node_modules
+**/node_modules
+.venv
+.vercel
+.env
+.env.*
+web/dist
+web/proof
+coverage
+__pycache__
+.pytest_cache
+.ruff_cache
