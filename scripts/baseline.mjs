@@ -113,8 +113,10 @@ const rpc = (url) => {
 
 const work = mkdtempSync(join(tmpdir(), 'dryfork-baseline-'))
 const keepLog = (text) => {
-  writeFileSync(join(tmpdir(), 'dryfork-baseline.log'), text)
-  return text.slice(-1500)
+  // a folder of its own: a fixed name in the shared temp folder could be somebody else's link
+  const log = join(mkdtempSync(join(tmpdir(), 'dryfork-baseline-log-')), 'chopsticks.log')
+  writeFileSync(log, text)
+  return `${text.slice(-1500)}\n(all of it: ${log})`
 }
 
 /** `chopsticks --config`, with the lines given; resolves when it listens */
