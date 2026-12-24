@@ -8,15 +8,17 @@ import {
   outcome,
   plainChange,
   type Report,
+  type RiverOptions,
   repeat,
   river,
-  STYLE,
   type SubnetFacts,
   trust,
   WIDE,
 } from '@dryfork/core/view'
 import { breakAway, stay } from './break-away.ts'
 import type { Answer, Ask } from './protocol.ts'
+import { sheet } from './sheet.ts'
+import './story.ts'
 
 const BUNDLED = [44, 114, 80, 13]
 /**
@@ -52,9 +54,6 @@ interface Subnet {
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-const style = document.createElement('style')
-style.textContent = STYLE
-document.head.prepend(style)
 
 let subnet: Subnet
 let shown: Report | undefined
@@ -203,7 +202,16 @@ function showKind() {
 // ---- what is on screen
 
 const narrow = matchMedia('(max-width: 699px)')
-const mapShape = () => (narrow.matches ? NARROW : WIDE)
+const wide = matchMedia('(min-width: 1200px)')
+/** the first screen's river, by the room there is: round the words, or under them */
+const drawRiver = (r: Report, options: RiverOptions = {}) => {
+  $('map').classList.remove('blank', 'before-script')
+  $('map').innerHTML = wide.matches
+    ? sheet(r, options)
+    : river(r, { ...options, shape: narrow.matches ? NARROW : WIDE })
+}
+/** another subnet's river does not belong to the question any more; the land under it stays */
+const noRiver = () => $('map').classList.add('blank')
 
 function draw(read: Report, computed: string, stateOf?: string) {
   // "you can send this now" was true when the state was read, not necessarily when somebody reads it
@@ -229,7 +237,7 @@ function draw(read: Report, computed: string, stateOf?: string) {
   $('asked').textContent = plainChange(report)
   $('plain').textContent = readable(report.notForecast)
   $('computed').innerHTML = computed
-  $('map').innerHTML = river(report, { shape: mapShape() })
+  drawRiver(report)
   $('results').innerHTML = banks(report) + trust(report)
   $('next').innerHTML = nextLine(report)
   $('closing').innerHTML = repeat(report)
@@ -248,7 +256,8 @@ function drawRefusal(text: string, error: { name: string; message: string }) {
       : 'This change cannot be measured in one epoch.'
   $('plain').textContent = text
   $('computed').textContent = ''
-  for (const id of ['asked', 'map', 'results', 'closing', 'next']) $(id).innerHTML = ''
+  for (const id of ['asked', 'results', 'closing', 'next']) $(id).innerHTML = ''
+  noRiver()
 }
 
 /** the question to open with: the lead if this file still has winners and losers for it, else the first of the list */
@@ -345,7 +354,7 @@ function busy(on: boolean) {
   // however a run ends, the last answer stands again until another one is drawn over it
   $('steps').hidden = true
   const map = $('map')
-  if (map.classList.contains('checking') && shown) map.innerHTML = river(shown, { shape: mapShape() })
+  if (map.classList.contains('checking') && shown) drawRiver(shown)
   map.classList.remove('checking', 'checked')
   outcomeOf(false)
   for (const el of [map, $('results'), $('closing')]) el.classList.remove('stale')
@@ -372,7 +381,7 @@ const firstRun = () => {
  * there. Only when the river on the page is the epoch being run: the newest one from the node has other water.
  */
 function drawCheck(of: Report) {
-  $('map').innerHTML = river(of, { shape: mapShape(), checking: true })
+  drawRiver(of, { checking: true })
   $('map').style.setProperty('--grow', '4%')
   $('map').classList.add('checking')
 }
@@ -567,7 +576,8 @@ function load(netuid: number) {
     'No file came with the page for this one, so your browser reads it from the public archive node. About two minutes.'
   notice(`Do not want to wait? Ready now: ${readyNow()}`)
   $('computed').textContent = ''
-  for (const id of ['asked', 'map', 'results', 'closing', 'next']) $(id).innerHTML = ''
+  for (const id of ['asked', 'results', 'closing', 'next']) $(id).innerHTML = ''
+  noRiver()
   send({ type: 'load', id: loading, netuid })
 }
 
@@ -801,13 +811,10 @@ document.addEventListener('click', (e) => {
     row.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 })
-narrow.addEventListener('change', () => {
-  if (shown)
-    $('map').innerHTML = river(shown, {
-      shape: mapShape(),
-      checking: $('map').classList.contains('checking'),
-    })
-})
+for (const width of [narrow, wide])
+  width.addEventListener('change', () => {
+    if (shown) drawRiver(shown, { checking: $('map').classList.contains('checking') })
+  })
 
 const q = new URLSearchParams(location.search)
 const first = Number(q.get('subnet')) || BUNDLED[0]!

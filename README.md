@@ -23,6 +23,7 @@ For your own subnet, change the number and drop `--offline`: it then reads a pub
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.vercel.app/)
 [![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.vercel.app/proof/)
+[![Pitch Deck](https://img.shields.io/badge/📽️_Pitch-Deck-7A2A8C?style=for-the-badge)](https://dryfork.vercel.app/pitch/)
 [![Built for Bittensor Global Hackathon](https://img.shields.io/badge/HackQuest-Bittensor_Global_Hackathon-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/edycutjong/dryfork)
@@ -110,12 +111,13 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | ---------- | ----------------------------------- |
 | The page   | <https://dryfork.vercel.app/>       |
 | Proof page | <https://dryfork.vercel.app/proof/> |
+| Pitch deck | <https://dryfork.vercel.app/pitch/> |
 
 ## 📊 Engineering Rigor
 
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests on recorded chain data, no network | 269 TypeScript and 23 Python                                                                                                                                      |
+| Tests on recorded chain data, no network | 276 TypeScript and 23 Python                                                                                                                                      |
 | Lines of `core` and `cli` the tests run  | 84.2%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
@@ -163,7 +165,7 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 269 tests on recorded chain data, no network
+npm test                                    # 276 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
@@ -406,6 +408,7 @@ and drives the page in Chrome, under its content security policy, with the publi
 ## 📽️ Demo Materials
 
 - Live: <https://dryfork.vercel.app/> and <https://dryfork.vercel.app/proof/>
+- Pitch deck, ten slides: <https://dryfork.vercel.app/pitch/> (prints to PDF)
 - The 12-second loop above, with its log: [`evidence/broll-run.json`](evidence/broll-run.json)
 
 ## 📄 License

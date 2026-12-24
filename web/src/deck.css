@@ -1,0 +1,524 @@
+@import "./pictures.css";
+
+/* the deck borrows the page's pictures and inks; what follows is the sheet, its margin and its sizes */
+html {
+  background: #dfe6d5;
+}
+body {
+  background: none;
+}
+::selection {
+  background: var(--ink);
+  color: var(--open);
+}
+.slide {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  background: var(--open);
+  overflow: hidden;
+  font-size: 32px;
+  line-height: 1.32;
+}
+.slide h1,
+.slide h2 {
+  font-size: 104px;
+  line-height: 0.94;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.slide p {
+  margin: 0;
+}
+.slide .big {
+  text-wrap: balance;
+  font-size: 38px;
+}
+.source {
+  font-size: 25px;
+  color: var(--muted);
+}
+.sheet {
+  position: absolute;
+  inset: 44px;
+  border: 2.4px solid var(--ink);
+  overflow: hidden;
+}
+.map-sheet,
+.cover .sheet {
+  background: var(--bg);
+}
+.sheet > .river,
+.sheet > .proof-river {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plain {
+  padding: 66px 70px;
+  display: flex;
+  flex-direction: column;
+}
+.plain > .source {
+  margin-top: auto;
+}
+
+.cover .river {
+  overflow: visible;
+}
+.cover .river :is(.course.dry, .on-the-fork, .on-fork) {
+  visibility: visible;
+}
+.on-land {
+  position: absolute;
+  left: 70px;
+  top: 96px;
+  width: 900px;
+}
+.on-land h1 {
+  font-size: 109px;
+  white-space: nowrap;
+}
+.on-land .big {
+  margin-top: 40px;
+  width: 720px;
+}
+.where {
+  display: inline-block;
+  margin-top: 44px !important;
+  padding: 14px 26px;
+  background: var(--ink);
+  color: var(--open);
+  font: 800 38px var(--display);
+}
+
+.subnets-128 {
+  display: block;
+  width: 100%;
+  margin: 74px 0 60px;
+}
+.subnets-128 path {
+  stroke: var(--before);
+  stroke-width: 6;
+}
+.subnets-128 .left {
+  stroke: var(--ink);
+}
+.subnets-128 .cut {
+  stroke: var(--loss);
+}
+.subnets-128 text {
+  font: 800 34px var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  fill: var(--before);
+}
+.subnets-128 text + text {
+  fill: var(--ink);
+}
+.problem .big {
+  font-size: 44px;
+}
+
+.answer .note {
+  position: absolute;
+  left: 60px;
+  bottom: 50px;
+  width: 660px;
+}
+.answer .note h2 {
+  font-size: 76px;
+}
+.answer .note p {
+  margin-top: 22px;
+  font-size: 32px;
+}
+
+.how .plain {
+  padding: 0;
+}
+.how .river {
+  position: static;
+  height: auto;
+  background: var(--bg);
+  border-bottom: 2.4px solid var(--ink);
+}
+.how ol,
+.market ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+}
+.how li {
+  padding: 40px 50px;
+  border-left: 1.6px solid var(--line);
+}
+.how li:first-child {
+  border: 0;
+}
+.how h2 {
+  font-size: 88px;
+}
+.how p {
+  margin-top: 24px;
+  font-size: 41px;
+}
+
+.proof .strip {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 42px 60px 46px;
+  background: var(--open);
+  border-top: 2.4px solid var(--ink);
+  font-size: 44px;
+}
+.proof .proof-river {
+  height: auto;
+}
+.proof .note {
+  position: absolute;
+  left: 60px;
+  top: 150px;
+  width: 660px;
+}
+.proof .note p {
+  margin-top: 34px;
+  font-size: 36px;
+}
+
+.release .releases {
+  margin-top: 60px;
+  gap: 50px;
+}
+.release figcaption {
+  font-size: 40px;
+  margin-bottom: 14px;
+}
+.release .releases li {
+  grid-template-columns: 430px 1fr 130px;
+  min-height: 56px;
+  gap: 24px;
+}
+.release .releases i {
+  height: 34px;
+}
+.release .releases b {
+  font-size: 38px;
+}
+
+.dark {
+  background: var(--ink);
+  color: var(--open);
+}
+.dark .sheet {
+  border-color: #8d9d92;
+  padding: 60px 66px;
+}
+.dark pre {
+  margin: 44px 0 0;
+  width: 1100px;
+  font: 22.5px / 1.5 var(--data);
+  color: #d9e2d6;
+}
+.dark pre span {
+  opacity: 1;
+}
+.dark pre .typed {
+  white-space: pre-wrap;
+}
+.dark .as-stored {
+  color: #9fd0f5;
+}
+.dark .loses {
+  color: #ffaaa0;
+}
+.dark .gains {
+  color: #a5dfb6;
+}
+.dark pre .next {
+  all: unset;
+}
+.dark ul {
+  position: absolute;
+  right: 66px;
+  top: 222px;
+  width: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dark li {
+  padding: 17px 0;
+  border-top: 1.6px solid #55665b;
+  font-size: 32px;
+}
+.dark li b {
+  display: block;
+  font: 800 38px / 1.1 var(--display);
+}
+
+.engine h2 {
+  max-width: 1500px;
+}
+.engine dl {
+  margin: 100px 0 0;
+}
+.engine dt {
+  font-size: 38px;
+  margin-top: 40px;
+}
+.engine .same-epoch i {
+  height: 62px;
+}
+.engine dd span {
+  font-size: 44px;
+  margin-top: 12px;
+}
+
+.market ol {
+  gap: 0;
+  margin: 80px 0 60px;
+  flex: none;
+  border-block: 2.4px solid var(--ink);
+}
+.market .big {
+  font-size: 44px;
+}
+.market li {
+  padding: 44px 40px 54px 0;
+}
+.market li + li {
+  padding-left: 40px;
+  border-left: 1.6px solid var(--line);
+}
+.market h3 {
+  font-size: 56px;
+  margin: 0 0 22px;
+}
+.market li p {
+  color: var(--after);
+  font: italic 900 42px / 1.1 var(--display);
+}
+
+.ask .note {
+  position: absolute;
+  left: 60px;
+  top: 110px;
+  width: 640px;
+}
+.ask .note h2 {
+  font-size: 124px;
+}
+.ask .note > p {
+  margin-top: 30px;
+  font-size: 36px;
+}
+.scan {
+  display: flex;
+  gap: 30px;
+  align-items: flex-end;
+  margin-top: 50px;
+}
+.scan svg {
+  width: 260px;
+  flex: none;
+  border: 2.4px solid var(--ink);
+}
+.scan p {
+  font-weight: 700;
+  font-size: 32px;
+}
+.scan a {
+  color: var(--ink);
+}
+
+/* ---- the frame around the slides */
+.controls {
+  max-height: none;
+  border: 0;
+  padding: 0;
+  display: none;
+}
+.deck body {
+  overflow: hidden;
+}
+.deck .stage {
+  position: relative;
+  width: calc(1920px * var(--k, 0.5));
+  height: calc(1080px * var(--k, 0.5));
+  margin: 0 auto;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.deck .slide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: scale(var(--k, 0.5));
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+.deck .slide.now {
+  visibility: visible;
+}
+.deck .controls {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px;
+  background: var(--open);
+  border-top: 1.6px solid var(--ink);
+  font-size: 16px;
+}
+.controls a {
+  font: italic 900 20px var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--after);
+  text-decoration: none;
+}
+.controls a:hover {
+  color: var(--ink);
+}
+.controls .keys {
+  margin: 0 auto;
+  color: var(--muted);
+}
+.controls button {
+  font: inherit;
+  width: 46px;
+  height: 36px;
+  color: var(--ink);
+  background: var(--open);
+  border: 1.4px solid var(--ink);
+  cursor: pointer;
+}
+.controls button:hover {
+  background: var(--ink);
+  color: var(--open);
+}
+.controls output {
+  min-width: 58px;
+  text-align: center;
+  font-weight: 700;
+}
+.speaker-notes {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  font-size: 21px;
+}
+.speaker-notes[hidden],
+.speaker-notes [hidden] {
+  display: none;
+}
+.speaker-notes p {
+  margin: 0;
+}
+
+/* the one movement: the fork leaves the river on the cover and on the slide of subnet 44 */
+.deck .now:is(.cover, .answer) .course.dry {
+  animation: grow 1.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.slide:not(.cover, .answer) .course.dry,
+.deck .slide:not(.now) .course.dry {
+  animation: none;
+}
+.deck .now.engine .long {
+  animation: run 2.6s linear both;
+}
+
+.deck.all body {
+  overflow: auto;
+}
+.deck.all .stage {
+  width: auto;
+  height: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(1920px * var(--z, 0.25)));
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 24px 80px;
+  overflow: visible;
+}
+.deck.all .slide {
+  position: relative;
+  visibility: visible;
+  zoom: var(--z, 0.25);
+  transform: none;
+  cursor: pointer;
+  outline: 6px solid var(--ink);
+}
+.deck.all .slide:is(.now, :hover) {
+  outline: 16px solid var(--after);
+}
+.outlined .slide :is(h1, h2, h3, p, li, span, b, text) {
+  outline: 2px solid var(--loss);
+}
+@media (max-width: 699px) {
+  .controls .keys {
+    visibility: hidden;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  .controls a {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  .deck.all .stage {
+    padding: 0 0 46px;
+    gap: 10px;
+  }
+  .deck.all .slide,
+  .deck.all .slide:is(.now, :hover) {
+    cursor: default;
+    outline: 0;
+  }
+}
+
+@page {
+  size: 16in 9in;
+  margin: 0;
+}
+@media print {
+  html,
+  body,
+  .slide {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .deck body {
+    overflow: visible;
+  }
+  .deck .stage {
+    width: 16in;
+    height: auto;
+    overflow: visible;
+  }
+  .deck .slide,
+  .slide {
+    position: relative;
+    visibility: visible;
+    transform: none;
+    zoom: 0.8;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .slide:last-child {
+    break-after: auto;
+  }
+  .deck .controls,
+  .speaker-notes {
+    display: none !important;
+  }
+  .slide * {
+    animation: none !important;
+  }
+}

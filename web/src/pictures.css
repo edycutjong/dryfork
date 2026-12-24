@@ -1,0 +1,203 @@
+/* what the page and the deck share: the faces, the inks as words, and the pictures of web/pictures.ts */
+@font-face {
+  font-family: "Alegreya";
+  font-weight: 800;
+  font-display: swap;
+  src: url(/fonts/alegreya-latin-800-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya";
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+  src: url(/fonts/alegreya-latin-900-italic.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Azeret Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/azeret-mono-latin-400-normal.woff2) format("woff2");
+}
+em {
+  font-style: italic;
+  font-weight: 900;
+}
+.on-main {
+  color: var(--before);
+}
+.on-fork {
+  color: var(--after);
+}
+/* the `font` shorthand of the shared style sets the figures back to the old-style ones, whose 1 reads as an I */
+.river text {
+  font-variant-numeric: lining-nums tabular-nums !important;
+}
+.land {
+  fill: var(--open);
+}
+/* the slots of the fork are named when its water has reached the mouth */
+.river .on-the-fork {
+  animation: arrive 0.45s ease-out 1.15s both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.river .main .thread {
+  stroke-dasharray: 60 0 60 0;
+}
+.river .main .thread.dashed {
+  stroke-dasharray: 40 7 6 7;
+}
+.river .course.dry {
+  animation: grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes grow {
+  from {
+    clip-path: inset(0 74% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+code,
+pre {
+  font-variant-ligatures: none;
+}
+.dry-over .thread {
+  stroke: var(--after) !important;
+}
+.proof-river {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.proof-river path {
+  fill: none;
+}
+.proof-river .ran path {
+  stroke: var(--after);
+  stroke-dasharray: 26 7 6 7;
+}
+.proof-river .is-equal path {
+  stroke: var(--before);
+}
+.proof-river .is-equal path:hover {
+  stroke: var(--ink);
+}
+.proof-river circle {
+  fill: var(--open);
+  stroke: var(--before);
+}
+.proof-river text {
+  font: italic 900 24px var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  fill: var(--before);
+}
+.proof-river .of {
+  font: 700 16px var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+  fill: var(--ink);
+}
+.releases {
+  display: grid;
+  gap: 34px;
+}
+.releases figure {
+  margin: 0;
+}
+.releases figcaption {
+  font: 800 24px var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  margin-bottom: 8px;
+}
+.releases ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.releases li {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) 62px;
+  gap: 12px;
+  align-items: center;
+  min-height: 34px;
+}
+.releases i {
+  display: block;
+  height: 20px;
+  width: var(--w);
+  background: var(--before);
+  transform-origin: left;
+}
+.releases .fork i {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--after) 0 40px,
+    #d3b4db 40px 47px,
+    var(--after) 47px 53px,
+    #d3b4db 53px 60px,
+    var(--after) 60px 66px,
+    #d3b4db 66px 73px
+  );
+}
+.releases .fork :is(.said, b) {
+  color: var(--after);
+  font-weight: 700;
+}
+.releases b {
+  text-align: right;
+}
+@keyframes run {
+  from {
+    transform: scaleX(0);
+  }
+}
+.same-epoch h3 {
+  font-size: 24px;
+}
+.same-epoch dl {
+  margin: 14px 0;
+}
+.same-epoch dt {
+  font-weight: 700;
+  margin-top: 14px;
+}
+.same-epoch dd {
+  margin: 6px 0 0;
+}
+.same-epoch dd span {
+  display: block;
+  margin-top: 5px;
+}
+.same-epoch i {
+  display: block;
+  height: 22px;
+  background: var(--ink);
+  transform-origin: left;
+}
+/* 42.6 seconds beside 45 minutes: 1.578% */
+.same-epoch .short {
+  width: 1.578%;
+  background: var(--after);
+}
+.same-epoch .long {
+  clip-path: polygon(0 0, 100% 0, 98.6% 25%, 100% 50%, 98.6% 75%, 100% 100%, 0 100%);
+}
+.same-epoch.play .long {
+  animation: run 2.6s linear both;
+}
