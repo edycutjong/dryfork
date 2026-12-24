@@ -116,6 +116,18 @@
         <tr><th>Dryfork</th><td>For people who run a subnet: one subnet's state, one epoch, who gains and who loses, checked against what mainnet stored. Nothing to build.</td></tr>
       </tbody>
     </table></div>
+    <p>Chopsticks runs the runtime. Dryfork knows what a Bittensor epoch reads, and checks the answer against what mainnet stored.</p>
+    <h3>The same epoch, measured</h3>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>Chopsticks 1.6.5 with a config file</th><th>Dryfork</th></tr></thead>
+      <tbody>
+        <tr><th>Time to the epoch block</th><td>No block after 45 minutes (it starts in under 3 seconds)</td><td>Built and checked in 42.6 s</td></tr>
+        <tr><th>Asked of the public node</th><td>8,574 storage values, one per request</td><td>117,010 values in 148 bulk requests</td></tr>
+        <tr><th>Equal to mainnet</th><td>Nothing to compare</td><td>440 of 440 values, 174 of the 174 the epoch changed</td></tr>
+        <tr><th>btcli 11.3.16</th><td>Reading a subnet's settings and sending a transfer both failed</td><td>Reads, sends and changes a setting (checked in CI)</td></tr>
+      </tbody>
+    </table></div>
+    <p>One run each on an Apple M1 Max, subnet 114, block 9,780,113. A faster or slower node changes the times. <a href="https://github.com/edycutjong/dryfork/blob/main/evidence/baseline.json">The measured numbers</a>, and <a href="https://github.com/edycutjong/dryfork/blob/main/scripts/baseline.mjs">the script that takes them</a>.</p>
   </section>
 </footer>
 

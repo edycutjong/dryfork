@@ -301,6 +301,10 @@ footer {
 footer h2 {
   margin-bottom: 8px;
 }
+footer h3 {
+  margin: 18px 0 6px;
+  font-size: 17px;
+}
 footer table {
   border-collapse: collapse;
   width: 100%;

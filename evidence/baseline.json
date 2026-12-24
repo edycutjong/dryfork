@@ -1,0 +1,78 @@
+{
+  "measured": "2026-12-24T00:26:21.880Z",
+  "machine": {
+    "cpu": "Apple M1 Max",
+    "arch": "arm64",
+    "platform": "darwin",
+    "node": "v22.22.0"
+  },
+  "netuid": 114,
+  "block": 9780113,
+  "node": "wss://archive.chain.opentensor.ai:443",
+  "plain": {
+    "version": "1.6.5",
+    "config": [
+      "endpoint",
+      "block",
+      "port",
+      "mock-signature-host: false",
+      "allow-unresolved-imports: true"
+    ],
+    "startSeconds": 2.707,
+    "secondsToEpochBlock": null,
+    "asked": {
+      "requests": 8738,
+      "byMethod": {
+        "chain_getBlockHash": 1,
+        "chain_getHeader": 1,
+        "system_chain": 3,
+        "state_getStorage": 8574,
+        "system_properties": 1,
+        "state_getKeysPaged": 158
+      },
+      "singleReads": 8574,
+      "bulkRequests": 0,
+      "bulkKeys": 0,
+      "refused": 0
+    },
+    "gaveUpAfterMinutes": 45
+  },
+  "dryfork": {
+    "secondsToVerdict": 42.623,
+    "asked": {
+      "requests": 199,
+      "byMethod": {
+        "chain_getBlockHash": 2,
+        "state_queryStorageAt": 148,
+        "system_chain": 1,
+        "system_properties": 1,
+        "chain_getBlock": 1,
+        "state_getKeysPaged": 46
+      },
+      "singleReads": 0,
+      "bulkRequests": 148,
+      "bulkKeys": 117010,
+      "refused": 0
+    },
+    "values": {
+      "compared": 440,
+      "equal": 440,
+      "moved": 174,
+      "movedEqual": 174,
+      "verdict": "equal"
+    }
+  },
+  "plainClients": {
+    "btcli": "11.3.16",
+    "read": {
+      "code": 1,
+      "ok": false,
+      "said": "Internal Error: hexadecimal string doesn't start with 0x"
+    },
+    "send": {
+      "code": 1,
+      "ok": false,
+      "said": "Method not found: account_nextIndex"
+    }
+  }
+}
