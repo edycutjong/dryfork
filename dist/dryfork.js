@@ -5110,8 +5110,10 @@ var init_report2 = __esm({
     signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
     command = (r) => {
       const run2 = "npx github:edycutjong/dryfork";
-      if (r.kind !== "upgrade")
-        return `${run2} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`;
+      if (r.kind !== "upgrade") {
+        const change2 = r.change.kind === "weights" ? "--weights weights.json" : r.change.text;
+        return `${run2} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${change2}`;
+      }
       return r.upgradedTo?.source === "file" ? `${run2} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === "skipped" ? " --no-migrations" : ""}` : `${run2} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`;
     };
     STORED = {

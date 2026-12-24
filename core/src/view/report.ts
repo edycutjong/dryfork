@@ -26,8 +26,11 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${amount(Math.
 
 export const command = (r: Report) => {
   const run = 'npx github:edycutjong/dryfork'
-  if (r.kind !== 'upgrade')
-    return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${r.change.text}`
+  if (r.kind !== 'upgrade') {
+    // weights came from a file and the command takes a file: what a file says never becomes part of a shell line
+    const change = r.change.kind === 'weights' ? '--weights weights.json' : r.change.text
+    return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${change}`
+  }
   return r.upgradedTo?.source === 'file'
     ? `${run} upgrade --netuid ${r.netuid} --wasm your-build.wasm${r.upgradedTo.migrations === 'skipped' ? ' --no-migrations' : ''}`
     : `${run} upgrade --netuid ${r.netuid} --from v${r.runtime.spec} --to v${r.upgradedTo?.spec}`
