@@ -134,7 +134,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
 | A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
 | The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
-| A guarded program cannot reach a public host              | a bare Subtensor() goes to mainnet by itself        | [`cli/test/run.test.ts:206`](cli/test/run.test.ts#L206)           |
+| A guarded program cannot reach a public host              | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:206`](cli/test/run.test.ts#L206)           |
 
 ### Honest limits
 
