@@ -117,14 +117,14 @@
 
 <section class="case" id="case">
   <div class="case-words">
-    <h2>An owner really made this change. The fork paid <em class="on-main">what mainnet paid</em>.</h2>
-    <p>Subnet 107 runs two competitions. At block %CASE_CALL% its owner moved their shares of the pay from 90/10 to 85/15. We put the old shares back, made the change again through Dryfork, and ran the epoch: <strong>all %CASE_SAME% paid slots got what mainnet paid them, to the last digit</strong>.</p>
+    <h2>Subnet 107’s owner really made such a change. The fork paid <em class="on-main">what mainnet paid</em>.</h2>
+    <p>The subnet runs two competitions. At block %CASE_CALL% the owner moved their shares of the pay from 90/10 to 85/15. We put the old shares back, made the change again through Dryfork, and ran the epoch: <strong>all %CASE_SAME% paid slots got what mainnet paid them, to the last digit</strong>.</p>
     <p class="key"><span><i class="dot"></i>the fork</span> <span><i class="ring"></i>mainnet’s own record</span> <span><i class="was"></i>pay before the change</span></p>
-    <p class="fine">Pay in alpha for one epoch. Of the stored values %CASE_VALUES% are equal; one of them needed the block’s own transactions. Check it yourself: <code>npx github:edycutjong/dryfork prove --row %CASE_ROW%</code></p>
   </div>
   <div class="case-proof">
     %CASE%
   </div>
+  <p class="fine">Pay in alpha for one epoch. Of the stored values %CASE_VALUES% are equal; one of them needed the block’s own transactions. Check it yourself: <code>npx github:edycutjong/dryfork prove <span class="pair">--row %CASE_ROW%</span></code></p>
 </section>
 
 <section class="story" id="how">

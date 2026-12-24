@@ -413,7 +413,7 @@ export const subnets128 = (): string => {
     return `<path${cut ? ' class="cut"' : left ? ' class="left"' : ''} d="M${line.slice(cut ? parts : 0).join('L')}"/>`
   }).join('')
   return still(
-    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1316" y="160">110 kept the default</text><path class="both" d="M1294 392L1306 392L1306 573L1294 573"/><text class="left" x="1322" y="420">18 left it</text><text class="cut" x="1322" y="524">3 of them cut miners</text><text class="cut most" x="1319" y="598">41% → 33%</text></svg>`,
+    `<svg class="subnets-128" viewBox="0 0 1690 590" role="img" aria-label="A river of 128 threads, one for each subnet: 110 stay on the default split, 18 leave it, and three of those took miners from 41% down to 33%."><g class="stay"><path d="${stay.join('')}"/></g>${paths}<text x="1322" y="146">110 kept the</text><text x="1322" y="188">default pay split</text><path class="both" d="M1294 392L1306 392L1306 573L1294 573"/><text class="left" x="1322" y="420">18 left it</text><text class="cut" x="1322" y="524">3 cut the miners’ share</text><text class="cut most" x="1319" y="598">41% → 33%</text></svg>`,
   )
 }
 
@@ -527,6 +527,6 @@ export function ownerCase(c: OwnerCase, most = 8): string {
     )
     .join('')
   const same = more.filter((s) => s.with === s.mainnet).length
-  return `<table role="table" class="case-table" style="--zero:${at(0)}%"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Slot</th><td class="track-head" aria-hidden="true"><span>before</span></td><th role="columnheader" scope="col">Change</th><th role="columnheader" scope="col">Fork paid</th><th role="columnheader" scope="col">Mainnet paid</th></tr></thead><tbody role="rowgroup">${rows.join('')}</tbody></table>
-<p class="case-more"><span class="hits" aria-hidden="true">${hits}</span> ${same} of ${more.length} more paid slots: the same, to the last digit.</p>`
+  return `<table role="table" class="case-table" style="--zero:${at(0)}%"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Slot</th><td class="track-head" aria-hidden="true"><span>before → more</span></td><th role="columnheader" scope="col">vs before</th><th role="columnheader" scope="col">Fork paid</th><th role="columnheader" scope="col">Mainnet paid</th></tr></thead><tbody role="rowgroup">${rows.join('')}</tbody></table>
+<p class="case-more"><span class="hits" aria-hidden="true">${hits}</span> ${same === more.length ? `The other ${same} paid slots match too.` : `${same} of the other ${more.length} paid slots match.`}</p>`
 }

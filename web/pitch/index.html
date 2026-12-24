@@ -83,16 +83,17 @@
 
 <section class="slide owner" aria-label="A change an owner really made">
   <div class="sheet plain">
-    <h2>An owner really made this change. The fork paid <em class="on-main">what mainnet paid</em>.</h2>
+    <h2>Subnet 107’s owner really made such a change. The fork paid <em class="on-main">what mainnet paid</em>.</h2>
     <div class="both">
       <div>
-        <p>Subnet 107, block %CASE_CALL%: two competitions, their shares of the pay moved from 90/10 to <strong>85/15</strong>.</p>
+        <p>Block %CASE_CALL%: the shares of its two competitions moved from 90/10 to <strong>85/15</strong>.</p>
         <p class="big"><strong>%CASE_SAME% of %CASE_SAME%</strong> paid slots, equal to the last digit</p>
         <p class="key"><span><i class="dot"></i>the fork</span> <span><i class="ring"></i>mainnet’s own record</span></p>
+        <p class="key"><span><i class="was"></i>the pay before the change</span></p>
       </div>
       <div>%CASE_SLIDE%</div>
     </div>
-    <p class="source">Pay in alpha for one epoch. The line is the pay before the change. %CASE_VALUES% stored values equal; one needed the block’s own transactions. Repeat it: <code>npx github:edycutjong/dryfork prove --row %CASE_ROW%</code></p>
+    <p class="source">Pay in alpha for one epoch. %CASE_VALUES% stored values equal; one needed the block’s own transactions. Repeat it: <code>npx github:edycutjong/dryfork prove --row %CASE_ROW%</code></p>
   </div>
 </section>
 
@@ -124,7 +125,7 @@
     <p class="link"><span>dryfork.vercel.app/?</span>subnet=<b>44</b>&amp;change=<b>set+mechanism_split=32768,32767</b>&amp;block=<b>%EPOCH44_PLAIN%</b>&amp;slot=<b>155</b></p>
     <svg class="ways-out" viewBox="0 0 1690 150" preserveAspectRatio="none" aria-hidden="true"><path d="M845 0V30M845 30C845 100 281 40 281 150M845 30V150M845 30C845 100 1407 40 1407 150"/></svg>
     <ol>
-      <li><h3>Subnet owner</h3><p>sends it with the proposal</p><p class="sees">Half the miners’ pay goes to nobody.</p></li>
+      <li><h3>Subnet owner</h3><p>sends it with the proposal</p><p class="sees">Subnet 44: half the miners’ pay goes to nobody.</p></li>
       <li><h3>Miner or validator</h3><p>opens it, sees their own slot</p><p class="sees loses">Slot 155: %SLOT155%</p></li>
       <li><h3>Subnet developer</h3><p>puts it in the pull-request check</p><p class="sees code">fail-if-loss: 10</p></li>
     </ol>

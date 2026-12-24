@@ -241,5 +241,5 @@ describe.skipIf(PYTHON.stdout?.trim() !== 'True')('dryfork run, with a server in
   it('passes on the exit code, and has its own for a refusal', async () => {
     expect((await run('python3', '-c', 'raise SystemExit(3)')).code).toBe(3)
     expect((await run('python3', '-I', '-c', '1')).code).toBe(5)
-  })
+  }, 30_000) // two Python programs, one after the other: slow when the whole suite runs beside them
 })

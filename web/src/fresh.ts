@@ -37,7 +37,7 @@ const read = async (name: string): Promise<{ text: string; fresh: boolean } | nu
   return null
 }
 
-const table = (heads: string[], rows: { cells: string[]; bad?: boolean }[]) => {
+const table = (heads: string[], rows: { cells: string[]; bad?: boolean }[], verdict = heads.length - 1) => {
   const scroll = el('div', '', 'scroll')
   const t = el('table')
   const head = el('tr')
@@ -47,7 +47,7 @@ const table = (heads: string[], rows: { cells: string[]; bad?: boolean }[]) => {
   const body = el('tbody')
   for (const row of rows) {
     const tr = el('tr', '', row.bad ? 'miss' : '')
-    tr.append(...row.cells.map((c, i) => el(i ? 'td' : 'th', c, i === row.cells.length - 1 ? 'verdict' : '')))
+    tr.append(...row.cells.map((c, i) => el(i ? 'td' : 'th', c, i === verdict ? 'verdict' : '')))
     body.append(tr)
   }
   t.append(thead, body)
@@ -95,6 +95,9 @@ async function releases(into: HTMLElement) {
   if (!got.fresh) into.append(el('p', 'Shown: the copy made when this page was built.'))
 }
 
+/** a storage key is as long as a line and says nothing to a reader; the row in the file has all of it */
+const short = (error: string) => error.replace(/0x([0-9a-f]{8})[0-9a-f]{12,}/g, '0x$1…')
+
 async function nights(into: HTMLElement) {
   const got = await read('nightly.jsonl')
   if (!got) return into.append(el('p', 'No nightly row yet.'))
@@ -106,20 +109,25 @@ async function nights(into: HTMLElement) {
     .slice(0, 30)
   const good = rows.filter((r) => r.verdict.startsWith('equal')).length
   into.append(
-    el('p', `${good} of the newest ${rows.length} rows equal mainnet.`, 'figure'),
+    el(
+      'p',
+      `${good} of the newest ${rows.length} rows equal mainnet.${rows.some((r) => r.by === 'schedule') ? '' : ' All of them were started by hand: the timetable has not started one yet.'}`,
+      'figure',
+    ),
     table(
-      ['subnet', 'run', 'started', 'epoch block', 'values equal', 'verdict'],
+      ['subnet', 'verdict', 'values equal', 'epoch block', 'run', 'started'],
       rows.map((r) => ({
         bad: !r.verdict.startsWith('equal'),
         cells: [
           String(r.netuid),
+          `${r.error ? `${r.verdict}: ${short(r.error)}` : r.verdict}${r.note ? ` (${r.note})` : ''}`,
+          r.entries ? `${r.equal} of ${r.entries}` : '–',
+          r.block ? r.block.toLocaleString('en-US') : '–',
           when(r.at),
           r.by === 'schedule' ? 'by the timetable' : 'by hand',
-          r.block ? r.block.toLocaleString('en-US') : '–',
-          r.entries ? `${r.equal} of ${r.entries}` : '–',
-          `${r.error ? `${r.verdict}: ${r.error}` : r.verdict}${r.note ? ` (${r.note})` : ''}`,
         ],
       })),
+      1,
     ),
   )
   if (!got.fresh) into.append(el('p', 'Shown: the copy made when this page was built.'))

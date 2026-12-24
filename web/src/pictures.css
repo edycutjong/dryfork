@@ -256,13 +256,19 @@ pre {
   padding: 0;
 }
 .case-table .track {
-  background: linear-gradient(var(--rule), var(--rule)) var(--zero) 0 / 1.6px 100% no-repeat;
+  background: linear-gradient(var(--ink), var(--ink)) var(--zero) 0 / 1.6px 100% no-repeat;
+}
+@media (max-width: 349px) {
+  .case-table small {
+    display: none;
+  }
 }
 .track-head span {
   position: absolute;
   left: var(--zero);
   bottom: 4px;
-  transform: translateX(-50%);
+  transform: translateX(-1.4em);
+  white-space: nowrap;
 }
 .case-table .ring,
 .case-table .dot,
@@ -301,6 +307,7 @@ pre {
   .case-table tr {
     display: grid;
     grid-template-columns: 2.3em 4.1em 1fr 1fr;
+    column-gap: 8px;
     align-items: center;
     border-bottom: 1px solid var(--line);
   }

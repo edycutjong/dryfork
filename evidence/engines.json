@@ -1,0 +1,44 @@
+{
+  "url": "https://dryfork.vercel.app/",
+  "at": "2026-12-24T13:13:11.981Z",
+  "on": "one Mac, M1 Max",
+  "runs": [
+    {
+      "engine": "WebKit, the engine of Safari",
+      "version": "27.2",
+      "ok": true,
+      "secondsToRun": 20.923,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 20.2 s, with no other request. Same numbers as when the page was built.",
+      "slot155": "Slot 155: 46.08 → 23.04 alpha",
+      "sidewaysScroll": 0,
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ]
+    },
+    {
+      "engine": "Firefox",
+      "version": "162.0.1",
+      "ok": true,
+      "secondsToRun": 22.349,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 22.0 s, with no other request. Same numbers as when the page was built.",
+      "slot155": "Slot 155: 46.08 → 23.04 alpha",
+      "sidewaysScroll": 0,
+      "problems": []
+    },
+    {
+      "engine": "WebKit with the window and touch of an iPhone 14",
+      "version": "27.2",
+      "ok": true,
+      "secondsToRun": 24.549,
+      "outcome": "Half the miners’ pay goes to nobody. 3 miners and 7 validators lose, 1 validator gains 138%. 28.80 of 57.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it. Validator 184 gains because it alone earns dividends there.",
+      "computed": "Computed in your browser in 24.3 s, with no other request. Same numbers as when the page was built.",
+      "slot155": "Slot 155: 46.08 → 23.04 alpha",
+      "sidewaysScroll": 0,
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ]
+    }
+  ]
+}

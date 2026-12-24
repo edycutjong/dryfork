@@ -72,7 +72,7 @@ describe('pictures drawn from the evidence', () => {
     const wrong = real.slots.map((s, i) => (i === 2 || i === 20 ? { ...s, with: s.mainnet * 1.2 } : s))
     const off = ownerCase({ ...real, slots: wrong })
     expect(count(off, /class="miss"/g)).toBe(1)
-    expect(off).toContain(`${real.paidSlots - 9} of ${real.paidSlots - 8} more paid slots`)
+    expect(off).toContain(`${real.paidSlots - 9} of the other ${real.paidSlots - 8} paid slots match`)
     const places = [
       ...off.matchAll(/class="ring" style="left:([\d.]+)%"><\/i><i class="dot" style="left:([\d.]+)%/g),
     ]
