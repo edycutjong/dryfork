@@ -102,6 +102,8 @@ async function visit(name, { node, width = 1440, height = 900, query = '' }, wal
     const page = await browser.newPage()
     await page.setViewport({ width, height })
     page.on('pageerror', (e) => errors.push(e.message))
+    // a resource the content policy stops is an error of the page, also when nothing throws
+    page.on('console', (m) => m.text().includes('Content Security Policy') && errors.push(m.text()))
     await page.goto(url + query, { waitUntil: 'load' })
     await page.waitForFunction(() => document.querySelector('.results .bank'), { timeout: 60_000 })
     const said = await walk(page)

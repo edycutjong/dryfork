@@ -83,7 +83,7 @@ function start(): Worker {
   w.onerror = (e) =>
     fail(
       'The engine stopped',
-      `${e.message || 'the browser may be out of memory'}. It needs about 1.2 GB; the command beside the controls does the same in a terminal.`,
+      `${e.message || 'the browser may be out of memory'}. It needs a lot of memory; the command beside the controls does the same in a terminal.`,
     )
   return w
 }
