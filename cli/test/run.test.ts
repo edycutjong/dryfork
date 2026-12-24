@@ -18,7 +18,11 @@ describe('the test wallet', () => {
   it('can be written again over itself', async () => {
     const home = mkdtempSync(join(tmpdir(), 'dryfork-wallet-'))
     await writeDevWallet(home)
+    const file = join(home, '.bittensor', 'wallets', 'alice', 'coldkey')
+    const first = readFileSync(file, 'utf8')
+    writeFileSync(file, `${first}${' '.repeat(200)}`) // longer than what replaces it
     await expect(writeDevWallet(home)).resolves.toBeUndefined()
+    expect(readFileSync(file, 'utf8')).toBe(first)
   })
 
   it.each([['other hotkeys only', 'miner1']])('is not added to a folder with %s', async (_, hotkey) => {

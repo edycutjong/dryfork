@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Report } from '../src/report-types.ts'
+import { reportDocument } from '../src/view/document.ts'
 import { outcome } from '../src/view/report.ts'
 import { NARROW, river } from '../src/view/river.ts'
 
@@ -48,6 +49,26 @@ describe('the river while the unchanged fork is compared', () => {
     const done = river(report)
     expect(done).toContain('course dry')
     expect(done).not.toMatch(/course same|class="equal"|--at/)
+  })
+})
+
+describe('a report from a file', () => {
+  it('puts no markup of its own into the page, whatever stands where a number belongs', () => {
+    const bad = '<img src=x onerror=alert(1)>' as unknown as number
+    const slots = report.slots.map((s) => ({
+      ...s,
+      uid: bad,
+      mech: s.mech.map((m) => ({ ...m, id: bad })),
+      values: { ...s.values, incentive: { before: bad, after: bad } },
+    }))
+    const runtime = { ...report.runtime, spec: bad }
+    for (const totals of [
+      report.totals,
+      { ...report.totals, withheld: { ...report.totals.withheld, before: 0, after: 0 } },
+    ])
+      expect(
+        reportDocument({ ...report, netuid: bad, epochBlock: bad, runtime, slots, totals }),
+      ).not.toContain('<img')
   })
 })
 

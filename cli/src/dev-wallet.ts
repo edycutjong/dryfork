@@ -1,4 +1,14 @@
-import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  constants,
+  ftruncateSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  writeSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { Unsafe } from '@dryfork/core'
 import { hexToU8a, u8aToHex } from '@polkadot/util'
@@ -57,9 +67,23 @@ export async function writeDevWallet(home: string): Promise<void> {
   const ours = new Set(['hotkeys', ...files.map(([name]) => name)])
   for (const name of [...listed(folder), ...listed(join(folder, 'hotkeys')).map((n) => join('hotkeys', n))])
     if (!ours.has(name)) refuse(join(folder, name), 'is not a file of the public test wallet')
-  for (const [name] of files) keepOtherKeys(join(folder, name), open.ss58Address)
-  mkdirSync(join(folder, 'hotkeys'), { recursive: true, mode: 0o700 })
-  for (const [name, value] of files) writeFileSync(join(folder, name), JSON.stringify(value), { mode: 0o600 })
+  const held = new Map<string, number>()
+  try {
+    // each file is checked and later written through the same open file, so another one cannot take its place in between
+    for (const [name] of files) {
+      const fd = openOurs(join(folder, name), open.ss58Address)
+      if (fd !== undefined) held.set(name, fd)
+    }
+    mkdirSync(join(folder, 'hotkeys'), { recursive: true, mode: 0o700 })
+    for (const [name, value] of files) {
+      const fd = held.get(name) ?? openSync(join(folder, name), 'wx', 0o600) // new, or it fails
+      held.set(name, fd)
+      ftruncateSync(fd)
+      writeSync(fd, JSON.stringify(value), 0)
+    }
+  } finally {
+    for (const fd of held.values()) closeSync(fd)
+  }
 }
 
 const missing = (e: unknown) => (e as NodeJS.ErrnoException).code === 'ENOENT'
@@ -77,16 +101,34 @@ function refuse(file: string, why: string): never {
   throw new Unsafe(`${file} ${why}. dryfork writes nothing there: give --wallet-home a new folder`)
 }
 
-/** Refuses a file that exists and is anything but the test key: a link, an encrypted or an unreadable file included. */
-function keepOtherKeys(file: string, ours: string): void {
-  let theirs: unknown
+/**
+ * Opens a file that holds the test key, to write it again; undefined when there is none.
+ * Refuses one that is anything else: a link, an encrypted or an unreadable file included.
+ */
+function openOurs(file: string, ours: string): number | undefined {
+  let fd: number
   try {
-    // a link would carry the write somewhere else
-    if (lstatSync(file).isSymbolicLink()) refuse(file, 'is a link')
-    theirs = JSON.parse(readFileSync(file, 'utf8'))?.ss58Address
+    // a link would carry the write somewhere else (Windows has no O_NOFOLLOW, hence the second look below)
+    fd = openSync(file, constants.O_RDWR | (constants.O_NOFOLLOW ?? 0))
   } catch (e) {
     if (missing(e)) return
-    if (e instanceof Unsafe) throw e
+    if ((e as NodeJS.ErrnoException).code === 'ELOOP') refuse(file, 'is a link')
+    refuse(file, 'cannot be opened')
   }
-  if (theirs !== ours) refuse(file, 'holds a key that is not the public test key')
+  try {
+    if (lstatSync(file).isSymbolicLink()) refuse(file, 'is a link')
+    if (addressIn(fd) !== ours) refuse(file, 'holds a key that is not the public test key')
+    return fd
+  } catch (e) {
+    closeSync(fd)
+    throw e
+  }
+}
+
+const addressIn = (fd: number): unknown => {
+  try {
+    return JSON.parse(readFileSync(fd, 'utf8'))?.ss58Address
+  } catch {
+    return
+  }
 }

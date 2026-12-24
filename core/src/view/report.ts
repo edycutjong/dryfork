@@ -16,7 +16,8 @@ import { escapeText } from './text.ts'
 
 /** The parts of a report as markup, for the page and for the one-file report alike. No script is needed to read them. */
 
-const n = (x: number) => x.toLocaleString('en-US')
+// a report can come from a file, where a type is only a promise: Number() lets no text through into the markup
+const n = (x: number) => Number(x).toLocaleString('en-US')
 const plural = (k: number, word: string) => `${n(k)} ${word}${k === 1 ? '' : 's'}`
 const pct = (s: SlotReport, sharesOnly: boolean) =>
   percentText(s, sharesOnly).replace('-', '−').replace(/^x/, '×').replace(' alpha', '<small>alpha</small>')
@@ -81,7 +82,7 @@ function opened(s: SlotReport): string {
   const mechs = s.mech
     .map(
       (m) =>
-        `<tr><th>miner pay, mechanism ${m.id}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : '')}`,
+        `<tr><th>miner pay, mechanism ${Number(m.id)}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${Number(m.id)} ` : '')}`,
     )
     .join('')
   return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(ss58(s.hotkey))}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`
@@ -94,7 +95,7 @@ function slotRow(s: SlotReport, max: number, sharesOnly: boolean): string {
   const d = s.after - s.before
   const width = Math.max(3, Math.round((Math.abs(d) / (max || 1)) * 100))
   const way = d < 0 ? 'loses' : 'gains'
-  return `<details class="slot ${way}" data-uid="${s.uid}" data-hotkey="${escapeText(ss58(s.hotkey))}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`
+  return `<details class="slot ${way}" data-uid="${Number(s.uid)}" data-hotkey="${escapeText(ss58(s.hotkey))}"><summary><span class="num">${Number(s.uid)}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`
 }
 
 const HEAD =
@@ -223,7 +224,7 @@ ${send ? `<h3>Sending it</h3><p>${prose(send)}</p>` : ''}
 <details class="more"><summary>Edits, what is not listed, and the runtime’s hash</summary>
 <h3>Edits we made to the state</h3>${edits}
 <h3>Not on the lists</h3><p>${held}parent hotkeys without a slot here ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner’s cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
-<h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
+<h3>Runtime</h3><p>Bittensor's own, spec ${Number(r.runtime.spec)}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
 </details>
 </section>`
 }
@@ -251,8 +252,8 @@ function heldBack(r: Report, alpha: string): string {
   )
   const [at, more] = scored.flatMap((slots, i) => (slots.includes(own[0]!) ? [i] : []))
   if (own.length === 1 && scored.length === 2 && more === undefined && scored[at!]?.length === 1)
-    return `${alpha} goes to the ${at ? 'second' : 'first'} competition, where the only miner with a score is the owner\u2019s own slot ${own[0]!.uid}: the chain burns or recycles it.`
-  const where = own.length === 1 ? `slot ${own[0]!.uid}` : 'slots'
+    return `${alpha} goes to the ${at ? 'second' : 'first'} competition, where the only miner with a score is the owner\u2019s own slot ${Number(own[0]!.uid)}: the chain burns or recycles it.`
+  const where = own.length === 1 ? `slot ${Number(own[0]!.uid)}` : 'slots'
   return `${alpha} falls to the owner\u2019s own ${where}, and the chain burns or recycles it.`
 }
 
@@ -280,7 +281,7 @@ function onlyEarner(r: Report, gains: SlotReport[]): string {
   }
   const earns = r.slots.filter((s) => fromNew(s) > 65_535 / 1000)
   if (earns.length !== 1 || earns[0] !== gains[0] || fromNew(gains[0]!) < 65_535 * 0.99) return ''
-  return ` Validator ${gains[0]!.uid} gains because it alone earns dividends there.`
+  return ` Validator ${Number(gains[0]!.uid)} gains because it alone earns dividends there.`
 }
 
 /** The outcome in one line, in words a non-expert knows: who loses, how much. */
@@ -295,7 +296,7 @@ export function outcome(r: Report): string {
   const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0]!.pct ?? 0)) < 0.05)
   const miners = same && down.every((s) => s.role.includes('miner') && s.role.length === 1)
   if (miners)
-    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}${best.role.includes('owner') ? ", the owner's own" : ''}, ${amount(best.before)} → ${amount(best.after)} alpha.</span>` : ''}`
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}${best ? ` <span class="alpha">Most alpha gained: slot ${Number(best.uid)}${best.role.includes('owner') ? ", the owner's own" : ''}, ${amount(best.before)} → ${amount(best.after)} alpha.</span>` : ''}`
   const nobody = r.totals.withheld.after - r.totals.withheld.before
   const forMiners = r.totals.miners.before + r.totals.withheld.before
   const lost = nobody >= forMiners / 100 && nobody >= MOVED_ALPHA
@@ -312,9 +313,9 @@ export function outcome(r: Report): string {
       : ''
     if (lost)
       return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}${onlyEarner(r, up)}</span>`
-    return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} → ${amount(worst.after)} (−${size(worst.pct ?? 0)}).</span>`
+    return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${Number(worst.uid)}, ${amount(worst.before)} → ${amount(worst.after)} (−${size(worst.pct ?? 0)}).</span>`
   }
-  return `<span class="gains">${who(up)} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
+  return `<span class="gains">${who(up)} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${Number(best.uid)}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
 }
 
 /** What was changed, in a sentence. A setting that works through bonds gets a second one. */
@@ -375,7 +376,7 @@ export const nextLine = (r: Report) => `<p class="next"><strong>Next:</strong> $
 export const repeat = (r: Report) =>
   `<p class="repeat">Repeat it yourself: <code>${escapeText(command(r))}</code></p>`
 
-export const collar = (r: Report, extra = '') =>
-  `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${r.netuid}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ''}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${r.runtime.spec}</strong></span>${extra}</header>`
+export const collar = (r: Report) =>
+  `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${Number(r.netuid)}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ''}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${Number(r.runtime.spec)}</strong></span></header>`
 
 export { controlText }

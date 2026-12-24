@@ -66,7 +66,7 @@ let asked = 0
 let worker: Worker | undefined
 const names = new Map<number, string>()
 
-const n = (x: number) => x.toLocaleString('en-US')
+const n = (x: number) => Number(x).toLocaleString('en-US')
 const days = (iso: string) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000))
 const ago = (iso: string) => {
   const d = days(iso)
@@ -241,7 +241,7 @@ function draw(read: Report, computed: string, stateOf?: string) {
   head.innerHTML = collar(report)
   $('at-subnet').innerHTML = head.querySelector('span:nth-of-type(2)')!.innerHTML
   $('at-epoch').innerHTML = `epoch <strong>${n(report.epochBlock)}</strong>`
-  $('at-runtime').innerHTML = `runtime <strong>v${report.runtime.spec}</strong>`
+  $('at-runtime').innerHTML = `runtime <strong>v${Number(report.runtime.spec)}</strong>`
   $('outcome').innerHTML = outcome(report)
   $('asked').textContent = plainChange(report)
   $('plain').textContent = readable(report.notForecast)
@@ -264,7 +264,7 @@ function showSlot(jump = false) {
   said.textContent = ''
   if (!mine || !shown) return
   const r = shown
-  const byKey = mine.startsWith('5')
+  const byKey = mine.startsWith('5') && !/^\d+$/.test(mine) // 5 and 50 to 59 are slots, not keys
   const row = [...$('results').querySelectorAll<HTMLDetailsElement>('details.slot')].find(
     (d) => (byKey ? d.dataset.hotkey : d.dataset.uid) === mine,
   )
@@ -281,8 +281,8 @@ function showSlot(jump = false) {
   }
   const pays = `${amount(slot.before)} → ${amount(slot.after)} alpha`
   said.innerHTML = slot.moved
-    ? `Slot ${slot.uid}: <strong class="${slot.after < slot.before ? 'loses' : 'gains'}">${pays}</strong>`
-    : `Slot ${slot.uid}: ${pays}. This change does not move it by 1%.`
+    ? `Slot ${Number(slot.uid)}: <strong class="${slot.after < slot.before ? 'loses' : 'gains'}">${pays}</strong>`
+    : `Slot ${Number(slot.uid)}: ${pays}. This change does not move it by 1%.`
   if (!row) return
   for (let up = row.parentElement; up; up = up.parentElement)
     if (up instanceof HTMLDetailsElement) up.open = true

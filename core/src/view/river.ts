@@ -324,7 +324,7 @@ const name = (t: Thread) =>
       ? 'the rest'
       : `${t.slot?.role.includes('validator') ? 'validator' : t.slot?.role.includes('miner') ? 'miner' : 'slot'} ${t.uid}`
 const tip = (t: Thread, pct: string) =>
-  `<title>${name(t)}: ${t.before.toFixed(4)} → ${t.after.toFixed(4)} alpha (${pct})</title>`
+  `<title>${escapeText(name(t))}: ${t.before.toFixed(4)} → ${t.after.toFixed(4)} alpha (${pct})</title>`
 const change = (t: Thread, sharesOnly: boolean) =>
   percentText(
     { ...t, pct: t.before > 0 ? ((t.after - t.before) / t.before) * 100 : null },
@@ -402,7 +402,7 @@ function labels(
             ? `${t.after.toFixed(2)} to nobody`
             : name(t)
       const half = Math.max(0, x - 6 - d.end[0]) / 2
-      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + half)} ${f1(d.end[1])} ${f1(x - 6 - half)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + (held ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text)}</text>`
+      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + half)} ${f1(d.end[1])} ${f1(x - 6 - half)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + (held ? 8 : 5))}" data-uid="${escapeText(t.uid)}">${escapeText(text)}</text>`
     })
     .join('')
 }
@@ -461,7 +461,7 @@ export function river(
     drawn
       .map((d, i) => {
         if (d.t[side] <= DUST) return ''
-        const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i]!.d}" data-own="${d.d}"` : ''}`
+        const attrs = `data-uid="${escapeText(d.t.uid)}"${blink ? ` data-on-main="${blink[i]!.d}" data-own="${d.d}"` : ''}`
         const thick = dashed && d.width > 5
         const at = checking ? `;--at:${turn(i, drawn.length).toFixed(3)}` : ''
         const tint = thick
@@ -492,7 +492,7 @@ ${checking ? '' : `<g class="course dry">${bed(dry, 'after')}${water(dry, 'after
 <g class="trunk">${bed(trunk, 'before')}${water(trunk, 'before', false)}</g>
 <g class="course main">${water(main, 'before', unproven || missed)}</g>
 ${checking ? `<g class="course same">${water(main, 'before', true)}</g>` : ''}
-<g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
+<g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${Number(r.epochBlock).toLocaleString('en-US')}</text></g>
 ${names}${miss}
 ${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly, checking)}</g>` : ''}${
   checking || !(shape.labels || shape.forkLabels)

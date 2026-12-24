@@ -4914,7 +4914,7 @@ function opened(s) {
   );
   const why = same && s.moved ? '<p class="why">The stored scores are the same on both sides: the pay differs because the amount shared out does.</p>' : "";
   const mechs = s.mech.map(
-    (m) => `<tr><th>miner pay, mechanism ${m.id}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : "")}`
+    (m) => `<tr><th>miner pay, mechanism ${Number(m.id)}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${Number(m.id)} ` : "")}`
   ).join("");
   return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(ss58(s.hotkey))}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
 }
@@ -4922,7 +4922,7 @@ function slotRow(s, max, sharesOnly) {
   const d = s.after - s.before;
   const width = Math.max(3, Math.round(Math.abs(d) / (max || 1) * 100));
   const way = d < 0 ? "loses" : "gains";
-  return `<details class="slot ${way}" data-uid="${s.uid}" data-hotkey="${escapeText(ss58(s.hotkey))}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`;
+  return `<details class="slot ${way}" data-uid="${Number(s.uid)}" data-hotkey="${escapeText(ss58(s.hotkey))}"><summary><span class="num">${Number(s.uid)}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`;
 }
 function list2(title, cls, slots, max, limit, sharesOnly) {
   const first = slots.slice(0, limit);
@@ -4990,7 +4990,7 @@ ${send ? `<h3>Sending it</h3><p>${prose(send)}</p>` : ""}
 <details class="more"><summary>Edits, what is not listed, and the runtime\u2019s hash</summary>
 <h3>Edits we made to the state</h3>${edits}
 <h3>Not on the lists</h3><p>${held}parent hotkeys without a slot here ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner\u2019s cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
-<h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
+<h3>Runtime</h3><p>Bittensor's own, spec ${Number(r.runtime.spec)}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
 </details>
 </section>`;
 }
@@ -5008,8 +5008,8 @@ function heldBack(r, alpha2) {
   );
   const [at2, more] = scored.flatMap((slots, i) => slots.includes(own[0]) ? [i] : []);
   if (own.length === 1 && scored.length === 2 && more === void 0 && scored[at2]?.length === 1)
-    return `${alpha2} goes to the ${at2 ? "second" : "first"} competition, where the only miner with a score is the owner\u2019s own slot ${own[0].uid}: the chain burns or recycles it.`;
-  const where = own.length === 1 ? `slot ${own[0].uid}` : "slots";
+    return `${alpha2} goes to the ${at2 ? "second" : "first"} competition, where the only miner with a score is the owner\u2019s own slot ${Number(own[0].uid)}: the chain burns or recycles it.`;
+  const where = own.length === 1 ? `slot ${Number(own[0].uid)}` : "slots";
   return `${alpha2} falls to the owner\u2019s own ${where}, and the chain burns or recycles it.`;
 }
 function onlyEarner(r, gains) {
@@ -5024,7 +5024,7 @@ function onlyEarner(r, gains) {
   };
   const earns = r.slots.filter((s) => fromNew(s) > 65535 / 1e3);
   if (earns.length !== 1 || earns[0] !== gains[0] || fromNew(gains[0]) < 65535 * 0.99) return "";
-  return ` Validator ${gains[0].uid} gains because it alone earns dividends there.`;
+  return ` Validator ${Number(gains[0].uid)} gains because it alone earns dividends there.`;
 }
 function outcome(r) {
   if (r.control.misses.length) return escapeText(r.next);
@@ -5037,7 +5037,7 @@ function outcome(r) {
   const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0].pct ?? 0)) < 0.05);
   const miners = same && down.every((s) => s.role.includes("miner") && s.role.length === 1);
   if (miners)
-    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0].pct ?? 0)}.</span>${up2.length ? ` <span class="gains">${plural2(up2.length, "validator")} gain${up2.length === 1 ? "s" : ""}.</span>` : ""}${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}${best.role.includes("owner") ? ", the owner's own" : ""}, ${amount(best.before)} \u2192 ${amount(best.after)} alpha.</span>` : ""}`;
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0].pct ?? 0)}.</span>${up2.length ? ` <span class="gains">${plural2(up2.length, "validator")} gain${up2.length === 1 ? "s" : ""}.</span>` : ""}${best ? ` <span class="alpha">Most alpha gained: slot ${Number(best.uid)}${best.role.includes("owner") ? ", the owner's own" : ""}, ${amount(best.before)} \u2192 ${amount(best.after)} alpha.</span>` : ""}`;
   const nobody = r.totals.withheld.after - r.totals.withheld.before;
   const forMiners = r.totals.miners.before + r.totals.withheld.before;
   const lost = nobody >= forMiners / 100 && nobody >= MOVED_ALPHA;
@@ -5049,9 +5049,9 @@ function outcome(r) {
     const gains = up2.length ? `, <span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""}${only}</span>` : "";
     if (lost)
       return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}${onlyEarner(r, up2)}</span>`;
-    return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} \u2192 ${amount(worst.after)} (\u2212${size(worst.pct ?? 0)}).</span>`;
+    return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${Number(worst.uid)}, ${amount(worst.before)} \u2192 ${amount(worst.after)} (\u2212${size(worst.pct ?? 0)}).</span>`;
   }
-  return `<span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
+  return `<span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${Number(best.uid)}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
 }
 function plainChange(r) {
   const c = r.change;
@@ -5103,7 +5103,7 @@ var init_report2 = __esm({
     init_report_types();
     init_ss58();
     init_text();
-    n = (x) => x.toLocaleString("en-US");
+    n = (x) => Number(x).toLocaleString("en-US");
     plural2 = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
     pct = (s, sharesOnly) => percentText(s, sharesOnly).replace("-", "\u2212").replace(/^x/, "\xD7").replace(" alpha", "<small>alpha</small>");
     paid = (x) => x === 0 ? "0" : amount(x);
@@ -5138,7 +5138,7 @@ var init_report2 = __esm({
     splitBefore = (r) => r.change.wrote.find((e) => e.name.endsWith(".MechanismEmissionSplit"));
     nextLine = (r) => `<p class="next"><strong>Next:</strong> ${escapeText(r.next)}</p>`;
     repeat = (r) => `<p class="repeat">Repeat it yourself: <code>${escapeText(command(r))}</code></p>`;
-    collar = (r, extra = "") => `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${r.netuid}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ""}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${r.runtime.spec}</strong></span>${extra}</header>`;
+    collar = (r) => `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${Number(r.netuid)}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ""}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${Number(r.runtime.spec)}</strong></span></header>`;
   }
 });
 
@@ -5318,7 +5318,7 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false, slo
     const cls = side === "main" ? "on-main" : !moved ? `on-dry${held2}` : t.after < t.before ? "loses" : "gains";
     const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${whole2(change(t, sharesOnly)).replace("-", "\u2212").replace(" alpha", "")}` : held2 ? `${t.after.toFixed(2)} to nobody` : name(t);
     const half = Math.max(0, x - 6 - d.end[0]) / 2;
-    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + half)} ${f1(d.end[1])} ${f1(x - 6 - half)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ""}<text class="${cls}" x="${x}" y="${f1(y + (held2 ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
+    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + half)} ${f1(d.end[1])} ${f1(x - 6 - half)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ""}<text class="${cls}" x="${x}" y="${f1(y + (held2 ? 8 : 5))}" data-uid="${escapeText(t.uid)}">${escapeText(text2)}</text>`;
   }).join("");
 }
 function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
@@ -5347,7 +5347,7 @@ function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
   const bed = (drawn, side) => drawn.filter((d) => d.t[side] > DUST).map((d) => `<path class="bed" d="${d.d}" stroke-width="${f1(d.width + 7)}"/>`).join("");
   const water = (drawn, side, dashed, blink) => drawn.map((d, i) => {
     if (d.t[side] <= DUST) return "";
-    const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i].d}" data-own="${d.d}"` : ""}`;
+    const attrs = `data-uid="${escapeText(d.t.uid)}"${blink ? ` data-on-main="${blink[i].d}" data-own="${d.d}"` : ""}`;
     const thick = dashed && d.width > 5;
     const at2 = checking ? `;--at:${turn(i, drawn.length).toFixed(3)}` : "";
     const tint = thick ? `<path class="tint"${at2 && ` style="${at2.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
@@ -5365,7 +5365,7 @@ ${checking ? "" : `<g class="course dry">${bed(dry, "after")}${water(dry, "after
 <g class="trunk">${bed(trunk, "before")}${water(trunk, "before", false)}</g>
 <g class="course main">${water(main3, "before", unproven || missed)}</g>
 ${checking ? `<g class="course same">${water(main3, "before", true)}</g>` : ""}
-<g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
+<g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${Number(r.epochBlock).toLocaleString("en-US")}</text></g>
 ${names}${miss}
 ${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8, sharesOnly, checking)}</g>` : ""}${checking || !(shape.labels || shape.forkLabels) ? "" : `<g class="labels on-the-fork">${labels(dry, shape, "dry", shape.forkRoom?.top ?? shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`}
 </svg>`;
@@ -5437,7 +5437,7 @@ var init_river = __esm({
     f1 = (n2) => n2.toFixed(1);
     DASH = "40 7 6 7 6 7 6 7";
     name = (t) => t.uid === "withheld" ? "to nobody" : t.uid === "rest" ? "the rest" : `${t.slot?.role.includes("validator") ? "validator" : t.slot?.role.includes("miner") ? "miner" : "slot"} ${t.uid}`;
-    tip = (t, pct2) => `<title>${name(t)}: ${t.before.toFixed(4)} \u2192 ${t.after.toFixed(4)} alpha (${pct2})</title>`;
+    tip = (t, pct2) => `<title>${escapeText(name(t))}: ${t.before.toFixed(4)} \u2192 ${t.after.toFixed(4)} alpha (${pct2})</title>`;
     change = (t, sharesOnly) => percentText(
       { ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null },
       sharesOnly
@@ -5565,7 +5565,7 @@ function reportDocument(r, { fonts = "" } = {}) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
-<title>Dryfork: subnet ${r.netuid}, ${escapeText(r.change.text)}</title>
+<title>Dryfork: subnet ${Number(r.netuid)}, ${escapeText(r.change.text)}</title>
 <style>${fonts}${STYLE}</style></head><body>
 ${collar(r)}
 <main>
@@ -5699,7 +5699,17 @@ var init_cache = __esm({
 });
 
 // cli/src/dev-wallet.ts
-import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  ftruncateSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  writeSync
+} from "node:fs";
 import { join as join2 } from "node:path";
 import { hexToU8a as hexToU8a11, u8aToHex as u8aToHex10 } from "@polkadot/util";
 import {
@@ -5736,25 +5746,45 @@ async function writeDevWallet(home) {
   const ours = /* @__PURE__ */ new Set(["hotkeys", ...files.map(([name2]) => name2)]);
   for (const name2 of [...listed(folder2), ...listed(join2(folder2, "hotkeys")).map((n2) => join2("hotkeys", n2))])
     if (!ours.has(name2)) refuse(join2(folder2, name2), "is not a file of the public test wallet");
-  for (const [name2] of files) keepOtherKeys(join2(folder2, name2), open.ss58Address);
-  mkdirSync(join2(folder2, "hotkeys"), { recursive: true, mode: 448 });
-  for (const [name2, value2] of files) writeFileSync(join2(folder2, name2), JSON.stringify(value2), { mode: 384 });
+  const held = /* @__PURE__ */ new Map();
+  try {
+    for (const [name2] of files) {
+      const fd = openOurs(join2(folder2, name2), open.ss58Address);
+      if (fd !== void 0) held.set(name2, fd);
+    }
+    mkdirSync(join2(folder2, "hotkeys"), { recursive: true, mode: 448 });
+    for (const [name2, value2] of files) {
+      const fd = held.get(name2) ?? openSync(join2(folder2, name2), "wx", 384);
+      held.set(name2, fd);
+      ftruncateSync(fd);
+      writeSync(fd, JSON.stringify(value2), 0);
+    }
+  } finally {
+    for (const fd of held.values()) closeSync(fd);
+  }
 }
 function refuse(file, why) {
   throw new Unsafe(`${file} ${why}. dryfork writes nothing there: give --wallet-home a new folder`);
 }
-function keepOtherKeys(file, ours) {
-  let theirs;
+function openOurs(file, ours) {
+  let fd;
   try {
-    if (lstatSync(file).isSymbolicLink()) refuse(file, "is a link");
-    theirs = JSON.parse(readFileSync(file, "utf8"))?.ss58Address;
+    fd = openSync(file, constants.O_RDWR | (constants.O_NOFOLLOW ?? 0));
   } catch (e) {
     if (missing(e)) return;
-    if (e instanceof Unsafe) throw e;
+    if (e.code === "ELOOP") refuse(file, "is a link");
+    refuse(file, "cannot be opened");
   }
-  if (theirs !== ours) refuse(file, "holds a key that is not the public test key");
+  try {
+    if (lstatSync(file).isSymbolicLink()) refuse(file, "is a link");
+    if (addressIn(fd) !== ours) refuse(file, "holds a key that is not the public test key");
+    return fd;
+  } catch (e) {
+    closeSync(fd);
+    throw e;
+  }
 }
-var DEV_PHRASE, DEV_WALLET, address, asBtcliKey, missing, listed;
+var DEV_PHRASE, DEV_WALLET, address, asBtcliKey, missing, listed, addressIn;
 var init_dev_wallet = __esm({
   "cli/src/dev-wallet.ts"() {
     "use strict";
@@ -5777,6 +5807,13 @@ var init_dev_wallet = __esm({
       } catch (e) {
         if (missing(e)) return [];
         throw e;
+      }
+    };
+    addressIn = (fd) => {
+      try {
+        return JSON.parse(readFileSync(fd, "utf8"))?.ss58Address;
+      } catch {
+        return;
       }
     };
   }
@@ -6429,7 +6466,7 @@ relay.listen(Number(port), '127.0.0.1', () => {
 
 // cli/src/run.ts
 import { spawn } from "node:child_process";
-import { existsSync as existsSync3, mkdirSync as mkdirSync2, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync3, mkdirSync as mkdirSync2, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync, writeFileSync } from "node:fs";
 import { homedir as homedir3, tmpdir as tmpdir2 } from "node:os";
 import { basename, delimiter, join as join4, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6439,7 +6476,7 @@ function announce(n2) {
   const file = join4(folder(), `${n2.port}.json`);
   const { url, port, token, netuid, genesis, forkedAt } = n2;
   const running = { url, port, token, netuid, pid: process.pid, genesis, forkedAt };
-  writeFileSync2(file, JSON.stringify(running), { mode: 384 });
+  writeFileSync(file, JSON.stringify(running), { mode: 384 });
   return () => rmSync(file, { force: true });
 }
 function findRunning(port) {
