@@ -194,18 +194,19 @@ export function outcome(r: Report): string {
   const same = down.length > 1 && down.every((s) => Math.abs((s.pct ?? 0) - (down[0]!.pct ?? 0)) < 0.05)
   const miners = same && down.every((s) => s.role.includes('miner') && s.role.length === 1)
   if (miners)
-    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}${best.role.includes('owner') ? ", the owner's own" : ''}, ${amount(best.before)} → ${amount(best.after)} alpha.</span>` : ''}`
+    return `<span class="loses">All ${down.length} paid miners lose ${size(down[0]!.pct ?? 0)}.</span>${up.length ? ` <span class="gains">${plural(up.length, 'validator')} gain${up.length === 1 ? 's' : ''}.</span>` : ''}${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}${best.role.includes('owner') ? ", the owner's own" : ''}, ${amount(best.before)} → ${amount(best.after)} alpha.</span>` : ''}`
   const nobody = r.totals.withheld.after - r.totals.withheld.before
   const forMiners = r.totals.miners.before + r.totals.withheld.before
-  const lost =
-    nobody >= forMiners / 100 && nobody >= MOVED_ALPHA
-      ? ` <span class="nobody">${amount(nobody)} of the miners\u2019 ${amount(forMiners)} alpha goes to nobody.</span>`
-      : ''
+  const lost = nobody >= forMiners / 100 && nobody >= MOVED_ALPHA
+  const part = Math.round((nobody / forMiners) * 100)
+  const much =
+    r.totals.withheld.before >= MOVED_ALPHA ? `${part}% more of` : part === 50 ? 'Half' : `${part}% of`
   // one winner is news by its size; the size of a gain from almost nothing is not
   const only = up.length === 1 && up[0]!.before >= 1 ? ` ${size(up[0]!.pct ?? 0)}` : ''
+  // what is lost to everybody comes first: no slot has it, so no list below would show it
   if (worst)
-    return `<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''} pay</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}${only}</span>` : ''}.${lost} <span class="alpha">Biggest loss: slot ${worst.uid}, ${size(worst.pct ?? 0)} (${amount(worst.before)} → ${amount(worst.after)} alpha).</span>`
-  return `<span class="gains">${plural(up.length, 'slot')} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Biggest gain: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
+    return `${lost ? `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> ` : ''}<span class="loses">${plural(down.length, 'slot')} lose${down.length === 1 ? 's' : ''}${lost ? '' : ' pay'}</span>${up.length ? `, <span class="gains">${up.length} gain${up.length === 1 ? 's' : ''}${only}</span>` : ''}. <span class="alpha">${lost ? `${amount(nobody)} of ${amount(forMiners)} alpha. ` : ''}Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} → ${amount(worst.after)} (−${size(worst.pct ?? 0)}).</span>`
+  return `<span class="gains">${plural(up.length, 'slot')} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
 }
 
 /** What was changed, in a sentence. */

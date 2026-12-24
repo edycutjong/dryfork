@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Report } from '../src/report-types.ts'
+import { outcome } from '../src/view/report.ts'
 import { NARROW, river } from '../src/view/river.ts'
 
 const evidence = new URL('../../evidence/report-44-mechanisms.json', import.meta.url)
@@ -40,5 +41,32 @@ describe('the river while the unchanged fork is compared', () => {
     const done = river(report)
     expect(done).toContain('course dry')
     expect(done).not.toMatch(/course same|class="equal"|--at/)
+  })
+})
+
+describe('what a stranger reads first', () => {
+  const plain = (html: string) => html.replace(/<[^>]+>/g, '')
+
+  it('pay that goes to nobody comes before who gains and who loses, as a share', () => {
+    const text = plain(outcome(report))
+    expect(text).toMatch(/^Half the miners’ pay goes to nobody\. 10 slots lose, 1 gains 138%\./)
+    // the largest loss is named in alpha: other slots lose a larger share of less
+    expect(text).toContain('28.80 of 57.60 alpha. Most alpha lost: slot 155, 46.08 → 23.04 (−50.0%).')
+  })
+
+  it('says "more of" when mainnet already held some back, and no "Half"', () => {
+    const { withheld, miners } = report.totals
+    const some = { ...withheld, before: 5, after: 5 + (miners.before + 5) / 2 }
+    const text = plain(outcome({ ...report, totals: { ...report.totals, withheld: some } }))
+    expect(text).toMatch(/^50% more of the miners’ pay goes to nobody\./)
+  })
+
+  it('the names at the fork’s mouth and the slots without a name add up to the headline', () => {
+    const labels = river(report).split('on-the-fork">')[1]!
+    const [lose, gain] = [count(labels, /class="loses"[^>]*data-uid/g), count(labels, /class="gains"/g)]
+    const more = Number(/>(\d+) more lose</.exec(labels)?.[1])
+    expect([lose + more, gain]).toEqual([10, 1])
+    expect(labels).toContain('>miner 155 −50.0%<')
+    expect(labels).toContain('>validator 184 +137.9%<')
   })
 })

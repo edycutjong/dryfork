@@ -20,7 +20,8 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .brand:active,.collar nav a:active{transform:translateY(1px)}
 .collar .name{color:var(--muted)}
 .outcome{padding:14px 26px 12px;border-bottom:1px solid var(--line)}
-.outcome h1{font-size:clamp(24px,3.1vw,38px);letter-spacing:-.01em}
+.outcome h1{font-size:clamp(25px,3.6vw,42px);letter-spacing:-.01em}
+.outcome h1 .nobody{display:block}
 .outcome h1 .alpha{display:block;margin-top:4px;font-family:var(--body);font-weight:400;font-size:.6em;color:var(--muted)}
 .outcome p{color:var(--muted);margin:6px 0 0}
 .outcome .asked{color:var(--ink);margin:0 0 5px}
@@ -42,6 +43,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .river .on-main{fill:var(--before)}.river .on-fork,.river .on-dry{fill:var(--after)}
 .river .labels text{font:700 16px var(--display);font-style:italic;stroke:var(--bg);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 .river .labels .gains{fill:var(--gain)}.river .labels .loses{fill:var(--loss)}
+.river .labels .held{font-size:25px;font-weight:900}
 .river .leader{fill:none;stroke:var(--ink);stroke-width:.8;opacity:.7}
 .river .miss circle{fill:var(--loss)}.river .miss text{font:700 17px var(--body);fill:var(--loss);stroke:var(--bg);stroke-width:5;paint-order:stroke}
 .river [data-uid].hot.thread{stroke:var(--ink)}

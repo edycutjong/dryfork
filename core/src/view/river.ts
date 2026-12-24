@@ -10,7 +10,7 @@ import { escapeText } from './text.ts'
 
 type Pt = readonly [number, number]
 export interface Thread {
-  uid: number | 'withheld' | 'rest'
+  uid: number | 'withheld' | 'rest' | 'more'
   before: number
   after: number
   slot?: SlotReport
@@ -238,7 +238,11 @@ function course(
 
 const DASH = '40 7 6 7 6 7 6 7'
 const name = (t: Thread) =>
-  t.uid === 'withheld' ? 'to nobody' : t.uid === 'rest' ? 'the rest' : `slot ${t.uid}`
+  t.uid === 'withheld'
+    ? 'to nobody'
+    : t.uid === 'rest'
+      ? 'the rest'
+      : `${t.slot?.role.includes('validator') ? 'validator' : t.slot?.role.includes('miner') ? 'miner' : 'slot'} ${t.uid}`
 const tip = (t: Thread, pct: string) =>
   `<title>${name(t)}: ${t.before.toFixed(4)} → ${t.after.toFixed(4)} alpha (${pct})</title>`
 const change = (t: Thread, sharesOnly: boolean) =>
@@ -260,6 +264,7 @@ function labels(
   ceil: number,
   sharesOnly: boolean,
   equals = false,
+  slots: SlotReport[] = [],
 ): string {
   const live = drawn.filter((d) => d.t.uid !== 'rest' && (side === 'main' ? d.t.before : d.t.after) > DUST)
   const held = live.filter((d) => d.t.uid === 'withheld')
@@ -271,6 +276,18 @@ function labels(
       .slice(0, shape.labels - held.length),
     ...held,
   ].sort((a, b) => a.end[1] - b.end[1])
+  // the slots that moved and have no room for a name are counted, so that the names add up to the headline
+  const unnamed = slots.filter((s) => s.moved && !chosen.some((d) => d.t.uid === s.uid))
+  const lose = unnamed.filter((s) => s.after < s.before).length
+  const last = chosen.findLastIndex((d) => d.t.uid !== 'withheld')
+  if (unnamed.length && last >= 0)
+    chosen.splice(last + 1, 0, {
+      t: { uid: 'more', before: 0, after: 0 },
+      d: '',
+      width: 0,
+      end: chosen[last]!.end,
+    })
+  const more = `${unnamed.length} more ${lose === unnamed.length ? (lose === 1 ? 'loses' : 'lose') : lose ? 'change' : unnamed.length === 1 ? 'gains' : 'gain'}`
   const step = 20
   const ys = chosen.map((d) => d.end[1])
   for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + step)
@@ -283,13 +300,17 @@ function labels(
     .map((d, i) => {
       const y = ys[i]!
       const t = d.t
+      if (t.uid === 'more')
+        return `<text class="${lose === unnamed.length ? 'loses' : lose ? 'on-dry' : 'gains'}" x="${x}" y="${f1(y + 5)}">${more}</text>`
       const moved = side === 'dry' && t.slot?.moved
-      const cls = side === 'main' ? 'on-main' : !moved ? 'on-dry' : t.after < t.before ? 'loses' : 'gains'
+      const held = side === 'dry' && t.uid === 'withheld' ? ' held' : ''
+      const cls =
+        side === 'main' ? 'on-main' : !moved ? `on-dry${held}` : t.after < t.before ? 'loses' : 'gains'
       const text =
         side === 'dry' && t.uid !== 'withheld' && (moved || t.after !== t.before)
           ? `${name(t)} ${change(t, sharesOnly).replace('-', '−')}`
           : name(t)
-      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text)}</text>`
+      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + (held ? 8 : 5))}" data-uid="${t.uid}">${escapeText(text)}</text>`
     })
     .join('')
 }
@@ -358,7 +379,7 @@ export function river(
   const names = shape.names
     ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text>${
         checking
-          ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text>`
+          ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text><text class="water-name equal-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}"><tspan class="on-fork">the fork</tspan><tspan class="is"> = </tspan><tspan class="on-main">Mainnet</tspan></text>`
           : `<text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`
       }`
     : ''
@@ -377,6 +398,6 @@ ${checking ? '' : `<g class="course dry">${bed(dry, 'after')}${water(dry, 'after
 ${checking ? `<g class="course same">${water(main, 'before', true)}</g>` : ''}
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? '' : `<g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>`}` : ''}
+${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? '' : `<g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 10, sharesOnly, false, r.slots)}</g>`}` : ''}
 </svg>`
 }

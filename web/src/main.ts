@@ -15,6 +15,7 @@ import {
   trust,
   WIDE,
 } from '@dryfork/core/view'
+import { breakAway, stay } from './break-away.ts'
 import type { Answer, Ask } from './protocol.ts'
 
 const BUNDLED = [44, 114, 80, 13]
@@ -357,6 +358,8 @@ function outcomeOf(asking: boolean) {
   box.classList.toggle('asking', asking)
   $('now').hidden = !asking
   $('asked').hidden = asking && !pending?.compare
+  // the question is about the change, and the first run has none: it comes back when the change does
+  $('asked').style.visibility = asking ? 'hidden' : ''
 }
 
 /**
@@ -381,6 +384,7 @@ function checked({ id, entries, equal }: { id: number; entries: number; equal: n
       if (pending?.id !== id) return
       const picked = $<HTMLSelectElement>('change').selectedOptions[0]
       const named = picked && picked.value !== 'own' && picked.value === pending.change ? picked.text : ''
+      $('asked').style.visibility = ''
       $('now').innerHTML =
         `Now, one change${named ? `: <span class="named">${escapeText(named)}</span>` : ''}.`
     })
@@ -415,7 +419,7 @@ function step(said: string, waiting?: number) {
     pending.steps++
     $('map').style.setProperty('--grow', `${Math.min(96, pending.steps * 14)}%`)
   }
-  while (ol.children.length > 5) {
+  while (ol.children.length > 3) {
     ol.firstElementChild!.remove()
     ol.start++
   }
@@ -515,6 +519,7 @@ function answer(a: Answer) {
         )
   }
   pending = undefined
+  const wasTheSame = $('map').classList.contains('checked')
   busy(false)
   const where =
     a.from === 'snapshot'
@@ -531,6 +536,7 @@ function answer(a: Answer) {
     `<strong>Computed in your browser in ${a.seconds.toFixed(1)} s</strong>, ${where}.${agrees}${disagrees}`,
     a.from === 'snapshot' ? subnet.built?.builtAt : undefined,
   )
+  if (wasTheSame) breakAway($('map'))
   if (!a.report.slots.some((s) => s.moved)) notice(`Want to see winners and losers? ${ready()}`)
 }
 
@@ -710,6 +716,7 @@ document.addEventListener('click', (e) => {
 let laid = false
 function blink(held: boolean) {
   if ($('map').classList.contains('checking')) return
+  stay()
   const on = held || laid
   for (const p of document.querySelectorAll<SVGPathElement>('.river .dry [data-on-main]'))
     p.setAttribute('d', (on ? p.dataset.onMain : p.dataset.own)!)
