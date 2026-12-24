@@ -12,9 +12,9 @@
     </picture>
   </a>
 
-When a subnet owner changes a setting, miners and validators find out what it did to their pay after it has happened.
-dryfork runs that epoch first, on a copy of the subnet, with Bittensor's own released runtime: no simulator, no model. You read who
-gains and who loses, slot by slot. The unchanged copy is compared with mainnet every time. One line, no key:
+When a subnet owner changes a setting, miners and validators usually find out what it did to their pay when it has happened.
+dryfork tries the change first: on a copy of the subnet, in a past epoch, run by Bittensor's own released runtime. It is not a simulator.
+You read who gains and who loses, slot by slot, and the unchanged copy is compared with mainnet every time. One line, no key:
 
 ```sh
 npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
@@ -43,9 +43,9 @@ For your own subnet, change the number and drop `--offline`: it then reads a pub
 | Repeated on a fork, compared with what mainnet stored  | Equal to mainnet                                                         | Values           |
 | ------------------------------------------------------ | ------------------------------------------------------------------------ | ---------------- |
 | 117 past epochs, 62 subnets, 4 runtime versions        | **117 of 117** (19 only with their block's own transactions)             | 54,158 of 54,158 |
-| 23 changes owners really made, 20 subnets, 16 runtimes | **23 of 23** (3 only with their block's transactions; 1 altered nothing) | 11,825 of 11,825 |
+| 24 changes owners really made, 21 subnets, 16 runtimes | **24 of 24** (3 only with their block's transactions; 1 altered nothing) | 12,212 of 12,212 |
 
-<sub>The list and its hash were committed before the first recorded result. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.vercel.app/proof/)</sub>
+<sub>Each list and its hash were committed before any of its own rows ran. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.vercel.app/proof/)</sub>
 
 **Judging this?** The six Track 2 criteria, each with where to check it, are in one [table](#-track-2-developer-tools--infrastructure-integration).
 
@@ -218,12 +218,12 @@ in which the node never asked us to slow down. When it does, the same can take m
 Settings that act in an epoch: `epoch_consensus`, `activity_cutoff_factor`, `mechanism_split`, `yuma3_enabled`,
 `liquid_alpha_enabled`, `liquid_alpha_consensus_mode`, `alpha_values`, `bonds_moving_avg`, `bonds_penalty`, `kappa`, `max_validators`.
 
-**The answer travels as a link.** The page writes the question into its address, with the epoch and, if you ask for one, a slot:
+**The answer travels as a link.** The page writes the question into its address, with the epoch it answered for and, if you ask for one, a slot:
 [subnet 44, both mechanisms paid equally, slot 155](https://dryfork.vercel.app/?subnet=44&change=set+mechanism_split%3D32768%2C32767&block=9787743&slot=155).
 Whoever opens it sees that slot's pay before and after.
 
 **Offline for more subnets.** Subnet 114's state comes with the package. `dryfork snapshot pull --netuid 44` (or 80, or 13) fetches the
-state the page uses, about 5 MB; after that `--offline` works for it too. These files hold what the page's own questions read. A question that
+state the page uses, 5 to 6 MB; after that `--offline` works for it too. These files hold what the page's own questions read. A question that
 needs more is refused with the name of the missing key, never answered from a guess.
 
 - **The same epoch runs twice**, unchanged and changed. The unchanged one is compared with what mainnet stored, byte for
@@ -296,11 +296,12 @@ npx github:edycutjong/dryfork prove --netuid 114 --block 9780113
 npx github:edycutjong/dryfork prove --row C1      # one row of the published lists
 ```
 
-The [lists](evidence) and their hashes were committed before the first recorded result: 117 past epochs, and two lists of real
-changes by subnet owners that are made again on the fork: 18 of a setting, and all 6 of the split between mechanisms, each over 90 days. Results are in
+Each [list](evidence) and its hash were committed before any of its own rows ran: 117 past epochs, and two lists of real changes by
+subnet owners, made again on the fork: 18 of a setting and 6 of the split between mechanisms. These are the changes of 90 days
+that the chain still records; it keeps the latest per owner, subnet and kind. Results are in
 [`evidence/proof.jsonl`](evidence/proof.jsonl), one line per row.
 
-- **23 of the 24 owner changes have run.** They are on 20 subnets and 16 versions of the runtime. In 22 of them the change altered what the epoch stored, and in 13 of those it moved a slot's pay by 1% or more. All 22 came out equal to mainnet: 10 under Yuma consensus, 12 under `null`. 1 altered nothing. 3 were equal only with their block's own transactions.
+- **The 24 owner changes are done.** They are on 21 subnets and 16 versions of the runtime. In 23 of them the change altered what the epoch stored, and in 14 of those it moved a slot's pay by 1% or more. All 23 came out equal to mainnet: 11 under Yuma consensus, 12 under `null`. 1 altered nothing. 3 were equal only with their block's own transactions.
 - **Of the 117 epochs, 117 have run and 117 are equal to mainnet**, 19 of them only with their block's own transactions. None differs.
 
 Row C5 could not run at first: the list gives no value for it, and our check expected one. We fixed the check and ran it again.
@@ -337,7 +338,8 @@ A pull request that changes a subnet's settings can fail when a slot would lose 
 
 The change can also be a file in your repository, so that new weights are tried before a validator sets them:
 `change: --weights weights.json`, with `[{"validator": 0, "weights": {"180": 0.5, "182": 0.5}}]` in the file. Leave `offline` out for this:
-the saved states hold few validators' accounts, and dryfork then stops and names the missing one.
+the saved states hold few validators' accounts, and dryfork then stops and names the missing storage key (limit 11: a change through
+the Action with a live node is not tested yet).
 
 A test can have a fork of its own. After the `pip install` above, or `pip install git+https://github.com/edycutjong/dryfork` with
 the two commands under [btcli and the SDK](#use-btcli-and-the-sdk-on-the-fork):

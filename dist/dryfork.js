@@ -2526,8 +2526,8 @@ var init_real_cases = __esm({
         equal: 1
       },
       mechanism_split: {
-        cases: 5,
-        equal: 5
+        cases: 6,
+        equal: 6
       },
       split: {
         cases: 54,

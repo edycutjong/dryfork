@@ -13921,7 +13921,7 @@
               "branch": "changed"
             }
           ],
-          "realCase": {"source":"C","text":"5 of 5 real owner changes of mechanism_split came out equal to mainnet when repeated.","cases":5,"equal":5}
+          "realCase": {"source":"C","text":"6 of 6 real owner changes of mechanism_split came out equal to mainnet when repeated.","cases":6,"equal":6}
         },
         "send": {
           "source": "node",

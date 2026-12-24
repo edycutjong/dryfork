@@ -33,7 +33,7 @@ const owners = (set: string) => set === 'C' || set === 'M'
 const NAMES: Record<string, [string, string]> = {
   M: [
     'Real changes of the split between mechanisms',
-    'Every time an owner changed how a subnet\u2019s mechanisms share its pay in 90 days, up to block 9,792,492. The change is sent again through dryfork on the state before it, and the epoch is compared with what mainnet paid.',
+    'Changes of how a subnet\u2019s mechanisms share its pay, in the 90 days up to block 9,792,492: all that the chain still records (it keeps the latest per owner and subnet). Each is sent again through dryfork on the state before it, and the epoch is compared with what mainnet paid.',
   ],
   C: [
     'Real owner changes of a setting, made again',
@@ -89,8 +89,8 @@ for (const r of alone)
 const left = [...outside].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
 const code = (names: readonly string[]) => names.map((x) => `<code>${escapeText(x)}</code>`).join(', ')
 const compared = `<section id="compared"><h2>What is compared, and what is not</h2>
-<p><strong>Compared, value by value:</strong> everything the epoch decides for the subnet. For each slot ${code(RESULT_SET.slots)}; the ${code(RESULT_SET.matrices)}; the dividends paid out, ${code(RESULT_SET.payouts)}; each hotkey\u2019s stake; the miners\u2019 pay; the subnet\u2019s pots and epoch clocks.</p>
-<p><strong>Not compared:</strong> the block\u2019s own records, and totals of the whole chain that other subnets and the block\u2019s transactions move too. The fork runs the block without its transactions, so these differ. In the ${alone.length} rows that needed no transactions, ${left.length} storage names outside the list differed at least once.</p>
+<p><strong>Compared, value by value:</strong> what the epoch decides for the subnet. For each slot ${code(RESULT_SET.slots)}; the ${code(RESULT_SET.matrices)}; the dividends paid out, ${code(RESULT_SET.payouts)}; each hotkey\u2019s stake; the miners\u2019 pay; the subnet\u2019s pots and epoch clocks.</p>
+<p><strong>Not compared:</strong> the block\u2019s own records, totals of the whole chain, and the subnet\u2019s pool amounts and counters, which trades and other calls move in the same block. The fork runs the block without its transactions, so these differ. In the ${alone.length} rows that needed no transactions, ${left.length} storage names outside the list differed at least once.</p>
 <details><summary>The ${left.length} names, with the rows they differed in</summary><p>${left.map(([name, k]) => `<code>${escapeText(name)}</code> ${k}`).join(' \u00b7 ')}</p></details></section>`
 
 // the time of a row is mostly the public archive node's: it slows down whoever reads in bulk, and says so
@@ -144,7 +144,7 @@ const html = `<!doctype html>
 <header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a></header>
 <main class="page">
 <h1>Does the fork give mainnet's answer?</h1>
-<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. The lists were fixed before any row ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
+<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. Each list was fixed, and its hash committed, before any of its own rows ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
 ${compared}
 ${groups.map(table).join('\n')}
 <section id="releases"><h2>New runtime releases, compared by themselves</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p>${wasIt()}</section>

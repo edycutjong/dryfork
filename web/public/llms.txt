@@ -15,7 +15,7 @@ Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). P
   Progress lines go to stderr.
 - Branch on the exit code, not on the text.
 - `--offline` uses a saved state. Subnet 114's comes with the package; for 44, 80 or 13 run `dryfork snapshot pull --netuid <n>`
-  once (about 5 MB). These small files answer the questions the page offers; a question that needs more ends with code 6.
+  once (5 to 6 MB). These small files answer the questions the page offers; a question that needs more ends with code 6.
 - Other subnets read a public archive node, which may throttle: wait, do not start several at once.
 - On a fork, use `dryfork run --` for btcli and SDK programs. A bare `Subtensor()` in SDK 11.3.16 goes to mainnet otherwise.
 

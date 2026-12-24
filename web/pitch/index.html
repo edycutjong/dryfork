@@ -52,7 +52,7 @@
     %RIVER44%
     <div class="note">
       <h2>One setting. Half the miners’ pay would go to nobody.</h2>
-      <p>Subnet 44, a past epoch: its two competitions share 50/50, not 0/100. In the first, only the owner’s own slot has a score, so the chain holds that pay back.</p>
+      <p>Subnet 44, a past epoch: its two competitions share 50/50, not 0/100. In the first, only the owner’s own slot has a score, so the chain burns or recycles that pay.</p>
     </div>
   </div>
 </section>
@@ -149,10 +149,10 @@
 <aside class="speaker-notes" id="notes" aria-label="Speaker’s notes" hidden>
   <p>You run a subnet. You are about to change a setting. This shows who gets paid more and who gets paid less, before you send it. It is not a simulator: the chain’s own released runtime computes it.</p>
   <p>Owners can set their own split since October. Nine days later 18 of 128 subnets had changed it. On mainnet that is real pay for real miners.</p>
-  <p>Subnet 44 has two competitions. In the first, the only miner with a score is the owner’s own slot, and the chain holds that pay back. Share equally, and 28.80 of 57.60 alpha goes to nobody. Hard to see by hand; here it is one line.</p>
+  <p>Subnet 44 has two competitions. In the first, the only miner with a score is the owner’s own slot, and the chain burns or recycles that pay. Share equally, and 28.80 of 57.60 alpha goes to nobody. Hard to see by hand; here it is one line.</p>
   <p>The middle step is the point. Before it says anything about your change, it runs the epoch with nothing changed and compares every value the epoch decided with mainnet’s: pay, scores, weights, bonds. For this epoch: %SN44_EQUAL% of %SN44_ENTRIES%. Chopsticks is the engine inside and deserves the credit. No rule of Yuma consensus is written again here: the chain’s own runtime decides.</p>
-  <p>One thread is one epoch, as wide as the values compared. The list was fixed before the first recorded result. %WITH_TX% of them needed their block’s own transactions, and are marked. Changes owners really made have two lists of their own, also fixed first: %CHANGES_EQUAL% of %CHANGES_RUN% equal.</p>
-  <p>This is the question of slide 3, with an answer from mainnet beside it. The owner of subnet 107 moved the shares of two competitions. We took the change out, made it again through Dryfork, and ran the epoch. One slot gained 50%, 22 lost about 5.6%, and all %CASE_SAME% paid slots got what mainnet paid them, to the last digit. The right column is read from mainnet’s own block, not from the fork.</p>
+  <p>One thread is one epoch, as wide as the values compared. The list was fixed before the first recorded result. %WITH_TX% of them needed their block’s own transactions, and are marked. Changes owners really made have two lists of their own, each fixed before its rows ran: %CHANGES_EQUAL% of %CHANGES_RUN% equal.</p>
+  <p>This is the same kind of question as on slide 3, and here mainnet has given the answer. The owner of subnet 107 moved the shares of two competitions. We took the change out, made it again through Dryfork, and ran the epoch. One slot gained 50%, 22 lost about 5.6%, and all %CASE_SAME% paid slots got what mainnet paid them, to the last digit. The right column is read from mainnet’s own block, not from the fork.</p>
   <p>Run under v502 instead of v501, the same epoch paid validator 112 on subnet 44 12.95% less, with the same dividends. It is a small slot: 0.38 alpha before, 0.33 after. The fork said 80.28 per million; mainnet’s next epochs paid 80.29 and 80.26. We ran this afterwards, so it is a check and not a forecast.</p>
   <p>The terminal run is a recording from 24 December, shortened. The Action can stop a pull request in which a slot would lose too much.</p>
   <p>It keeps up with the chain because it runs the chain’s own runtime: %RUNTIMES% versions in the proof rows alone. No users are claimed here. The first ones to reach are the owners of active subnets, in their own channels. What it will not do: predict what miners do next.</p>
