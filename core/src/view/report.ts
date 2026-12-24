@@ -1,4 +1,4 @@
-import { amount, controlText, losers, percentText, slightly, winners } from '../report.ts'
+import { amount, controlText, losers, percentText, potNotFull, slightly, winners } from '../report.ts'
 import type { Report, SlotReport } from '../report-types.ts'
 import { MOVED_ALPHA, MOVED_PERCENT } from '../report-types.ts'
 import { escapeText } from './text.ts'
@@ -7,8 +7,8 @@ import { escapeText } from './text.ts'
 
 const n = (x: number) => x.toLocaleString('en-US')
 const plural = (k: number, word: string) => `${n(k)} ${word}${k === 1 ? '' : 's'}`
-const pct = (s: SlotReport) =>
-  percentText(s).replace('-', '−').replace(/^x/, '×').replace(' alpha', '<small>alpha</small>')
+const pct = (s: SlotReport, sharesOnly: boolean) =>
+  percentText(s, sharesOnly).replace('-', '−').replace(/^x/, '×').replace(' alpha', '<small>alpha</small>')
 /** nothing is written as 0, not as a row of zeros */
 const paid = (x: number) => (x === 0 ? '0' : amount(x))
 const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${amount(Math.abs(x))}`
@@ -76,23 +76,30 @@ function opened(s: SlotReport): string {
 const shortRole = (role: SlotReport['role']) =>
   role.length > 1 ? role.map((x) => (x === 'validator' ? 'val.' : x)).join(', ') : (role[0] ?? '')
 
-function slotRow(s: SlotReport, max: number): string {
+function slotRow(s: SlotReport, max: number, sharesOnly: boolean): string {
   const d = s.after - s.before
   const width = Math.max(3, Math.round((Math.abs(d) / (max || 1)) * 100))
   const way = d < 0 ? 'loses' : 'gains'
-  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s)}</span></summary>${opened(s)}</details>`
+  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`
 }
 
 const HEAD =
   '<div class="slot-head" aria-hidden="true"><span>slot</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>'
 
-function list(title: string, cls: string, slots: SlotReport[], max: number, limit: number): string {
+function list(
+  title: string,
+  cls: string,
+  slots: SlotReport[],
+  max: number,
+  limit: number,
+  sharesOnly: boolean,
+): string {
   const first = slots.slice(0, limit)
   const more = slots.slice(limit)
   const body = slots.length
-    ? `${HEAD}${first.map((s) => slotRow(s, max)).join('')}${
+    ? `${HEAD}${first.map((s) => slotRow(s, max, sharesOnly)).join('')}${
         more.length
-          ? `<details class="more"><summary>${plural(more.length, 'more slot')}</summary>${more.map((s) => slotRow(s, max)).join('')}</details>`
+          ? `<details class="more"><summary>${plural(more.length, 'more slot')}</summary>${more.map((s) => slotRow(s, max, sharesOnly)).join('')}</details>`
           : ''
       }`
     : '<p class="none">Nobody.</p>'
@@ -120,16 +127,17 @@ export function banks(r: Report, { limit = 8 } = {}): string {
   const up = winners(r)
   const down = losers(r)
   const max = Math.max(0, ...[...up, ...down].map((s) => Math.abs(s.after - s.before)))
+  const sharesOnly = potNotFull(r)
   const less = slightly(r, 'down').length
   const more = slightly(r, 'up').length
   const tail =
     less || more
       ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural(less, 'slot')} lose and ${n(more)} gain.</p>`
       : ''
-  const times = [...up, ...down].some((s) => pct(s).includes('×'))
+  const times = [...up, ...down].some((s) => pct(s, sharesOnly).includes('×'))
     ? '<p class="tail">×12 means 12 times as much as before.</p>'
     : ''
-  return `${pots(r)}${list('Gain', 'gain', up, max, limit)}${list('Lose', 'loss', down, max, limit)}${tail}${times}`
+  return `${pots(r)}${list('Gain', 'gain', up, max, limit, sharesOnly)}${list('Lose', 'loss', down, max, limit, sharesOnly)}${tail}${times}`
 }
 
 /** A change that moves nobody is still an answer; it says so in one plain sentence. */

@@ -30,8 +30,11 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export const amount = (n: number) =>
   n > 0 && n < 0.0001 ? '<0.0001' : n >= 100 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(4)
 /** below one alpha a multiple is a big number about almost nothing, so the alpha is shown instead */
-export const percentText = (s: Pick<SlotReport, 'pct' | 'after' | 'before'>): string =>
-  s.pct !== null && s.pct >= 1000 && s.before < 1
+/** the pot of a run that stops early is not full: its shares can be compared, its amounts cannot */
+export const potNotFull = (r: Report): boolean => r.tempo !== undefined && r.pot.blocks < r.pot.of
+
+export const percentText = (s: Pick<SlotReport, 'pct' | 'after' | 'before'>, sharesOnly = false): string =>
+  s.pct !== null && s.pct >= 1000 && s.before < 1 && !sharesOnly
     ? `+${amount(s.after - s.before)} alpha`
     : s.pct === null
       ? s.after > 0
@@ -137,7 +140,7 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
   out.push(r.notForecast, '')
   const { totals: t, pot } = r
   // a pot we did not let fill pays amounts nobody will ever see: only their proportions say something
-  const partly = r.tempo !== undefined && pot.blocks < pot.of
+  const partly = potNotFull(r)
   const whole = t.miners.before + t.withheld.before + t.validators.before + t.owner.before
   const share = (n: number) => `${((100 * n) / (whole || 1)).toFixed(2)}%`
   const pay = partly ? share : amount
@@ -147,7 +150,7 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
     out.push(`${title} (${list.length})`)
     for (const s of list.slice(0, max))
       out.push(
-        `  slot ${String(s.uid).padStart(4)}  ${s.role.join('+').padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s).padStart(8)}`,
+        `  slot ${String(s.uid).padStart(4)}  ${s.role.join('+').padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s, partly).padStart(8)}`,
       )
     if (list.length > max) out.push(`  and ${list.length - max} more: use --json for all of them`)
     if (!list.length) out.push('  nobody')
