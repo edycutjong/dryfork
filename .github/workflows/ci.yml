@@ -112,7 +112,7 @@ jobs:
     name: 4 · end to end, every answer of the page
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35 # ten saved subnets, 5 to 35 s an answer; a slow runner had 8 of 10 done after 15 minutes
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

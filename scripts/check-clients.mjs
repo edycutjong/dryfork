@@ -7,6 +7,7 @@ import { TypeRegistry } from '@polkadot/types'
 import { hexToU8a, u8aToHex } from '@polkadot/util'
 import { cryptoWaitReady, signatureVerify } from '@polkadot/util-crypto'
 import { WebSocket } from 'ws'
+import { Guard, lastEpoch } from '../core/src/index.ts'
 
 const [bin = '.venv/bin', netuid = '114'] = process.argv.slice(2)
 const [btcli, python] = ['btcli', 'python'].map((p) => join(bin, p))
@@ -23,8 +24,13 @@ const dryfork = (...args) => {
   const r = spawnSync(process.execPath, [...cli, ...args], { env, encoding: 'utf8', timeout: 180_000 })
   return { code: r.status, out: r.stdout, err: r.stderr, all: r.stdout + r.stderr }
 }
+// The chain refuses an owner's change in the last blocks before an epoch. Fork soon after the last one, so that no run lands there.
+const guard = new Guard()
+const last = await lastEpoch(guard, Number(netuid))
+await guard.close()
+const at = String(Math.min(last.head, last.block + 20))
 const start = async () => {
-  const child = spawn(process.execPath, [...cli, 'up', '--netuid', netuid], { env })
+  const child = spawn(process.execPath, [...cli, 'up', '--netuid', netuid, '--at', at], { env })
   let said = ''
   await new Promise((done, fail) => {
     child.stdout.on('data', (d) => {
