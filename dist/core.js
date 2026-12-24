@@ -3065,7 +3065,7 @@ async function otherChanges({ f, netuid }) {
 
 // core/src/real-change.ts
 var settingOf = (row) => {
-  const found = SETTINGS.find((s) => s.timer === row.setting);
+  const found = SETTINGS.find((s) => s.timer === row.setting || !s.timer && s.entry === row.setting);
   if (!found) throw new Integrity(`dryfork does not know the setting ${row.setting}`);
   return found;
 };

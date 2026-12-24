@@ -3,16 +3,17 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import type { Cache, ChangeProof, ChangeRow, Guard, Proof, Steps } from '@dryfork/core'
 import { Integrity, NodeUnavailable, proveChange, proveEpoch, Usage } from '@dryfork/core'
 
-/** The lists were fixed, and these hashes written down, before the first fork ran any of their rows. */
+/** Each list was fixed, and its hash written down, before the first fork ran any of its rows. The third came a day later. */
 const LISTS = {
   'proof-epochs-v1.json': '3f8232b4eedddfa4eed15cec83007573d0dfdcc79951b52ce9cee11f281a9761',
   'proof-changes-v1.json': 'daa98f706020a770e46845f0c5f1bbd1068b0999d45362cc7e7b5bed5c775e00',
+  'proof-mechanisms-v1.json': 'c456f0c7dae38d9a98d046daa94a1e5732690c5831c0e92e64d6344829e51948',
 } as const
 
-export type ProofSet = 'C' | 'R' | 'H' | 'J'
-export const PROOF_SETS: readonly ProofSet[] = ['C', 'R', 'H', 'J']
+export type ProofSet = 'C' | 'M' | 'R' | 'H' | 'J'
+export const PROOF_SETS: readonly ProofSet[] = ['C', 'M', 'R', 'H', 'J']
 export type ProofRow =
-  | { id: string; set: 'C'; row: ChangeRow }
+  | { id: string; set: 'C' | 'M'; row: ChangeRow }
   | { id: string; set: 'R' | 'H' | 'J'; row: { netuid: number; block: number; why: string } }
 
 const read = (name: keyof typeof LISTS, folder: URL) => {
@@ -22,11 +23,16 @@ const read = (name: keyof typeof LISTS, folder: URL) => {
   return JSON.parse(bytes.toString()).rows
 }
 
-/** all 135 rows: the 18 owner changes as C1 to C18, then the 117 epochs by number */
+/** all 141 rows: the 18 owner changes as C1 to C18, 6 changes of the split between mechanisms as M1 to M6, then the 117 epochs by number */
 export const proofList = (folder: URL): ProofRow[] => [
   ...read('proof-changes-v1.json', folder).map((row: ChangeRow, i: number) => ({
     id: `C${i + 1}`,
     set: 'C',
+    row,
+  })),
+  ...read('proof-mechanisms-v1.json', folder).map((row: ChangeRow, i: number) => ({
+    id: `M${i + 1}`,
+    set: 'M',
     row,
   })),
   ...read('proof-epochs-v1.json', folder).map((row: any) => ({ id: String(row.row), set: row.set, row })),
@@ -35,11 +41,11 @@ export const proofList = (folder: URL): ProofRow[] => [
 export function pickRows(list: ProofRow[], { row, set }: { row?: string; set?: string }): ProofRow[] {
   if (row !== undefined) {
     const found = list.find((r) => r.id === row.toUpperCase())
-    if (!found) throw new Usage(`there is no row ${row}: they are C1 to C18 and 1 to 117`)
+    if (!found) throw new Usage(`there is no row ${row}: they are C1 to C18, M1 to M6 and 1 to 117`)
     return [found]
   }
   const wanted = (set ?? '').toUpperCase()
-  if (!PROOF_SETS.includes(wanted as ProofSet)) throw new Usage('--set takes C, R, H or J')
+  if (!PROOF_SETS.includes(wanted as ProofSet)) throw new Usage('--set takes C, M, R, H or J')
   return list.filter((r) => r.set === wanted)
 }
 
@@ -93,7 +99,7 @@ export async function runRow(r: ProofRow, o: RunOptions): Promise<ProofLine> {
     row: r.id,
     set: r.set,
     netuid: r.row.netuid,
-    block: r.set === 'C' ? r.row.epoch : r.row.block,
+    block: 'epoch' in r.row ? r.row.epoch : r.row.block,
   }
   const cost = () => ({
     seconds: (Date.now() - started) / 1000,
@@ -103,7 +109,7 @@ export async function runRow(r: ProofRow, o: RunOptions): Promise<ProofLine> {
     dryfork: version,
   })
   try {
-    if (r.set === 'C') {
+    if ('epoch' in r.row) {
       const p = await proveChange(r.row, { guard, ...rest })
       return {
         ...base,

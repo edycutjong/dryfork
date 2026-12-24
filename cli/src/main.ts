@@ -54,8 +54,8 @@ Usage
   dryfork upgrade --netuid <n> --wasm <file> [--no-migrations]
                                            the same against a runtime you built yourself
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
-  dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
-  dryfork prove --set <C|R|H|J>            repeat a whole group of it
+  dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, M1 to M6, 1 to 117)
+  dryfork prove --set <C|M|R|H|J>          repeat a whole group of it
   dryfork replay <block>                   build a past block again with its own transactions and compare all it wrote
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK

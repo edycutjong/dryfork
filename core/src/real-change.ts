@@ -60,7 +60,8 @@ export interface ChangeProof extends Omit<ControlCheck, 'checked'> {
 }
 
 const settingOf = (row: ChangeRow): Setting => {
-  const found = SETTINGS.find((s) => s.timer === row.setting)
+  // the split between mechanisms has a timer of another kind, so its row names the entry
+  const found = SETTINGS.find((s) => s.timer === row.setting || (!s.timer && s.entry === row.setting))
   if (!found) throw new Integrity(`dryfork does not know the setting ${row.setting}`)
   return found
 }

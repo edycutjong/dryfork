@@ -3362,7 +3362,7 @@ var init_real_change = __esm({
     init_prove();
     init_whatif();
     settingOf = (row) => {
-      const found = SETTINGS.find((s) => s.timer === row.setting);
+      const found = SETTINGS.find((s) => s.timer === row.setting || !s.timer && s.entry === row.setting);
       if (!found) throw new Integrity(`dryfork does not know the setting ${row.setting}`);
       return found;
     };
@@ -5491,11 +5491,11 @@ import { appendFileSync, existsSync, readFileSync as readFileSync2 } from "node:
 function pickRows(list3, { row, set }) {
   if (row !== void 0) {
     const found = list3.find((r) => r.id === row.toUpperCase());
-    if (!found) throw new Usage(`there is no row ${row}: they are C1 to C18 and 1 to 117`);
+    if (!found) throw new Usage(`there is no row ${row}: they are C1 to C18, M1 to M6 and 1 to 117`);
     return [found];
   }
   const wanted = (set ?? "").toUpperCase();
-  if (!PROOF_SETS.includes(wanted)) throw new Usage("--set takes C, R, H or J");
+  if (!PROOF_SETS.includes(wanted)) throw new Usage("--set takes C, M, R, H or J");
   return list3.filter((r) => r.set === wanted);
 }
 async function runRow(r, o) {
@@ -5508,7 +5508,7 @@ async function runRow(r, o) {
     row: r.id,
     set: r.set,
     netuid: r.row.netuid,
-    block: r.set === "C" ? r.row.epoch : r.row.block
+    block: "epoch" in r.row ? r.row.epoch : r.row.block
   };
   const cost = () => ({
     seconds: (Date.now() - started) / 1e3,
@@ -5518,7 +5518,7 @@ async function runRow(r, o) {
     dryfork: version
   });
   try {
-    if (r.set === "C") {
+    if ("epoch" in r.row) {
       const p2 = await proveChange(r.row, { guard, ...rest });
       return {
         ...base,
@@ -5572,9 +5572,10 @@ var init_proof_list = __esm({
     init_src();
     LISTS = {
       "proof-epochs-v1.json": "3f8232b4eedddfa4eed15cec83007573d0dfdcc79951b52ce9cee11f281a9761",
-      "proof-changes-v1.json": "daa98f706020a770e46845f0c5f1bbd1068b0999d45362cc7e7b5bed5c775e00"
+      "proof-changes-v1.json": "daa98f706020a770e46845f0c5f1bbd1068b0999d45362cc7e7b5bed5c775e00",
+      "proof-mechanisms-v1.json": "c456f0c7dae38d9a98d046daa94a1e5732690c5831c0e92e64d6344829e51948"
     };
-    PROOF_SETS = ["C", "R", "H", "J"];
+    PROOF_SETS = ["C", "M", "R", "H", "J"];
     read = (name2, folder2) => {
       const bytes = readFileSync2(new URL(name2, folder2));
       const hash = createHash2("sha256").update(bytes).digest("hex");
@@ -5585,6 +5586,11 @@ var init_proof_list = __esm({
       ...read("proof-changes-v1.json", folder2).map((row, i) => ({
         id: `C${i + 1}`,
         set: "C",
+        row
+      })),
+      ...read("proof-mechanisms-v1.json", folder2).map((row, i) => ({
+        id: `M${i + 1}`,
+        set: "M",
         row
       })),
       ...read("proof-epochs-v1.json", folder2).map((row) => ({ id: String(row.row), set: row.set, row }))
@@ -6295,8 +6301,8 @@ Usage
   dryfork upgrade --netuid <n> --wasm <file> [--no-migrations]
                                            the same against a runtime you built yourself
   dryfork prove --netuid <n> --block <e>   run a past epoch on a fork and compare it with mainnet, byte for byte
-  dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, 1 to 117)
-  dryfork prove --set <C|R|H|J>            repeat a whole group of it
+  dryfork prove --row <id>                 repeat one row of the published proof list (C1 to C18, M1 to M6, 1 to 117)
+  dryfork prove --set <C|M|R|H|J>          repeat a whole group of it
   dryfork replay <block>                   build a past block again with its own transactions and compare all it wrote
 
   dryfork up --netuid <n>                  start a local node on a fork, for btcli and the SDK

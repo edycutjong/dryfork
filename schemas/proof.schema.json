@@ -11,7 +11,7 @@
       "type": "string"
     },
     "set": {
-      "enum": ["C", "R", "H", "J"]
+      "enum": ["C", "M", "R", "H", "J"]
     },
     "netuid": {
       "type": "integer",
