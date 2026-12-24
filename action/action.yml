@@ -14,7 +14,7 @@ inputs:
     description: "With a change: fail when a slot would lose more than this percent"
     default: ""
   offline:
-    description: "'true': run on saved state and read nothing from the chain. Subnet 114 comes with dryfork; 44, 80 and 13 are fetched from the dryfork page first. Packages still come from npm"
+    description: "'true': run on saved state and read nothing from the chain. Subnet 114 comes with dryfork; 1, 4, 8, 13, 44, 51, 64, 80 and 107 are fetched from the dryfork page first. Packages still come from npm"
     default: "false"
 outputs:
   report:

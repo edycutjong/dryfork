@@ -1,11 +1,11 @@
 {
   "url": "local build",
-  "measured": "2026-12-24T06:19:23.863Z",
+  "measured": "2026-12-24T15:57:44.157Z",
   "states": [
     {
       "state": "node-down",
       "ok": true,
-      "seconds": 90.891,
+      "seconds": 90.612,
       "offeredAtOnce": "Do not wait: show the ready answer (block 9,787,743, read today)",
       "notice": "Node not reachable. Using block 9,787,743, read today.",
       "errors": []
@@ -13,7 +13,7 @@
     {
       "state": "node-throttled",
       "ok": true,
-      "seconds": 25.837,
+      "seconds": 25.668,
       "countdown": "the public node asked us to slow down: waiting 20 s",
       "notice": "You chose not to wait. Using block 9,787,743, read today.",
       "requestsToTheStandIn": 1,
@@ -22,33 +22,33 @@
     {
       "state": "node-down-other-subnet",
       "ok": true,
-      "seconds": 90.66,
-      "notice": "The public node did not answer. Try again in a few minutes. Ready now: Subnet 44 Subnet 114 Subnet 80 Subnet 13",
+      "seconds": 90.898,
+      "notice": "The public node did not answer. Try again in a few minutes. Ready now: Subnet 44 Subnet 114 Subnet 80 Subnet 13 Subnet 107 Subnet 64 Subnet 51 Subnet 8 Subnet 4 Subnet 1",
       "errors": []
     },
     {
       "state": "leaving-a-slow-load",
       "ok": true,
-      "seconds": 5.616,
+      "seconds": 5.754,
       "errors": []
     },
     {
       "state": "phone-390px",
       "ok": true,
-      "seconds": 10.266,
+      "seconds": 13.157,
       "widths": {
         "page": 390,
         "afterRun": 390,
         "proof": 390
       },
-      "computed": "Computed in your browser in 9.6 s, with no other request. Same numbers as when the page was built.",
+      "computed": "Computed in your browser in 12.6 s, with no other request. Same numbers as when the page was built.",
       "errors": []
     },
     {
       "state": "keyboard-only",
       "ok": true,
-      "seconds": 9.967,
-      "tabStops": 13,
+      "seconds": 12.349,
+      "tabStops": 14,
       "errors": []
     }
   ]

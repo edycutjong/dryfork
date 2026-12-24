@@ -27,6 +27,8 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: npm run lint
       - run: npm run typecheck
+      # Ubuntu 24.04 blocks what `dryfork run` holds a program with; without this its tests are skipped
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # the tests, with a floor under the share of core and cli that they run
       - run: npm run test:coverage
       - run: npm run build

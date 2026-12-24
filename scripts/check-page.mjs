@@ -169,7 +169,7 @@ const states = {
     }),
   'node-down-other-subnet': () =>
     visit('node-down-other-subnet', {}, async (page) => {
-      await page.type('#other', '1')
+      await page.type('#other', '2') // not one of the page's saved subnets
       await page.click('#other-go')
       await waitText(page, '#notice', 'Ready now', 5_000)
       await waitText(page, '#outcome', 'Node not reachable')
@@ -181,7 +181,7 @@ const states = {
     }),
   'leaving-a-slow-load': () =>
     visit('leaving-a-slow-load', { node: busy.port }, async (page) => {
-      await page.type('#other', '1')
+      await page.type('#other', '2') // not one of the page's saved subnets
       await page.click('#other-go')
       await waitText(page, '#notice', 'Ready now', 5_000)
       await page.click('#notice button.try[data-netuid="80"]')

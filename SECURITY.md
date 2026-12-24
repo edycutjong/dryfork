@@ -37,7 +37,8 @@ back to public mainnet nodes. The operating system holds it ([`cli/src/fence.ts`
 [test](cli/test/run.test.ts#L237)), so the language does not matter:
 
 - **macOS**: a `sandbox-exec` profile. Of socket files, only those in your temporary folder can be reached.
-- **Linux**: a network namespace of its own, made with `unshare`; it needs `ip` (iproute2) and unprivileged user namespaces. The program sees
+- **Linux**: a network namespace of its own, made with `unshare`; it needs `ip` (iproute2) and unprivileged user namespaces. Ubuntu 24.04
+  blocks those by default; `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` allows them, for every program on that machine. The program sees
   itself as root there and has no rights beyond yours. Socket files, such as Docker's, can still be reached.
 - **Anywhere else**, where the system forbids it, or with `--no-fence`: only Python's own sockets are held, and it says so for any other
   program. Python started with `-S`, `-I` or `-E` or with an empty environment, and C or Rust code inside Python, are then not covered.

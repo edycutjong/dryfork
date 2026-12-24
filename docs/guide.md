@@ -218,7 +218,7 @@ with it, none ([`evidence/escape.json`](../evidence/escape.json)).
   read again; mainnet's values for the check are read each time.
 - **It does not let a program leave its fork.** `dryfork run` holds any program, in any language, and all it starts, to the fork's one
   address: with the macOS sandbox, or with a network namespace on Linux. Where the system has neither (Windows, a locked-down
-  container), only Python's own sockets are held, and it says so before it starts. It guards the network, not your files:
+  container, Ubuntu 24.04 until you allow unprivileged user namespaces), only Python's own sockets are held, and it says so before it starts. It guards the network, not your files:
   [SECURITY.md](../SECURITY.md#the-guard-is-not-a-sandbox-for-hostile-code) has the limits.
 
 [SECURITY.md](../SECURITY.md) has the two rules to keep, what leaves your machine, and how to report a problem.
