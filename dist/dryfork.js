@@ -2533,7 +2533,7 @@ function realCases(change2) {
     if (!c2?.cases) return none("no recorded split change was repeated yet");
     return {
       source: "C20",
-      text: `In ${c2.equal} of the ${c2.cases} real split changes that could be scored, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). That is arithmetic on mainnet's own numbers, not a fork run.`,
+      text: `In ${c2.equal} of the ${c2.cases} real split changes that could be scored, mainnet's next full pots for miners, for the owner, and for validators with root were within 1% of what this rule gives (largest difference ${(c2.worstPercent ?? 0).toFixed(3)}%). This check compares numbers mainnet recorded; the result itself is an epoch run on the fork.`,
       cases: c2.cases,
       equal: c2.equal
     };

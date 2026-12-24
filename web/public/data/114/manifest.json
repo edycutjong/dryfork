@@ -1,17 +1,1 @@
-{
-  "version": 1,
-  "netuid": 114,
-  "subnetName": "bitts.io",
-  "block": 9780113,
-  "blockHash": "0x4f4df71240a066906d6b50f13a68214a42c538db502ff4b0b9a494ace980ce3a",
-  "spec": 601,
-  "head": 9785822,
-  "wasmSha256": "8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528",
-  "builtAt": "2026-12-23T21:09:57.112Z",
-  "keys": 55689,
-  "knownEmpty": 8001,
-  "prefixes": 62,
-  "expected": 6103,
-  "bytes": 5288022,
-  "sha256": "c78c63c7c92bb6d6cabcfad4ccb66f116c361d7fb6ce7fd81c4639f936ecb026"
-}
+{"version":1,"netuid":114,"subnetName":"bitts.io","block":9789833,"blockHash":"0x5e80370aaa368ebb92930ee6c1299b659fb34907b6a7391c96c6a5316787bdcb","spec":602,"head":9789942,"wasmSha256":"a51f9c77a2d76230c5afba374451e15d5c6203fe722e57b08735bc8dc1fc021f","builtAt":"2026-12-24T03:45:09.958Z","keys":52125,"knownEmpty":7895,"prefixes":62,"expected":5819,"bytes":1679099,"sha256":"0a09e32de7e23784dd6d4142efb586176339d50e9b6ee6dda03c5adcf230c055"}
