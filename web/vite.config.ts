@@ -87,6 +87,11 @@ const FILL: Record<string, () => string> = {
           `<button type="button">${id}<small>${JSON.parse(text(`public/data/${id}/facts.json`)).name}</small></button>`,
       )
       .join(''),
+  EPOCH44_PLAIN: () => String(lead.epochBlock),
+  SLOT155: () => {
+    const { before, after } = lead.slots.find((s) => s.uid === 155)!
+    return `${before.toFixed(2)} → ${after.toFixed(2)} alpha`
+  },
   EPOCH114: () => n(split114.epochBlock),
   MINERS114: () => {
     const { before, after } = split114.pot.split!.miner!
