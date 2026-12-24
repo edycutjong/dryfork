@@ -30,7 +30,7 @@ Guide = "https://github.com/edycutjong/dryfork/blob/main/docs/guide.md"
 dryfork = "dryfork.pytest_plugin"
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "ruff==0.15.22"]
+dev = ["pytest==9.2.0", "ruff==0.17.8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["python/src/dryfork"]
