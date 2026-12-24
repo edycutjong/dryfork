@@ -164,9 +164,11 @@ var init_guard = __esm({
         if (++this.#answered < this.#calmAfter) return;
         this.#answered = 0;
         if (this.#pauses) this.#pauses--;
-        if (this.#limit === MAX_IN_FLIGHT) return;
-        this.#limit++;
-        this.#leave(0);
+        if (this.#limit < MAX_IN_FLIGHT) {
+          this.#limit++;
+          this.#leave(0);
+        }
+        if (!this.#pauses && this.#limit === MAX_IN_FLIGHT) this.#calmAfter = CALM / 2;
       }
       async #open() {
         if (this.#upstream) return this.#upstream;
@@ -4882,7 +4884,7 @@ var init_cache = __esm({
 });
 
 // cli/src/dev-wallet.ts
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join as join2 } from "node:path";
 import { hexToU8a as hexToU8a11, u8aToHex as u8aToHex10 } from "@polkadot/util";
 import {
@@ -4910,17 +4912,33 @@ async function writeDevWallet(home) {
   };
   const secret = { ...open, privateKey: u8aToHex10(asBtcliKey(secretKey)) };
   const folder2 = join2(home, ".bittensor", "wallets", DEV_WALLET);
+  const files = [
+    ["coldkey", secret],
+    ["coldkeypub.txt", open],
+    [join2("hotkeys", "default"), secret],
+    [join2("hotkeys", "defaultpub.txt"), open]
+  ];
+  for (const [name2] of files) keepOtherKeys(join2(folder2, name2), open.ss58Address);
   mkdirSync(join2(folder2, "hotkeys"), { recursive: true, mode: 448 });
-  const put = (name2, value2) => writeFileSync(join2(folder2, name2), JSON.stringify(value2), { mode: 384 });
-  put("coldkey", secret);
-  put("coldkeypub.txt", open);
-  put(join2("hotkeys", "default"), secret);
-  put(join2("hotkeys", "defaultpub.txt"), open);
+  for (const [name2, value2] of files) writeFileSync(join2(folder2, name2), JSON.stringify(value2), { mode: 384 });
+}
+function keepOtherKeys(file, ours) {
+  let theirs;
+  try {
+    theirs = JSON.parse(readFileSync(file, "utf8"))?.ss58Address;
+  } catch (e) {
+    if (e.code === "ENOENT") return;
+  }
+  if (theirs !== ours)
+    throw new Unsafe(
+      `${file} holds a key that is not the public test key. dryfork does not overwrite it: give --wallet-home a new folder`
+    );
 }
 var DEV_PHRASE, DEV_WALLET, address, asBtcliKey;
 var init_dev_wallet = __esm({
   "cli/src/dev-wallet.ts"() {
     "use strict";
+    init_src();
     DEV_PHRASE = "bottom drive obey lake curtain smoke basket hold race lonely fit walk";
     DEV_WALLET = "alice";
     address = (publicKey) => encodeAddress(typeof publicKey === "string" ? hexToU8a11(publicKey) : publicKey, 42);
@@ -5388,7 +5406,7 @@ var init_local_node = __esm({
 
 // cli/src/proof-list.ts
 import { createHash as createHash2 } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync as readFileSync2 } from "node:fs";
 function pickRows(list3, { row, set }) {
   if (row !== void 0) {
     const found = list3.find((r) => r.id === row.toUpperCase());
@@ -5477,7 +5495,7 @@ var init_proof_list = __esm({
     };
     PROOF_SETS = ["C", "R", "H", "J"];
     read = (name2, folder2) => {
-      const bytes = readFileSync(new URL(name2, folder2));
+      const bytes = readFileSync2(new URL(name2, folder2));
       const hash = createHash2("sha256").update(bytes).digest("hex");
       if (hash !== LISTS[name2]) throw new Integrity(`evidence/${name2} was changed: its SHA-256 is ${hash}`);
       return JSON.parse(bytes.toString()).rows;
@@ -5494,7 +5512,7 @@ var init_proof_list = __esm({
     describeLine = (l) => `${l.row.padStart(4)}  subnet ${String(l.netuid).padStart(3)}  block ${l.block}  ${l.verdict}${l.entries === void 0 ? "" : `: ${l.equal} of ${l.entries} values, ${l.movedEqual} of ${l.moved} moved`}${l.realChange ? `; ${l.realChange.text} changed ${l.realChange.changedEntries}` : ""}${l.why ? `: ${l.why}` : ""}  (${l.seconds.toFixed(0)} s)`;
     finished = (file) => {
       if (!existsSync(file)) return /* @__PURE__ */ new Map();
-      const lines = readFileSync(file, "utf8").split("\n").filter(Boolean);
+      const lines = readFileSync2(file, "utf8").split("\n").filter(Boolean);
       return new Map(
         lines.map((l) => JSON.parse(l)).filter((l) => l.verdict !== "could not run").map((l) => [l.row, l])
       );
@@ -5506,7 +5524,7 @@ var init_proof_list = __esm({
 
 // cli/src/run.ts
 import { spawn } from "node:child_process";
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, mkdtempSync, readdirSync, readFileSync as readFileSync3, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { homedir as homedir3, tmpdir } from "node:os";
 import { basename, delimiter, join as join3, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5522,7 +5540,7 @@ function announce(n2) {
 function findRunning(port) {
   const files = existsSync2(folder()) ? readdirSync(folder()).filter((f) => f.endsWith(".json")) : [];
   const nodes = files.flatMap((f) => {
-    const n2 = JSON.parse(readFileSync2(join3(folder(), f), "utf8"));
+    const n2 = JSON.parse(readFileSync3(join3(folder(), f), "utf8"));
     if (alive(n2.pid)) return [n2];
     rmSync(join3(folder(), f), { force: true });
     return [];
@@ -5570,6 +5588,8 @@ function checkCommand(command2, url) {
   if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return;
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
+    if (/^-(?![npwH])[A-Za-z]+[npwH]/.test(word))
+      throw new Unsafe(`${word}: inside "dryfork run", write each short option of btcli on its own`);
     const [, name2, inline] = /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? [word, word, void 0];
     const value2 = inline ?? words[i + 1] ?? "";
     if (NETWORKS.includes(name2) && value2 !== url)
@@ -5593,7 +5613,7 @@ function checkCommand(command2, url) {
 function checkFirstLine(program) {
   const found = program.includes("/") ? resolve(program) : (process.env.PATH ?? "").split(delimiter).map((d) => join3(d, program)).find((p) => existsSync2(p));
   if (!found || !existsSync2(found)) throw new Usage(`there is no program called ${program}`);
-  const first = readFileSync2(found).subarray(0, 512).toString("latin1").split("\n")[0];
+  const first = readFileSync3(found).subarray(0, 512).toString("latin1").split("\n")[0];
   if (!first.startsWith("#!") || !/python|pypy/.test(first)) return { python: PYTHON.test(program) };
   const words = first.split(/\s+/);
   const flag = skipsStartup(words.slice(words.findIndex((w) => /(python|pypy)[\d.]*$/.test(w)) + 1));
@@ -5644,7 +5664,7 @@ async function runGuarded(command2, n2) {
       child.on("error", fail);
       child.on("exit", (c) => done(c ?? 1));
     });
-    const lines = existsSync2(report) ? readFileSync2(report, "utf8").split("\n").filter(Boolean) : [];
+    const lines = existsSync2(report) ? readFileSync3(report, "utf8").split("\n").filter(Boolean) : [];
     if (!lines.includes("loaded"))
       console.error(
         "dryfork: this program is not guarded: no Python guard reported in, so it was free to reach any address"
@@ -5827,7 +5847,7 @@ __export(main_exports, {
   main: () => main,
   reportCode: () => reportCode
 });
-import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
 import { basename as basename2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 import { parseArgs } from "node:util";
@@ -5994,7 +6014,7 @@ async function main(argv) {
     }
   });
   if (values.version) {
-    console.log(JSON.parse(readFileSync3(PACKAGE, "utf8")).version);
+    console.log(JSON.parse(readFileSync4(PACKAGE, "utf8")).version);
     return 0;
   }
   if (values.help || !positionals.length) {
@@ -6135,7 +6155,7 @@ async function main(argv) {
     }
     if (listed) {
       const done = values.out ? finished(values.out) : /* @__PURE__ */ new Map();
-      const { version } = JSON.parse(readFileSync3(PACKAGE, "utf8"));
+      const { version } = JSON.parse(readFileSync4(PACKAGE, "utf8"));
       for (const row of rows.filter((r) => !done.has(r.id))) {
         const line = await runRow(row, { ...reading, version: process.env.DRYFORK_COMMIT ?? version });
         if (values.out) append(values.out, line);
@@ -6230,7 +6250,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
             7 a loss above --fail-if-loss \xB7 8 nothing to measure \xB7 9 the chain refused the change
             prove --set: also 4 when a row could not run \xB7 run: the program's own code, or 5 when the guard refused it
 `;
-    PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync4(u) && JSON.parse(readFileSync3(u, "utf8")).name === "dryfork")[0];
+    PACKAGE = ["../package.json", "../../package.json"].map((p) => new URL(p, import.meta.url)).filter((u) => existsSync4(u) && JSON.parse(readFileSync4(u, "utf8")).name === "dryfork")[0];
     keepHtml = async (file, report) => {
       if (!file) return;
       await writeHtml(file, report, new URL("web/public/fonts/", PACKAGE));
@@ -6281,7 +6301,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
       const [text2] = values[kind];
       if (kind !== "weights") return `--${kind} ${text2}`;
       if (!existsSync4(text2)) throw new Usage(`--weights: there is no file ${text2}`);
-      return `--weights ${readFileSync3(text2, "utf8")}`;
+      return `--weights ${readFileSync4(text2, "utf8")}`;
     };
     lossLimit = (text2) => {
       if (text2 === void 0) return void 0;
@@ -6296,7 +6316,7 @@ Exit codes: 0 done, or equal \xB7 1 unexpected error \xB7 2 wrong arguments \xB7
     };
     localBuild = (file) => {
       if (!existsSync4(file)) throw new Usage(`--wasm: there is no file ${file}`);
-      const code2 = new Uint8Array(readFileSync3(file));
+      const code2 = new Uint8Array(readFileSync4(file));
       const magic = Buffer.from(code2.subarray(0, 8)).toString("hex");
       if (!magic.startsWith("0061736d") && !magic.startsWith("52bc537646db8e05"))
         throw new Usage(`--wasm: ${file} is not a runtime: neither WebAssembly nor a compressed one`);

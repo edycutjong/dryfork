@@ -154,9 +154,11 @@ var Guard = class {
     if (++this.#answered < this.#calmAfter) return;
     this.#answered = 0;
     if (this.#pauses) this.#pauses--;
-    if (this.#limit === MAX_IN_FLIGHT) return;
-    this.#limit++;
-    this.#leave(0);
+    if (this.#limit < MAX_IN_FLIGHT) {
+      this.#limit++;
+      this.#leave(0);
+    }
+    if (!this.#pauses && this.#limit === MAX_IN_FLIGHT) this.#calmAfter = CALM / 2;
   }
   async #open() {
     if (this.#upstream) return this.#upstream;

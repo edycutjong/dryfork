@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { Unsafe } from '@dryfork/core'
 import { hexToU8a, u8aToHex } from '@polkadot/util'
 import {
   cryptoWaitReady,
@@ -46,11 +47,28 @@ export async function writeDevWallet(home: string): Promise<void> {
   }
   const secret = { ...open, privateKey: u8aToHex(asBtcliKey(secretKey)) }
   const folder = join(home, '.bittensor', 'wallets', DEV_WALLET)
+  const files: [string, object][] = [
+    ['coldkey', secret],
+    ['coldkeypub.txt', open],
+    [join('hotkeys', 'default'), secret],
+    [join('hotkeys', 'defaultpub.txt'), open],
+  ]
+  // a wallet of yours may be called "alice" too: every file is looked at before any is written
+  for (const [name] of files) keepOtherKeys(join(folder, name), open.ss58Address)
   mkdirSync(join(folder, 'hotkeys'), { recursive: true, mode: 0o700 })
-  const put = (name: string, value: object) =>
-    writeFileSync(join(folder, name), JSON.stringify(value), { mode: 0o600 })
-  put('coldkey', secret)
-  put('coldkeypub.txt', open)
-  put(join('hotkeys', 'default'), secret)
-  put(join('hotkeys', 'defaultpub.txt'), open)
+  for (const [name, value] of files) writeFileSync(join(folder, name), JSON.stringify(value), { mode: 0o600 })
+}
+
+/** Throws when the file exists and is anything but the test key: an encrypted or unreadable file included. */
+function keepOtherKeys(file: string, ours: string): void {
+  let theirs: unknown
+  try {
+    theirs = JSON.parse(readFileSync(file, 'utf8'))?.ss58Address
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return
+  }
+  if (theirs !== ours)
+    throw new Unsafe(
+      `${file} holds a key that is not the public test key. dryfork does not overwrite it: give --wallet-home a new folder`,
+    )
 }

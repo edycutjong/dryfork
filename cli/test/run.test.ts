@@ -1,14 +1,36 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { writeDevWallet } from '../src/dev-wallet.ts'
 import { checkCommand, safeEnvironment } from '../src/run.ts'
 
 const URL_ = 'ws://127.0.0.1:5000'
 const refused = (command: string) => () => checkCommand(command.split(' '), URL_)
+
+describe('the test wallet', () => {
+  it('can be written again over itself', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'dryfork-wallet-'))
+    await writeDevWallet(home)
+    await expect(writeDevWallet(home)).resolves.toBeUndefined()
+  })
+
+  it.each([
+    ['another key', '{"ss58Address":"5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"}'],
+    ['an encrypted key file', '$NACL not JSON'],
+  ])('is never written over %s, and nothing else is written either', async (_, theirs) => {
+    const home = mkdtempSync(join(tmpdir(), 'dryfork-wallet-'))
+    const folder = join(home, '.bittensor', 'wallets', 'alice')
+    mkdirSync(join(folder, 'hotkeys'), { recursive: true })
+    writeFileSync(join(folder, 'hotkeys', 'default'), theirs)
+    await expect(writeDevWallet(home)).rejects.toMatchObject({ name: 'Unsafe' })
+    expect(readFileSync(join(folder, 'hotkeys', 'default'), 'utf8')).toBe(theirs)
+    expect(() => readFileSync(join(folder, 'coldkey'))).toThrow()
+  })
+})
 
 describe('a command for the fork', () => {
   it.each([
@@ -27,6 +49,8 @@ describe('a command for the fork', () => {
     'btcli -nfinney subnets list',
     'btcli wallet list -p/Users/me/.bittensor/wallets',
     'btcli tx transfer -w/real/wallet',
+    'btcli wallet list -yp /Users/me/.bittensor/wallets',
+    'btcli subnets list -yn finney',
     'python -m bittensor.cli.main --network finney subnets list',
     'env A=1 B=2 C=3 btcli --network finney subnets list',
     'uv run python -I x.py',

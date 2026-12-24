@@ -127,6 +127,9 @@ export function checkCommand(command: readonly string[], url: string): void {
   if (!words.some((w) => /(^|\/)btcli(\.exe)?$|^bittensor(\.cli.*)?$/.test(w))) return
   for (let i = 0; i < words.length; i++) {
     const word = words[i]!
+    // short options written together, as in -yp, would slip a wallet or a network past the checks below
+    if (/^-(?![npwH])[A-Za-z]+[npwH]/.test(word))
+      throw new Unsafe(`${word}: inside "dryfork run", write each short option of btcli on its own`)
     // --name=value, --name value, -n value and -nvalue are all the same to btcli
     const [, name, inline] =
       /^(--[^=]+)=(.*)$/s.exec(word) ?? /^(-[npwH])=?(.+)$/s.exec(word) ?? ([word, word, undefined] as const)
