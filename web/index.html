@@ -38,7 +38,8 @@
 <section class="hero">
   <div class="words">
     <h1>See who <em class="gains">gains</em><br class="four three"> and who <em class="loses">loses</em><br class="four"> before<br class="three"> you change<br class="four"> your subnet.</h1>
-    <p class="sub">Your browser forks Bittensor and replays one payout round, an epoch, with your change in it, on <strong>the chain’s own code</strong>. Left unchanged, Dryfork matched mainnet in <a href="./proof/"><strong>%EPOCHS_EQUAL% of %EPOCHS_RUN% past epochs</strong></a>.</p>
+    <p class="matched">On <strong>%EPOCHS_EQUAL% of %EPOCHS_RUN%</strong> past epochs it matched mainnet.</p>
+    <p class="sub"><strong>Not a simulator.</strong> <span class="how">Your browser runs one past epoch on Bittensor’s own released runtime, with your change in it.</span> <a href="./proof/">Unchanged, it matched mainnet in <strong>%EPOCHS_EQUAL% of %EPOCHS_RUN%</strong> epochs; with changes owners really made, in <strong>%CHANGES_EQUAL% of %CHANGES_RUN%</strong></a>.</p>
     <form id="ask" autocomplete="off">
       <fieldset>
         <legend>Subnet</legend>
@@ -47,7 +48,7 @@
       </fieldset>
       <div class="one-change">
         <label class="field" for="change">What changes</label>
-        <select id="change"><option>Competitions share pay equally</option></select>
+        <select id="change"><option>Mechanisms share pay equally</option></select>
         <button class="run" id="run" type="submit">Run the epoch</button>
       </div>
       <div id="own" hidden>
@@ -107,8 +108,24 @@
     <span class="lay"><button type="button" class="overlay" id="overlay" aria-pressed="false">Lay the fork over mainnet</button> <span class="blink-hint">or hold <kbd>B</kbd></span></span>
   </div>
 </div>
+<form class="find" id="find" autocomplete="off" hidden>
+  <label for="who">Find one slot</label><input id="who" placeholder="UID or hotkey" spellcheck="false"><button type="submit">Show</button>
+  <output id="found" for="who"></output>
+</form>
 <div class="results" id="results"></div>
 <div id="closing"></div>
+
+<section class="case" id="case">
+  <div class="case-words">
+    <h2>An owner really made this change. The fork paid <em class="on-main">what mainnet paid</em>.</h2>
+    <p>Subnet 107 runs two competitions. At block %CASE_CALL% its owner moved their shares of the pay from 90/10 to 85/15. We put the old shares back, made the change again through Dryfork, and ran the epoch: <strong>all %CASE_SAME% paid slots got what mainnet paid them, to the last digit</strong>.</p>
+    <p class="key"><span><i class="dot"></i>the fork</span> <span><i class="ring"></i>mainnet’s own record</span> <span><i class="was"></i>pay before the change</span></p>
+    <p class="fine">Pay in alpha for one epoch. Of the stored values %CASE_VALUES% are equal; one of them needed the block’s own transactions. Check it yourself: <code>npx github:edycutjong/dryfork prove --row %CASE_ROW%</code></p>
+  </div>
+  <div class="case-proof">
+    %CASE%
+  </div>
+</section>
 
 <section class="story" id="how">
   <div class="story-words">
@@ -225,14 +242,15 @@
   <h2>Its limits</h2>
   <blockquote><p>It does not predict what other people do next. It answers what the chain would do with this state and this change, not what miners will do.</p></blockquote>
   <blockquote><p>Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.</p></blockquote>
-  <blockquote><p>The page was checked in desktop Chrome only, not on a phone, Safari or Firefox.</p></blockquote>
+  <blockquote><p>The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac. Not on a real phone.</p></blockquote>
   <p><a href="https://github.com/edycutjong/dryfork#honest-limits">All 13 limits, in the README’s words</a></p>
 </section>
 
 <section class="faq" id="faq">
   <h2>Questions an operator asks</h2>
   <div>
-    <details><summary>Is this one more simulator?</summary><p>No rule of Yuma consensus is written again here. The chain’s released WebAssembly runtime computes the epoch, on state read from the chain. That is why the unchanged side can be compared with mainnet value by value.</p></details>
+    <details><summary>Is this one more simulator?</summary><p>No rule of Yuma consensus is written again here. The chain’s released WebAssembly runtime computes the epoch, on state read from the chain. That is why the unchanged side can be compared with mainnet value by value. One rule is ours: how a new split between miners, validators and owner divides the pots before the epoch runs. We checked it on the last split change of %SPLITS% subnets.</p></details>
+    <details><summary>Does it handle hidden weights (commit-reveal)?</summary><p>Yes. Weights due to be revealed in the epoch are opened by the runtime itself, as on mainnet; epochs with reveals are among the %EPOCHS_RUN%. One thing is refused, by the chain and so by the fork: changing the consensus mode while hidden weights wait.</p></details>
     <details><summary>Does it tell me what my miners will earn next?</summary><p>No. It re-runs an epoch that already happened, with your change in it. What miners do afterwards is theirs to decide.</p></details>
     <details><summary>Can it touch mainnet, or my key?</summary><p>It asks for no key. Upstream it can only read: a list of allowed methods is in the code, and tests check that a sending call is refused.</p></details>
     <details><summary>Is anything on this page recorded?</summary><p>The first answer was computed before your visit, and says so with its date. Press <strong>Run the epoch</strong> and this tab computes it again. The drawings, the counts, the release chart, the terminal run and the timings were computed before too.</p></details>

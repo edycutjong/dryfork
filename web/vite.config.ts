@@ -5,6 +5,8 @@ import { outcome, plainChange, type Report, STYLE } from '../core/src/view/index
 import {
   lastSlide,
   moves,
+  type OwnerCase,
+  ownerCase,
   type ProofRow,
   proof,
   reach,
@@ -23,14 +25,18 @@ const n = (x: number) => x.toLocaleString('en-US')
 /** every number and picture of the pages comes from the evidence itself, at every build; the newest line of a row stands */
 const lines = text('../evidence/proof.jsonl').split('\n').filter(Boolean)
 const rows = [...new Map(lines.map((l) => JSON.parse(l) as ProofRow).map((r) => [String(r.row), r])).values()]
-const epochs = rows.filter((r) => r.set !== 'C')
-const changes = rows.filter((r) => r.set === 'C')
+/** the two lists of changes that owners really made: settings, and the split between mechanisms */
+const owners = (r: ProofRow) => r.set === 'C' || r.set === 'M'
+const epochs = rows.filter((r) => !owners(r))
+const changes = rows.filter(owners)
 const same = (r: ProofRow) => r.equal === r.entries
 const report = (netuid: number, change: string): Report =>
   JSON.parse(text(`public/data/${netuid}/reports.json`)).runs.find((r: { text: string }) => r.text === change)
     .report
 const lead = report(44, '--set mechanism_split=32768,32767')
 const split114 = report(114, '--split owner=18,validator=41,miner=rest')
+/** the owner change shown slot by slot: the one of the two lists that moved most slots by the setting the page leads with */
+const shown: OwnerCase = JSON.parse(text('../evidence/owner-case-107.json'))
 const clients = JSON.parse(text('../evidence/clients.json'))
 
 const FILL: Record<string, () => string> = {
@@ -56,6 +62,16 @@ const FILL: Record<string, () => string> = {
   WITH_TX: () => String(epochs.filter((r) => r.verdict !== 'equal').length),
   CHANGES_EQUAL: () => String(changes.filter(same).length),
   CHANGES_RUN: () => String(changes.length),
+  CASE: () => ownerCase(shown),
+  CASE_SLIDE: () => ownerCase(shown, 5),
+  CASE_ROW: () => shown.row,
+  CASE_SAME: () => {
+    if (shown.sameAsMainnet !== shown.paidSlots)
+      throw new Error('the words beside this table say that all are equal')
+    return String(shown.paidSlots)
+  },
+  CASE_CALL: () => n(shown.proof.realChange.call),
+  CASE_VALUES: () => `${shown.proof.equal} of ${shown.proof.entries}`,
   SN44_EQUAL: () => String(lead.control.equal),
   SN44_ENTRIES: () => String(lead.control.entries),
   CHANGES_IDLE: () =>
@@ -76,6 +92,7 @@ const FILL: Record<string, () => string> = {
     const { before, after } = split114.pot.split!.miner!
     return `<span class="pair">${before.toFixed(1)}% → ${after.toFixed(0)}%</span>`
   },
+  SPLITS: () => String(JSON.parse(text('../evidence/split-check.json')).summary.scored),
   CLIENTS: () =>
     `${clients.results.filter((r: { ok: boolean }) => r.ok).length} of ${clients.results.length}`,
   VERSION: () => JSON.parse(text('../package.json')).version,

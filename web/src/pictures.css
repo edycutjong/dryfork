@@ -213,3 +213,142 @@ pre {
 .pair {
   white-space: nowrap;
 }
+
+/* one owner's change, slot by slot: the dot is the fork, the ring is mainnet, the line is the pay before the change */
+.case-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 18px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.case-table th,
+.case-table td {
+  padding: 0 0 0 14px;
+  height: 40px;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+}
+.case-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 700;
+}
+.case-table thead th,
+.case-table thead td {
+  height: 30px;
+  font-size: 15px;
+  color: var(--muted);
+  border-bottom: 1.6px solid var(--ink);
+}
+.case-table small {
+  font-size: 0.74em;
+  color: var(--muted);
+}
+.case-table .by {
+  width: 5em;
+}
+.case-table .track,
+.case-table .track-head {
+  position: relative;
+  width: 38%;
+  padding: 0;
+}
+.case-table .track {
+  background: linear-gradient(var(--rule), var(--rule)) var(--zero) 0 / 1.6px 100% no-repeat;
+}
+.track-head span {
+  position: absolute;
+  left: var(--zero);
+  bottom: 4px;
+  transform: translateX(-50%);
+}
+.case-table .ring,
+.case-table .dot,
+.hits i {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 3px solid var(--before);
+  border-radius: 50%;
+}
+.case-table .dot {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 0;
+  background: var(--after);
+}
+.case-table.play .dot {
+  animation: land 1.1s cubic-bezier(0.3, 0, 0.2, 1) 0.35s both;
+}
+@keyframes land {
+  from {
+    left: var(--from);
+  }
+}
+@media (max-width: 699px) {
+  /* the track gets a line of its own under the numbers; the roles in the markup keep it a table */
+  .case-table,
+  .case-table thead,
+  .case-table tbody {
+    display: block;
+  }
+  .case-table tr {
+    display: grid;
+    grid-template-columns: 2.3em 4.1em 1fr 1fr;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .case-table thead tr {
+    border-bottom: 1.6px solid var(--ink);
+  }
+  .case-table tr > * {
+    height: auto;
+    padding: 5px 0 0;
+    border: 0;
+    font-size: 16px;
+  }
+  .case-table thead tr > * {
+    padding: 0 0 4px;
+    border: 0;
+  }
+  .case-table .by {
+    width: auto;
+  }
+  .case-table .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    height: 28px;
+  }
+  .case-table .track-head {
+    display: none;
+  }
+}
+.case-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 14px 0 0;
+}
+.hits {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hits i {
+  position: static;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-width: 2.4px;
+}
+.hits .hit {
+  background: radial-gradient(circle, var(--after) 0 3px, transparent 3.6px);
+}

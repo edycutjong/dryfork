@@ -425,3 +425,47 @@ const LAST_SLIDE: Shape = {
 }
 export const show = (r: Report) => still(river(r, { shape: SHOW }))
 export const lastSlide = (r: Report) => still(river(r, { shape: LAST_SLIDE }))
+
+// ---- one change an owner really made: what the fork paid, slot by slot, against mainnet's own record
+
+export interface OwnerCase {
+  row: string
+  netuid: number
+  subnetName: string
+  proof: { block: number; entries: number; equal: number; realChange: { call: number; text: string } }
+  slotsMoved: number[]
+  sameAsMainnet: number
+  paidSlots: number
+  slots: { uid: number; without: number; with: number; mainnet: number }[]
+}
+
+/** the whole pay, to its last digit: nine places of alpha, the first four as large as the rest of the table */
+const digits = (x: number) => {
+  const [, head, tail] = /^(\d+\.\d{4})(\d{5})$/.exec(x.toFixed(9))!
+  return `${head}<small>${tail}</small>`
+}
+/**
+ * The line is the pay under the old setting. The dot is what the fork paid with the owner's change made again, the ring
+ * is what mainnet paid. A dot that missed its ring would stand beside it.
+ */
+export function ownerCase(c: OwnerCase, most = 8): string {
+  const move = (after: number, before: number) => (before ? 100 * (after / before - 1) : 0)
+  const all = c.slots.flatMap((s) => [move(s.with, s.without), move(s.mainnet, s.without)])
+  const [low, high] = [Math.min(-2, ...all), Math.max(2, ...all)]
+  const at = (percent: number) => (6 + (88 * (percent - low)) / (high - low)).toFixed(2)
+  const says = (p: number) => (Math.abs(p) < 0.05 ? '0.0%' : `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(1)}%`)
+  const rows = c.slots.slice(0, most).map((s) => {
+    const [fork, real] = [move(s.with, s.without), move(s.mainnet, s.without)]
+    return `<tr role="row"><th role="rowheader" scope="row">${s.uid}</th><td class="track" aria-hidden="true"><i class="ring" style="left:${at(real)}%"></i><i class="dot" style="left:${at(fork)}%;--from:${at(0)}%"></i></td><td role="cell" class="by">${says(fork)}</td><td role="cell">${digits(s.with)}</td><td role="cell">${digits(s.mainnet)}</td></tr>`
+  })
+  const more = c.slots.slice(most)
+  const hits = more
+    .map(
+      (s) =>
+        `<i class="${s.with === s.mainnet ? 'hit' : 'miss'}" title="slot ${s.uid}: ${s.with} on the fork, ${s.mainnet} on mainnet"></i>`,
+    )
+    .join('')
+  const same = more.filter((s) => s.with === s.mainnet).length
+  return `<table role="table" class="case-table" style="--zero:${at(0)}%"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Slot</th><td class="track-head" aria-hidden="true"><span>before</span></td><th role="columnheader" scope="col">Change</th><th role="columnheader" scope="col">Fork paid</th><th role="columnheader" scope="col">Mainnet paid</th></tr></thead><tbody role="rowgroup">${rows.join('')}</tbody></table>
+<p class="case-more"><span class="hits" aria-hidden="true">${hits}</span> ${same} of ${more.length} more paid slots: the same, to the last digit.</p>`
+}

@@ -1,6 +1,8 @@
 import {
+  amount,
   banks,
   collar,
+  command as commandOf,
   escapeText,
   NARROW,
   NOT_IN_AN_EPOCH,
@@ -12,6 +14,7 @@ import {
   repeat,
   river,
   type SubnetFacts,
+  ss58,
   trust,
   WIDE,
 } from '@dryfork/core/view'
@@ -130,7 +133,7 @@ function label(text: string, f: SubnetFacts): string {
   const words: Record<string, string> = {
     epoch_consensus: `Consensus mode: ${value === 'null' ? 'Null instead of Yuma' : 'Yuma instead of Null'}`,
     activity_cutoff_factor: 'Activity cutoff at its minimum',
-    mechanism_split: 'Competitions share pay equally',
+    mechanism_split: 'Mechanisms share pay equally',
     yuma3_enabled: `Turn Yuma3 ${value}`,
   }
   return words[name!] ?? `${name} = ${value}`
@@ -221,7 +224,11 @@ function draw(read: Report, computed: string, stateOf?: string) {
           ...read,
           send: {
             ...read.send,
-            text: `As of ${date(stateOf)}, when the page's state was read: ${read.send.text}`,
+            // a day later the owner's wait and the freeze window may say something else
+            text:
+              Date.now() - Date.parse(stateOf) < 86_400_000
+                ? `As of ${date(stateOf)}, when the page's state was read: ${read.send.text}`
+                : `The page's state was read on ${date(stateOf)}, so it cannot say when mainnet takes this change. Tick "Use the newest epoch" and run it again: that asks the chain.`,
           },
         }
       : read
@@ -242,7 +249,55 @@ function draw(read: Report, computed: string, stateOf?: string) {
   $('next').innerHTML = nextLine(report)
   $('closing').innerHTML = repeat(report)
   document.title = `SN${report.netuid}: ${$('outcome').textContent} · Dryfork`
+  $('find').hidden = !report.slots.length
+  showSlot()
 }
+
+// ---- one slot: a miner or validator who opens a shared link looks for their own
+
+/** the slot asked for, by number or by hotkey, kept when another change is tried */
+let mine = ''
+function showSlot(jump = false) {
+  const said = $('found')
+  said.textContent = ''
+  if (!mine || !shown) return
+  const r = shown
+  const byKey = mine.startsWith('5')
+  const row = [...$('results').querySelectorAll<HTMLDetailsElement>('details.slot')].find(
+    (d) => (byKey ? d.dataset.hotkey : d.dataset.uid) === mine,
+  )
+  const slot = r.slots.find((x) => (byKey ? ss58(x.hotkey) === mine : String(x.uid) === mine))
+  if (!byKey && !(/^\d+$/.test(mine) && Number(mine) < r.slotCount)) {
+    said.textContent = `Subnet ${r.netuid} has slots 0 to ${r.slotCount - 1}.`
+    return
+  }
+  if (!slot) {
+    said.textContent = byKey
+      ? `No slot that is paid in this epoch has this hotkey.`
+      : `Slot ${mine} is paid nothing in this epoch, with or without the change.`
+    return
+  }
+  const pays = `${amount(slot.before)} → ${amount(slot.after)} alpha`
+  said.innerHTML = slot.moved
+    ? `Slot ${slot.uid}: <strong class="${slot.after < slot.before ? 'loses' : 'gains'}">${pays}</strong>`
+    : `Slot ${slot.uid}: ${pays}. This change does not move it by 1%.`
+  if (!row) return
+  for (let up = row.parentElement; up; up = up.parentElement)
+    if (up instanceof HTMLDetailsElement) up.open = true
+  row.open = true
+  row.classList.add('mine')
+  if (jump) row.scrollIntoView({ block: 'center', behavior: 'instant' })
+}
+$('find').addEventListener('submit', (e) => {
+  e.preventDefault()
+  for (const d of $('results').querySelectorAll('.mine')) d.classList.remove('mine')
+  mine = $<HTMLInputElement>('who').value.trim()
+  showSlot(true)
+  const q = new URLSearchParams(location.search)
+  if (mine && $('found').textContent) q.set('slot', mine)
+  else q.delete('slot')
+  history.replaceState(null, '', `?${q}`)
+})
 
 /** a change the chain refuses, or one with nothing to measure, is an answer too */
 function drawRefusal(text: string, error: { name: string; message: string }) {
@@ -601,6 +656,7 @@ for (const kind of ['pointerdown', 'keydown'])
 /** show the nightly file in place of the page's own when it is newer and the visitor has not started */
 async function freshen(netuid: number, change: string) {
   const there = (await nightly)[netuid]
+  if (linked === subnet.built?.block) return
   if (!there || !subnet.built || subnet.netuid !== netuid || there.builtAt <= subnet.built.builtAt) return
   if (touched || pending || loading) return
   const read = await bundledSubnet(netuid, FRESH).catch(() => null)
@@ -613,6 +669,16 @@ async function freshen(netuid: number, change: string) {
     showKind()
     showBuilt(change)
   }
+}
+
+/** the epoch a link was made on */
+let linked: number | undefined
+/** the page holds one epoch of each subnet, and an older link may name another */
+function tellEpoch() {
+  if (!linked || !shown || shown.epochBlock === linked) return
+  notice(
+    `This link was made on epoch ${n(linked)}. The page now holds epoch ${n(shown.epochBlock)}, so the numbers can differ. For the epoch of the link: <code>${escapeText(commandOf({ ...shown, epochBlock: linked }))}</code>`,
+  )
 }
 
 /** the change a link brought for a subnet that is still being read from the node */
@@ -629,7 +695,9 @@ async function choose(netuid: number, change?: string) {
   try {
     const there = (await Promise.race([nightly, new Promise<undefined>((r) => setTimeout(r, 300))]))?.[netuid]
     subnet = await bundledSubnet(netuid)
-    if (there && there.builtAt > subnet.built!.builtAt)
+    // a link that names this epoch keeps it, also when a newer one is there
+    const named = linked === subnet.built!.block
+    if (there && !named && there.builtAt > subnet.built!.builtAt)
       subnet = await bundledSubnet(netuid, FRESH).catch(() => subnet)
   } catch (e) {
     return notice(
@@ -677,7 +745,9 @@ function remember(change: string, live: boolean) {
   const q = new URLSearchParams({
     subnet: String(subnet.netuid),
     change: change.replace(/^--/, ''),
-    ...(live && { newest: '1' }),
+    // whoever opens the link should read the same epoch, or be told that it is another one
+    ...(live ? { newest: '1' } : subnet.built && { block: String(subnet.built.block) }),
+    ...(mine && { slot: mine }),
   })
   history.replaceState(null, '', `?${q}`)
 }
@@ -830,10 +900,14 @@ for (const width of [narrow, wide])
 const q = new URLSearchParams(location.search)
 const first = Number(q.get('subnet')) || BUNDLED[0]!
 const change = q.get('change') ? `--${q.get('change')}` : undefined
+linked = Number(q.get('block')) || undefined
+mine = /^(\d{1,4}|5[1-9A-HJ-NP-Za-km-z]{47})$/.exec(q.get('slot') ?? '')?.[0] ?? ''
+$<HTMLInputElement>('who').value = mine
 buildButtons()
   .then(async () => {
     if (BUNDLED.includes(first)) {
       await choose(first, change)
+      tellEpoch()
       // the ready answer comes first; pressing Run then asks for the newest epoch, as the one who sent the link did
       $<HTMLInputElement>('live').checked = q.get('newest') === '1'
     } else {

@@ -441,7 +441,10 @@ var init_store = __esm({
           await this.loadKeys([key2]);
           if (!this.kv.has(key2) && this.covering(key2)) return null;
           if (this.kv.get(key2) === void 0)
-            throw new OfflineRead(`the snapshot does not hold the key ${key2}, and the network is off`, key2);
+            throw new OfflineRead(
+              this.guard.partial ? `the snapshot does not hold the key ${key2}, and the network is off` : `the value of the key ${key2} was never read, so it is not known`,
+              key2
+            );
         } catch (e) {
           this.failures.push(e);
           throw e;
@@ -895,12 +898,12 @@ function parseChange(text2) {
   const m = /^--(set|split|silence|stake|weights)[ =]([\s\S]+)$/.exec(text2.trim());
   if (!m) throw new Usage(`not a change: "${text2}"`);
   const body = m[2].trim();
-  const clean = `--${m[1]} ${body}`;
-  if (m[1] === "set") return parseSetting(clean, body);
-  if (m[1] === "split") return parseSplit(clean, body);
-  if (m[1] === "stake") return parseStake(clean, body);
-  if (m[1] === "weights") return parseWeights(clean, body);
-  return { kind: "silence", text: clean, uid: parseSlot("--silence", body) };
+  const clean2 = `--${m[1]} ${body}`;
+  if (m[1] === "set") return parseSetting(clean2, body);
+  if (m[1] === "split") return parseSplit(clean2, body);
+  if (m[1] === "stake") return parseStake(clean2, body);
+  if (m[1] === "weights") return parseWeights(clean2, body);
+  return { kind: "silence", text: clean2, uid: parseSlot("--silence", body) };
 }
 var SPLIT_PARTS, bad, oneOf, onOff, whole, list, pair, setting, ALL, VALIDATORS, SETTINGS, NOT_IN_AN_EPOCH, parseSetting, parseSplit, parseSlot, parseStake, parseWeights;
 var init_change = __esm({
@@ -1585,8 +1588,8 @@ var init_epochs = __esm({
     init_keys();
     key = (name2, netuid) => u8aToHex4(mapPrefix("SubtensorModule", name2)) + (netuid === void 0 ? "" : u8aToHex4(u16le(netuid)).slice(2));
     plainText = (text2, max = 60) => {
-      const clean = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replace(/:(?=:)/g, ": ").trim();
-      return clean.length > max ? `${clean.slice(0, max - 1)}\u2026` : clean;
+      const clean2 = [...text2].filter((c) => !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/.test(c)).join("").replace(/:(?=:)/g, ": ").trim();
+      return clean2.length > max ? `${clean2.slice(0, max - 1)}\u2026` : clean2;
     };
   }
 });
@@ -2518,6 +2521,10 @@ var init_real_cases = __esm({
         cases: 1,
         equal: 1
       },
+      mechanism_split: {
+        cases: 4,
+        equal: 4
+      },
       split: {
         cases: 54,
         equal: 54,
@@ -2697,7 +2704,7 @@ function describeReport(r, { max = 12 } = {}) {
     line("mode", `rewind: this epoch, run again (${how})`);
     line(
       "pot",
-      `mainnet's own ${pot.blocks} blocks${pot.blocks < pot.of ? `, fewer than a tempo of ${pot.of}` : ""}${pot.dividedAgain ? ", divided again by the new split" : ""}`
+      `mainnet's own ${pot.blocks} blocks${pot.blocks < pot.of ? `, fewer than a tempo of ${pot.of}` : ""}${pot.dividedAgain ? ", divided again by the new split: this one step is dryfork's own rule, the epoch after it is the chain's" : ""}`
     );
   }
   if (pot.split)
@@ -2720,6 +2727,7 @@ function describeReport(r, { max = 12 } = {}) {
     line("last epoch", `block ${r.tempo.startedAfter}, run again: ${controlText(r.control)}`);
   } else line("unchanged", controlText(r.control));
   line("changed", r.change.realCase.text);
+  if (THROUGH_BONDS.has(settingName(r.change.text))) line("one epoch", ONE_STEP);
   line("edits we made", r.edits.length ? "" : "none");
   for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`);
   if (r.send) line("sending it", r.send.text);
@@ -2728,7 +2736,7 @@ function describeReport(r, { max = 12 } = {}) {
   out.push("", `Next: ${r.next}`);
   return out.join("\n");
 }
-var plural, amount, potNotFull, percentText, byAlpha, losers, winners, slightly, overLimit, potsMoved, refusedNow, whatToDo, shown;
+var plural, amount, potNotFull, percentText, byAlpha, losers, winners, slightly, THROUGH_BONDS, ONE_STEP, settingName, overLimit, potsMoved, refusedNow, whatToDo, shown;
 var init_report = __esm({
   "core/src/report.ts"() {
     "use strict";
@@ -2743,6 +2751,16 @@ var init_report = __esm({
     slightly = (r, way) => r.slots.filter(
       (s) => !s.moved && Math.max(s.before, s.after) >= movedFloor(r) && (way === "down" ? s.before - s.after : s.after - s.before) > DUST
     );
+    THROUGH_BONDS = /* @__PURE__ */ new Set([
+      "yuma3_enabled",
+      "liquid_alpha_enabled",
+      "liquid_alpha_consensus_mode",
+      "alpha_values",
+      "bonds_moving_avg",
+      "bonds_penalty"
+    ]);
+    ONE_STEP = "It works through bonds, which move one step an epoch: this is the first epoch after it, not where pay settles.";
+    settingName = (text2) => /^--set[ =](\w+)=/.exec(text2)?.[1] ?? "";
     overLimit = (r, limit) => [...losers(r), ...slightly(r, "down")].filter((s) => s.pct !== null && s.pct < -limit);
     potsMoved = (r) => {
       if (!r.fill) return [];
@@ -3341,6 +3359,7 @@ async function proveChange(row, o = {}) {
       changedEntries
     },
     slots: (await slotReports(netuid, without, withIt)).filter((s) => s.moved),
+    sides: { without, withIt },
     loadSeconds,
     seconds: (Date.now() - started) / 1e3,
     requests: guard.requests,
@@ -3647,6 +3666,13 @@ async function openSnapshot(m, file) {
     );
   return unpack(await through(file, new DecompressionStream("gzip")));
 }
+async function addRuntime(m, s, wasm) {
+  if (m.wasmSha256 && await sha256Hex(wasm) !== m.wasmSha256)
+    throw new Integrity(`the runtime file for spec ${m.spec} is not the one this snapshot was made with`);
+  const code2 = u8aToHex8(wasm);
+  for (const [hash, state] of s.states)
+    if (hash !== m.blockHash && !state.kv.has(RUNTIME_CODE)) state.kv.set(RUNTIME_CODE, code2);
+}
 async function verifySnapshot(s, m, guard, { sample = 200, random = Math.random } = {}) {
   const different = [];
   const check = async (hash, keys) => {
@@ -3722,6 +3748,7 @@ var init_snapshot = __esm({
       /** the same content, in front of a node: what it lacks is read there */
       over(node, live = true) {
         const s = new _Snapshot({ ...node && { node }, live });
+        s.partial = this.partial && !node;
         for (const [k, v] of this.states) s.states.set(k, v);
         for (const [k, v] of this.answers) s.answers.set(k, v);
         return s;
@@ -4175,6 +4202,684 @@ var init_upgrade = __esm({
   }
 });
 
+// node_modules/@noble/hashes/esm/utils.js
+function isBytes(a) {
+  return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
+}
+function anumber(n2) {
+  if (!Number.isSafeInteger(n2) || n2 < 0)
+    throw new Error("positive integer expected, got " + n2);
+}
+function abytes(b, ...lengths) {
+  if (!isBytes(b))
+    throw new Error("Uint8Array expected");
+  if (lengths.length > 0 && !lengths.includes(b.length))
+    throw new Error("Uint8Array expected of length " + lengths + ", got length=" + b.length);
+}
+function aexists(instance, checkFinished = true) {
+  if (instance.destroyed)
+    throw new Error("Hash instance has been destroyed");
+  if (checkFinished && instance.finished)
+    throw new Error("Hash#digest() has already been called");
+}
+function aoutput(out, instance) {
+  abytes(out);
+  const min = instance.outputLen;
+  if (out.length < min) {
+    throw new Error("digestInto() expects output buffer of length at least " + min);
+  }
+}
+function u32(arr) {
+  return new Uint32Array(arr.buffer, arr.byteOffset, Math.floor(arr.byteLength / 4));
+}
+function clean(...arrays) {
+  for (let i = 0; i < arrays.length; i++) {
+    arrays[i].fill(0);
+  }
+}
+function byteSwap(word) {
+  return word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
+}
+function byteSwap32(arr) {
+  for (let i = 0; i < arr.length; i++) {
+    arr[i] = byteSwap(arr[i]);
+  }
+  return arr;
+}
+function utf8ToBytes(str) {
+  if (typeof str !== "string")
+    throw new Error("string expected");
+  return new Uint8Array(new TextEncoder().encode(str));
+}
+function toBytes(data) {
+  if (typeof data === "string")
+    data = utf8ToBytes(data);
+  abytes(data);
+  return data;
+}
+function createOptHasher(hashCons) {
+  const hashC = (msg, opts) => hashCons(opts).update(toBytes(msg)).digest();
+  const tmp = hashCons({});
+  hashC.outputLen = tmp.outputLen;
+  hashC.blockLen = tmp.blockLen;
+  hashC.create = (opts) => hashCons(opts);
+  return hashC;
+}
+var isLE, swap8IfBE, swap32IfBE, Hash;
+var init_utils = __esm({
+  "node_modules/@noble/hashes/esm/utils.js"() {
+    isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
+    swap8IfBE = isLE ? (n2) => n2 : (n2) => byteSwap(n2);
+    swap32IfBE = isLE ? (u) => u : byteSwap32;
+    Hash = class {
+    };
+  }
+});
+
+// node_modules/@noble/hashes/esm/_blake.js
+var BSIGMA;
+var init_blake = __esm({
+  "node_modules/@noble/hashes/esm/_blake.js"() {
+    BSIGMA = /* @__PURE__ */ Uint8Array.from([
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      14,
+      10,
+      4,
+      8,
+      9,
+      15,
+      13,
+      6,
+      1,
+      12,
+      0,
+      2,
+      11,
+      7,
+      5,
+      3,
+      11,
+      8,
+      12,
+      0,
+      5,
+      2,
+      15,
+      13,
+      10,
+      14,
+      3,
+      6,
+      7,
+      1,
+      9,
+      4,
+      7,
+      9,
+      3,
+      1,
+      13,
+      12,
+      11,
+      14,
+      2,
+      6,
+      5,
+      10,
+      4,
+      0,
+      15,
+      8,
+      9,
+      0,
+      5,
+      7,
+      2,
+      4,
+      10,
+      15,
+      14,
+      1,
+      11,
+      12,
+      6,
+      8,
+      3,
+      13,
+      2,
+      12,
+      6,
+      10,
+      0,
+      11,
+      8,
+      3,
+      4,
+      13,
+      7,
+      5,
+      15,
+      14,
+      1,
+      9,
+      12,
+      5,
+      1,
+      15,
+      14,
+      13,
+      4,
+      10,
+      0,
+      7,
+      6,
+      3,
+      9,
+      2,
+      8,
+      11,
+      13,
+      11,
+      7,
+      14,
+      12,
+      1,
+      3,
+      9,
+      5,
+      0,
+      15,
+      4,
+      8,
+      6,
+      2,
+      10,
+      6,
+      15,
+      14,
+      9,
+      11,
+      3,
+      0,
+      8,
+      12,
+      2,
+      13,
+      7,
+      1,
+      4,
+      10,
+      5,
+      10,
+      2,
+      8,
+      4,
+      7,
+      6,
+      1,
+      5,
+      15,
+      11,
+      9,
+      14,
+      3,
+      12,
+      13,
+      0,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      14,
+      10,
+      4,
+      8,
+      9,
+      15,
+      13,
+      6,
+      1,
+      12,
+      0,
+      2,
+      11,
+      7,
+      5,
+      3,
+      // Blake1, unused in others
+      11,
+      8,
+      12,
+      0,
+      5,
+      2,
+      15,
+      13,
+      10,
+      14,
+      3,
+      6,
+      7,
+      1,
+      9,
+      4,
+      7,
+      9,
+      3,
+      1,
+      13,
+      12,
+      11,
+      14,
+      2,
+      6,
+      5,
+      10,
+      4,
+      0,
+      15,
+      8,
+      9,
+      0,
+      5,
+      7,
+      2,
+      4,
+      10,
+      15,
+      14,
+      1,
+      11,
+      12,
+      6,
+      8,
+      3,
+      13,
+      2,
+      12,
+      6,
+      10,
+      0,
+      11,
+      8,
+      3,
+      4,
+      13,
+      7,
+      5,
+      15,
+      14,
+      1,
+      9
+    ]);
+  }
+});
+
+// node_modules/@noble/hashes/esm/_u64.js
+function fromBig(n2, le = false) {
+  if (le)
+    return { h: Number(n2 & U32_MASK64), l: Number(n2 >> _32n & U32_MASK64) };
+  return { h: Number(n2 >> _32n & U32_MASK64) | 0, l: Number(n2 & U32_MASK64) | 0 };
+}
+function add(Ah, Al, Bh, Bl) {
+  const l = (Al >>> 0) + (Bl >>> 0);
+  return { h: Ah + Bh + (l / 2 ** 32 | 0) | 0, l: l | 0 };
+}
+var U32_MASK64, _32n, rotrSH, rotrSL, rotrBH, rotrBL, rotr32H, rotr32L, add3L, add3H;
+var init_u64 = __esm({
+  "node_modules/@noble/hashes/esm/_u64.js"() {
+    U32_MASK64 = /* @__PURE__ */ BigInt(2 ** 32 - 1);
+    _32n = /* @__PURE__ */ BigInt(32);
+    rotrSH = (h, l, s) => h >>> s | l << 32 - s;
+    rotrSL = (h, l, s) => h << 32 - s | l >>> s;
+    rotrBH = (h, l, s) => h << 64 - s | l >>> s - 32;
+    rotrBL = (h, l, s) => h >>> s - 32 | l << 64 - s;
+    rotr32H = (_h, l) => l;
+    rotr32L = (h, _l) => h;
+    add3L = (Al, Bl, Cl) => (Al >>> 0) + (Bl >>> 0) + (Cl >>> 0);
+    add3H = (low, Ah, Bh, Ch) => Ah + Bh + Ch + (low / 2 ** 32 | 0) | 0;
+  }
+});
+
+// node_modules/@noble/hashes/esm/blake2.js
+function G1b(a, b, c, d, msg, x) {
+  const Xl = msg[x], Xh = msg[x + 1];
+  let Al = BBUF[2 * a], Ah = BBUF[2 * a + 1];
+  let Bl = BBUF[2 * b], Bh = BBUF[2 * b + 1];
+  let Cl = BBUF[2 * c], Ch = BBUF[2 * c + 1];
+  let Dl = BBUF[2 * d], Dh = BBUF[2 * d + 1];
+  let ll = add3L(Al, Bl, Xl);
+  Ah = add3H(ll, Ah, Bh, Xh);
+  Al = ll | 0;
+  ({ Dh, Dl } = { Dh: Dh ^ Ah, Dl: Dl ^ Al });
+  ({ Dh, Dl } = { Dh: rotr32H(Dh, Dl), Dl: rotr32L(Dh, Dl) });
+  ({ h: Ch, l: Cl } = add(Ch, Cl, Dh, Dl));
+  ({ Bh, Bl } = { Bh: Bh ^ Ch, Bl: Bl ^ Cl });
+  ({ Bh, Bl } = { Bh: rotrSH(Bh, Bl, 24), Bl: rotrSL(Bh, Bl, 24) });
+  BBUF[2 * a] = Al, BBUF[2 * a + 1] = Ah;
+  BBUF[2 * b] = Bl, BBUF[2 * b + 1] = Bh;
+  BBUF[2 * c] = Cl, BBUF[2 * c + 1] = Ch;
+  BBUF[2 * d] = Dl, BBUF[2 * d + 1] = Dh;
+}
+function G2b(a, b, c, d, msg, x) {
+  const Xl = msg[x], Xh = msg[x + 1];
+  let Al = BBUF[2 * a], Ah = BBUF[2 * a + 1];
+  let Bl = BBUF[2 * b], Bh = BBUF[2 * b + 1];
+  let Cl = BBUF[2 * c], Ch = BBUF[2 * c + 1];
+  let Dl = BBUF[2 * d], Dh = BBUF[2 * d + 1];
+  let ll = add3L(Al, Bl, Xl);
+  Ah = add3H(ll, Ah, Bh, Xh);
+  Al = ll | 0;
+  ({ Dh, Dl } = { Dh: Dh ^ Ah, Dl: Dl ^ Al });
+  ({ Dh, Dl } = { Dh: rotrSH(Dh, Dl, 16), Dl: rotrSL(Dh, Dl, 16) });
+  ({ h: Ch, l: Cl } = add(Ch, Cl, Dh, Dl));
+  ({ Bh, Bl } = { Bh: Bh ^ Ch, Bl: Bl ^ Cl });
+  ({ Bh, Bl } = { Bh: rotrBH(Bh, Bl, 63), Bl: rotrBL(Bh, Bl, 63) });
+  BBUF[2 * a] = Al, BBUF[2 * a + 1] = Ah;
+  BBUF[2 * b] = Bl, BBUF[2 * b + 1] = Bh;
+  BBUF[2 * c] = Cl, BBUF[2 * c + 1] = Ch;
+  BBUF[2 * d] = Dl, BBUF[2 * d + 1] = Dh;
+}
+function checkBlake2Opts(outputLen, opts = {}, keyLen, saltLen, persLen) {
+  anumber(keyLen);
+  if (outputLen < 0 || outputLen > keyLen)
+    throw new Error("outputLen bigger than keyLen");
+  const { key: key2, salt, personalization } = opts;
+  if (key2 !== void 0 && (key2.length < 1 || key2.length > keyLen))
+    throw new Error("key length must be undefined or 1.." + keyLen);
+  if (salt !== void 0 && salt.length !== saltLen)
+    throw new Error("salt must be undefined or " + saltLen);
+  if (personalization !== void 0 && personalization.length !== persLen)
+    throw new Error("personalization must be undefined or " + persLen);
+}
+var B2B_IV, BBUF, BLAKE2, BLAKE2b, blake2b;
+var init_blake2 = __esm({
+  "node_modules/@noble/hashes/esm/blake2.js"() {
+    init_blake();
+    init_u64();
+    init_utils();
+    B2B_IV = /* @__PURE__ */ Uint32Array.from([
+      4089235720,
+      1779033703,
+      2227873595,
+      3144134277,
+      4271175723,
+      1013904242,
+      1595750129,
+      2773480762,
+      2917565137,
+      1359893119,
+      725511199,
+      2600822924,
+      4215389547,
+      528734635,
+      327033209,
+      1541459225
+    ]);
+    BBUF = /* @__PURE__ */ new Uint32Array(32);
+    BLAKE2 = class extends Hash {
+      constructor(blockLen, outputLen) {
+        super();
+        this.finished = false;
+        this.destroyed = false;
+        this.length = 0;
+        this.pos = 0;
+        anumber(blockLen);
+        anumber(outputLen);
+        this.blockLen = blockLen;
+        this.outputLen = outputLen;
+        this.buffer = new Uint8Array(blockLen);
+        this.buffer32 = u32(this.buffer);
+      }
+      update(data) {
+        aexists(this);
+        data = toBytes(data);
+        abytes(data);
+        const { blockLen, buffer, buffer32 } = this;
+        const len = data.length;
+        const offset = data.byteOffset;
+        const buf = data.buffer;
+        for (let pos = 0; pos < len; ) {
+          if (this.pos === blockLen) {
+            swap32IfBE(buffer32);
+            this.compress(buffer32, 0, false);
+            swap32IfBE(buffer32);
+            this.pos = 0;
+          }
+          const take = Math.min(blockLen - this.pos, len - pos);
+          const dataOffset = offset + pos;
+          if (take === blockLen && !(dataOffset % 4) && pos + take < len) {
+            const data32 = new Uint32Array(buf, dataOffset, Math.floor((len - pos) / 4));
+            swap32IfBE(data32);
+            for (let pos32 = 0; pos + blockLen < len; pos32 += buffer32.length, pos += blockLen) {
+              this.length += blockLen;
+              this.compress(data32, pos32, false);
+            }
+            swap32IfBE(data32);
+            continue;
+          }
+          buffer.set(data.subarray(pos, pos + take), this.pos);
+          this.pos += take;
+          this.length += take;
+          pos += take;
+        }
+        return this;
+      }
+      digestInto(out) {
+        aexists(this);
+        aoutput(out, this);
+        const { pos, buffer32 } = this;
+        this.finished = true;
+        clean(this.buffer.subarray(pos));
+        swap32IfBE(buffer32);
+        this.compress(buffer32, 0, true);
+        swap32IfBE(buffer32);
+        const out32 = u32(out);
+        this.get().forEach((v, i) => out32[i] = swap8IfBE(v));
+      }
+      digest() {
+        const { buffer, outputLen } = this;
+        this.digestInto(buffer);
+        const res = buffer.slice(0, outputLen);
+        this.destroy();
+        return res;
+      }
+      _cloneInto(to) {
+        const { buffer, length, finished: finished2, destroyed, outputLen, pos } = this;
+        to || (to = new this.constructor({ dkLen: outputLen }));
+        to.set(...this.get());
+        to.buffer.set(buffer);
+        to.destroyed = destroyed;
+        to.finished = finished2;
+        to.length = length;
+        to.pos = pos;
+        to.outputLen = outputLen;
+        return to;
+      }
+      clone() {
+        return this._cloneInto();
+      }
+    };
+    BLAKE2b = class extends BLAKE2 {
+      constructor(opts = {}) {
+        const olen = opts.dkLen === void 0 ? 64 : opts.dkLen;
+        super(128, olen);
+        this.v0l = B2B_IV[0] | 0;
+        this.v0h = B2B_IV[1] | 0;
+        this.v1l = B2B_IV[2] | 0;
+        this.v1h = B2B_IV[3] | 0;
+        this.v2l = B2B_IV[4] | 0;
+        this.v2h = B2B_IV[5] | 0;
+        this.v3l = B2B_IV[6] | 0;
+        this.v3h = B2B_IV[7] | 0;
+        this.v4l = B2B_IV[8] | 0;
+        this.v4h = B2B_IV[9] | 0;
+        this.v5l = B2B_IV[10] | 0;
+        this.v5h = B2B_IV[11] | 0;
+        this.v6l = B2B_IV[12] | 0;
+        this.v6h = B2B_IV[13] | 0;
+        this.v7l = B2B_IV[14] | 0;
+        this.v7h = B2B_IV[15] | 0;
+        checkBlake2Opts(olen, opts, 64, 16, 16);
+        let { key: key2, personalization, salt } = opts;
+        let keyLength = 0;
+        if (key2 !== void 0) {
+          key2 = toBytes(key2);
+          keyLength = key2.length;
+        }
+        this.v0l ^= this.outputLen | keyLength << 8 | 1 << 16 | 1 << 24;
+        if (salt !== void 0) {
+          salt = toBytes(salt);
+          const slt = u32(salt);
+          this.v4l ^= swap8IfBE(slt[0]);
+          this.v4h ^= swap8IfBE(slt[1]);
+          this.v5l ^= swap8IfBE(slt[2]);
+          this.v5h ^= swap8IfBE(slt[3]);
+        }
+        if (personalization !== void 0) {
+          personalization = toBytes(personalization);
+          const pers = u32(personalization);
+          this.v6l ^= swap8IfBE(pers[0]);
+          this.v6h ^= swap8IfBE(pers[1]);
+          this.v7l ^= swap8IfBE(pers[2]);
+          this.v7h ^= swap8IfBE(pers[3]);
+        }
+        if (key2 !== void 0) {
+          const tmp = new Uint8Array(this.blockLen);
+          tmp.set(key2);
+          this.update(tmp);
+        }
+      }
+      // prettier-ignore
+      get() {
+        let { v0l, v0h, v1l, v1h, v2l, v2h, v3l, v3h, v4l, v4h, v5l, v5h, v6l, v6h, v7l, v7h } = this;
+        return [v0l, v0h, v1l, v1h, v2l, v2h, v3l, v3h, v4l, v4h, v5l, v5h, v6l, v6h, v7l, v7h];
+      }
+      // prettier-ignore
+      set(v0l, v0h, v1l, v1h, v2l, v2h, v3l, v3h, v4l, v4h, v5l, v5h, v6l, v6h, v7l, v7h) {
+        this.v0l = v0l | 0;
+        this.v0h = v0h | 0;
+        this.v1l = v1l | 0;
+        this.v1h = v1h | 0;
+        this.v2l = v2l | 0;
+        this.v2h = v2h | 0;
+        this.v3l = v3l | 0;
+        this.v3h = v3h | 0;
+        this.v4l = v4l | 0;
+        this.v4h = v4h | 0;
+        this.v5l = v5l | 0;
+        this.v5h = v5h | 0;
+        this.v6l = v6l | 0;
+        this.v6h = v6h | 0;
+        this.v7l = v7l | 0;
+        this.v7h = v7h | 0;
+      }
+      compress(msg, offset, isLast) {
+        this.get().forEach((v, i) => BBUF[i] = v);
+        BBUF.set(B2B_IV, 16);
+        let { h, l } = fromBig(BigInt(this.length));
+        BBUF[24] = B2B_IV[8] ^ l;
+        BBUF[25] = B2B_IV[9] ^ h;
+        if (isLast) {
+          BBUF[28] = ~BBUF[28];
+          BBUF[29] = ~BBUF[29];
+        }
+        let j = 0;
+        const s = BSIGMA;
+        for (let i = 0; i < 12; i++) {
+          G1b(0, 4, 8, 12, msg, offset + 2 * s[j++]);
+          G2b(0, 4, 8, 12, msg, offset + 2 * s[j++]);
+          G1b(1, 5, 9, 13, msg, offset + 2 * s[j++]);
+          G2b(1, 5, 9, 13, msg, offset + 2 * s[j++]);
+          G1b(2, 6, 10, 14, msg, offset + 2 * s[j++]);
+          G2b(2, 6, 10, 14, msg, offset + 2 * s[j++]);
+          G1b(3, 7, 11, 15, msg, offset + 2 * s[j++]);
+          G2b(3, 7, 11, 15, msg, offset + 2 * s[j++]);
+          G1b(0, 5, 10, 15, msg, offset + 2 * s[j++]);
+          G2b(0, 5, 10, 15, msg, offset + 2 * s[j++]);
+          G1b(1, 6, 11, 12, msg, offset + 2 * s[j++]);
+          G2b(1, 6, 11, 12, msg, offset + 2 * s[j++]);
+          G1b(2, 7, 8, 13, msg, offset + 2 * s[j++]);
+          G2b(2, 7, 8, 13, msg, offset + 2 * s[j++]);
+          G1b(3, 4, 9, 14, msg, offset + 2 * s[j++]);
+          G2b(3, 4, 9, 14, msg, offset + 2 * s[j++]);
+        }
+        this.v0l ^= BBUF[0] ^ BBUF[16];
+        this.v0h ^= BBUF[1] ^ BBUF[17];
+        this.v1l ^= BBUF[2] ^ BBUF[18];
+        this.v1h ^= BBUF[3] ^ BBUF[19];
+        this.v2l ^= BBUF[4] ^ BBUF[20];
+        this.v2h ^= BBUF[5] ^ BBUF[21];
+        this.v3l ^= BBUF[6] ^ BBUF[22];
+        this.v3h ^= BBUF[7] ^ BBUF[23];
+        this.v4l ^= BBUF[8] ^ BBUF[24];
+        this.v4h ^= BBUF[9] ^ BBUF[25];
+        this.v5l ^= BBUF[10] ^ BBUF[26];
+        this.v5h ^= BBUF[11] ^ BBUF[27];
+        this.v6l ^= BBUF[12] ^ BBUF[28];
+        this.v6h ^= BBUF[13] ^ BBUF[29];
+        this.v7l ^= BBUF[14] ^ BBUF[30];
+        this.v7h ^= BBUF[15] ^ BBUF[31];
+        clean(BBUF);
+      }
+      destroy() {
+        this.destroyed = true;
+        clean(this.buffer32);
+        this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      }
+    };
+    blake2b = /* @__PURE__ */ createOptHasher((opts) => new BLAKE2b(opts));
+  }
+});
+
+// core/src/view/ss58.ts
+function ss58(hex2) {
+  const key2 = Uint8Array.from(hex2.slice(2).match(/../g) ?? [], (b) => Number.parseInt(b, 16));
+  const body = Uint8Array.from([PREFIX, ...key2]);
+  const check = blake2b(Uint8Array.from([...WORD, ...body]), { dkLen: 64 }).slice(0, 2);
+  let x = [...body, ...check].reduce((sum2, b) => sum2 * 256n + BigInt(b), 0n);
+  let out = "";
+  for (; x > 0n; x /= 58n) out = ALPHABET[Number(x % 58n)] + out;
+  return out;
+}
+var ALPHABET, PREFIX, WORD;
+var init_ss58 = __esm({
+  "core/src/view/ss58.ts"() {
+    "use strict";
+    init_blake2();
+    ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    PREFIX = 42;
+    WORD = new TextEncoder().encode("SS58PRE");
+  }
+});
+
 // core/src/view/text.ts
 var escapeText;
 var init_text = __esm({
@@ -4204,13 +4909,13 @@ function opened(s) {
   const mechs = s.mech.map(
     (m) => `<tr><th>miner pay, mechanism ${m.id}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : "")}`
   ).join("");
-  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
+  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(ss58(s.hotkey))}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
 }
 function slotRow(s, max, sharesOnly) {
   const d = s.after - s.before;
   const width = Math.max(3, Math.round(Math.abs(d) / (max || 1) * 100));
   const way = d < 0 ? "loses" : "gains";
-  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`;
+  return `<details class="slot ${way}" data-uid="${s.uid}" data-hotkey="${escapeText(ss58(s.hotkey))}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`;
 }
 function list2(title, cls, slots, max, limit, sharesOnly) {
   const first = slots.slice(0, limit);
@@ -4224,13 +4929,31 @@ function pots(r) {
   const line = (w) => `<strong>${Math.abs(w.after - w.before) < MOVED_ALPHA ? paid(w.before) : `${paid(w.before)} \u2192 ${paid(w.after)}`}</strong>`;
   if ([t.miners, t.validators, t.owner].every((w) => Math.abs(w.after - w.before) < MOVED_ALPHA)) return "";
   const root = { before: r.pot.control.root, after: r.pot.changed.root };
+  const never = neverPaid(r);
   const cells = [
     `miners ${line(t.miners)}`,
     ...t.withheld.before || t.withheld.after ? [`nobody ${line(t.withheld)}`] : [],
-    `validators ${line(t.validators)}, of which for root stake ${line(root)}`,
-    `owner ${line(t.owner)}`
+    `validators ${line(t.validators)}`,
+    `owner ${line(t.owner)}`,
+    ...never >= MOVED_ALPHA ? [
+      `never paid <strong>${paid(never)}</strong>, ${Number((t.neverPaidPercent ?? 0).toFixed(1))}% of the output`
+    ] : []
   ];
-  return `<p class="pots">Alpha paid in this epoch: ${cells.map((c) => `<span>${c}</span>`).join("")}</p>`;
+  const parents = t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA ? `Of the validators\u2019 part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists below cannot show it. ${line(root)} is for root stake.` : `Of the validators\u2019 part, ${line(root)} is for root stake.`;
+  return `<p class="pots">Alpha in this epoch: ${cells.map((c) => `<span>${c}</span>`).join("")}</p><p class="tail">${parents}${rootFirst(r)}</p>`;
+}
+function neverPaid(r) {
+  const t = r.totals;
+  const part = (t.neverPaidPercent ?? 0) / 100;
+  const given = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
+  return part > 0 && part < 1 ? given * part / (1 - part) : 0;
+}
+function rootFirst(r) {
+  const [was, now] = [r.pot.control, r.pot.changed];
+  const times = now.validator / was.validator;
+  if (r.change.kind !== "split" || !(times >= 5 || times <= 0.2)) return "";
+  if (Math.abs(was.root - now.root) >= MOVED_ALPHA) return "";
+  return ` Root is paid first, the same on both sides. What is left for stake on the subnet itself goes from <strong>${paid(was.validator)} to ${paid(now.validator)}</strong>, and that is why a validator paid for its own stake moves so far.`;
 }
 function banks(r, { limit = 8 } = {}) {
   const up2 = winners(r);
@@ -4248,7 +4971,7 @@ function trust(r) {
   const bad2 = r.control.misses.length > 0;
   const t = r.totals;
   const held = t.withheld.before || t.withheld.after ? `held back from the owner's own slots ${amount(t.withheld.before)} \u2192 ${amount(t.withheld.after)}, ` : "";
-  const pot = `${r.pot.dividedAgain ? "mainnet's own, divided again by the new split" : "mainnet's own"}: ${n(r.pot.blocks)} of ${n(r.pot.of)} blocks`;
+  const pot = `${r.pot.dividedAgain ? "mainnet's own, divided again by the new split" : "mainnet's own"}: ${n(r.pot.blocks)} of ${n(r.pot.of)} blocks${r.pot.dividedAgain ? ". That one step is dryfork's own rule; the epoch after it is run by the chain's code" : ""}`;
   const edits = r.edits.length ? `<ul>${r.edits.map((e) => `<li>${escapeText(e.label)} <code>${escapeText(e.name)}</code> <small>(${escapeText(e.branch)})</small></li>`).join("")}</ul>` : "<p>none besides the change</p>";
   const send = r.send ? r.send.text : r.change.sender === "root" ? "An owner cannot send this: only root can." : "";
   return `<section class="trust" aria-label="Can you trust it?">
@@ -4259,7 +4982,7 @@ function trust(r) {
 ${send ? `<h3>Sending it</h3><p>${prose(send)}</p>` : ""}
 <details class="more"><summary>Edits, what is not listed, and the runtime\u2019s hash</summary>
 <h3>Edits we made to the state</h3>${edits}
-<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner\u2019s cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
+<h3>Not on the lists</h3><p>${held}parent hotkeys without a slot here ${amount(t.outside.before)} \u2192 ${amount(t.outside.after)}, owner\u2019s cut ${amount(t.owner.before)} \u2192 ${amount(t.owner.after)} alpha.</p>
 <h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
 </details>
 </section>`;
@@ -4278,9 +5001,23 @@ function heldBack(r, alpha2) {
   );
   const [at2, more] = scored.flatMap((slots, i) => slots.includes(own[0]) ? [i] : []);
   if (own.length === 1 && scored.length === 2 && more === void 0 && scored[at2]?.length === 1)
-    return `${alpha2} goes to the ${at2 ? "second" : "first"} competition, where the only miner with a score is the owner\u2019s own slot ${own[0].uid}: the chain holds it back.`;
+    return `${alpha2} goes to the ${at2 ? "second" : "first"} competition, where the only miner with a score is the owner\u2019s own slot ${own[0].uid}: the chain burns or recycles it.`;
   const where = own.length === 1 ? `slot ${own[0].uid}` : "slots";
-  return `${alpha2} falls to the owner\u2019s own ${where}, and the chain holds it back.`;
+  return `${alpha2} falls to the owner\u2019s own ${where}, and the chain burns or recycles it.`;
+}
+function onlyEarner(r, gains) {
+  const entry = splitBefore(r);
+  const [was, now] = [sharesOf(entry?.before), sharesOf(entry?.after)];
+  const at2 = was.indexOf(0);
+  if (gains.length !== 1 || was.length !== 2 || now.length !== 2 || at2 < 0 || !now[at2]) return "";
+  const whole3 = now[0] + now[1];
+  const fromNew = (s) => {
+    const d = s.values.dividends;
+    return (Number(d?.after ?? 0) - Number(d?.before ?? 0) * now[1 - at2] / whole3) * whole3 / now[at2];
+  };
+  const earns = r.slots.filter((s) => fromNew(s) > 65535 / 1e3);
+  if (earns.length !== 1 || earns[0] !== gains[0] || fromNew(gains[0]) < 65535 * 0.99) return "";
+  return ` Validator ${gains[0].uid} gains because it alone earns dividends there.`;
 }
 function outcome(r) {
   if (r.control.misses.length) return escapeText(r.next);
@@ -4304,7 +5041,7 @@ function outcome(r) {
     const loses = `<span class="loses">${who(down)} lose${down.length === 1 ? "s" : ""}${lost ? "" : " pay"}</span>`;
     const gains = up2.length ? `, <span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""}${only}</span>` : "";
     if (lost)
-      return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}</span>`;
+      return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}${onlyEarner(r, up2)}</span>`;
     return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} \u2192 ${amount(worst.after)} (\u2212${size(worst.pct ?? 0)}).</span>`;
   }
   return `<span class="gains">${who(up2)} gain${up2.length === 1 ? "s" : ""} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ""}`;
@@ -4339,25 +5076,25 @@ function plainChange(r) {
     return to === "null" ? "The consensus mode becomes Null instead of Yuma." : "The consensus mode becomes Yuma instead of Null.";
   if (name2 === "mechanism_split") {
     const shares = (hex2) => {
-      const list3 = hex2?.slice(4).match(/.{4}/g);
-      const parts = list3?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16));
-      const all = parts?.reduce((x, y) => x + y, 0);
-      return parts && all ? parts.map((x) => Math.round(x / all * 100)).join("/") : "";
+      const parts = sharesOf(hex2);
+      const all = parts.reduce((x, y) => x + y, 0);
+      return all ? parts.map((x) => Math.round(x / all * 100)).join("/") : "";
     };
-    const wrote = c.wrote.find((e) => e.name.endsWith(".MechanismEmissionSplit"));
+    const wrote = splitBefore(r);
     const [was, now] = [shares(wrote?.before), shares(wrote?.after)];
     if (now)
       return `If the subnet\u2019s competitions, its mechanisms, shared the output ${now} instead of ${was || "equally"}:`;
   }
-  if (name2 === "yuma3_enabled") return `Yuma3 is turned ${to}.`;
-  return `The setting ${name2} becomes ${to}.`;
+  const said = name2 === "yuma3_enabled" ? `Yuma3 is turned ${to}.` : `The setting ${name2} becomes ${to}.`;
+  return THROUGH_BONDS.has(name2) ? `${said} ${ONE_STEP}` : said;
 }
-var n, plural2, pct, paid, signed, command, STORED, value, shortRole, HEAD, noMove, prose, size, nextLine, repeat, collar;
+var n, plural2, pct, paid, signed, command, STORED, value, shortRole, HEAD, noMove, prose, size, sharesOf, splitBefore, nextLine, repeat, collar;
 var init_report2 = __esm({
   "core/src/view/report.ts"() {
     "use strict";
     init_report();
     init_report_types();
+    init_ss58();
     init_text();
     n = (x) => x.toLocaleString("en-US");
     plural2 = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
@@ -4382,12 +5119,14 @@ var init_report2 = __esm({
     };
     value = (v) => v === null ? "\u2013" : typeof v === "boolean" ? v ? "yes" : "no" : n(v);
     shortRole = (role) => role.length > 1 ? role.map((x) => x === "validator" ? "val." : x).join(", ") : role[0] ?? "";
-    HEAD = '<div class="slot-head" aria-hidden="true"><span>slot</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>';
+    HEAD = '<div class="slot-head" aria-hidden="true"><span>UID</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>';
     noMove = (r) => winners(r).length || losers(r).length ? "" : r.change.inForce ? "This is already in force on this subnet, so sending it changes nothing." : `This change moves no slot by ${MOVED_PERCENT}% or more in this epoch.`;
     prose = (s) => escapeText(
       s.replace(/(?<=\bblock )\d{4,}\b|\b\d{4,}(?= blocks\b)/g, (x) => n(Number(x))).replace(/(?<=[a-z])'(?=[a-z\s])/g, "\u2019")
     );
     size = (p) => `${Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%`;
+    sharesOf = (hex2) => hex2?.slice(4).match(/.{4}/g)?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16)) ?? [];
+    splitBefore = (r) => r.change.wrote.find((e) => e.name.endsWith(".MechanismEmissionSplit"));
     nextLine = (r) => `<p class="next"><strong>Next:</strong> ${escapeText(r.next)}</p>`;
     repeat = (r) => `<p class="repeat">Repeat it yourself: <code>${escapeText(command(r))}</code></p>`;
     collar = (r, extra = "") => `<header class="collar"><span class="brand">Dryfork</span><span><strong>Subnet ${r.netuid}</strong>${r.subnetName ? ` <span class="name">${escapeText(r.subnetName)}</span>` : ""}</span><span>epoch <strong>${n(r.epochBlock)}</strong></span><span>runtime <strong>v${r.runtime.spec}</strong></span>${extra}</header>`;
@@ -5818,11 +6557,19 @@ var init_run = __esm({
 // cli/src/snapshots.ts
 import { existsSync as existsSync3 } from "node:fs";
 import { mkdir as mkdir2, readFile as readFile3, writeFile as writeFile3 } from "node:fs/promises";
+import { homedir as homedir4 } from "node:os";
 import { join as join4 } from "node:path";
+import { gunzipSync as gunzipSync2 } from "node:zlib";
 async function readSnapshot(folder2) {
   if (!existsSync3(join4(folder2, "manifest.json"))) throw new Usage(`there is no snapshot in ${folder2}`);
   const manifest = JSON.parse(await readFile3(join4(folder2, "manifest.json"), "utf8"));
-  return { manifest, snapshot: await openSnapshot(manifest, await readFile3(join4(folder2, "state.bin.gz"))) };
+  const snapshot = await openSnapshot(manifest, await readFile3(join4(folder2, "state.bin.gz")));
+  const runtime = join4(folder2, RUNTIME_FILE);
+  if (existsSync3(runtime)) {
+    await addRuntime(manifest, snapshot, gunzipSync2(await readFile3(runtime)));
+    snapshot.partial = true;
+  }
+  return { manifest, snapshot };
 }
 async function runOne(text2, netuid, block, guard) {
   const shared2 = { netuid, block, guard };
@@ -5919,14 +6666,20 @@ async function pullSnapshot(from, folder2) {
   };
   const manifest = JSON.parse(new TextDecoder().decode(await get2("manifest.json")));
   const file = await get2("state.bin.gz");
-  await openSnapshot(manifest, file);
+  const snapshot = await openSnapshot(manifest, file);
+  const whole3 = [...snapshot.states].some(
+    ([hash, s]) => hash !== manifest.blockHash && s.kv.has(RUNTIME_CODE)
+  );
+  const runtime = whole3 ? void 0 : await get2(`../runtime-${manifest.spec}.wasm.gz`);
+  if (runtime) await addRuntime(manifest, snapshot, gunzipSync2(runtime));
   await mkdir2(folder2, { recursive: true });
   await writeFile3(join4(folder2, "state.bin.gz"), file);
+  if (runtime) await writeFile3(join4(folder2, RUNTIME_FILE), runtime);
   await writeFile3(join4(folder2, "manifest.json"), `${JSON.stringify(manifest, null, 2)}
 `);
   return manifest;
 }
-var CONTROL, NODE, SENDING, describeSnapshot;
+var RUNTIME_FILE, SERVED, servedAt, pulledTo, CONTROL, NODE, SENDING, describeSnapshot;
 var init_snapshots = __esm({
   "cli/src/snapshots.ts"() {
     "use strict";
@@ -5934,6 +6687,12 @@ var init_snapshots = __esm({
     init_dev_wallet();
     init_local_node();
     init_run();
+    RUNTIME_FILE = "runtime.wasm.gz";
+    SERVED = Object.fromEntries(
+      [114, 44, 80, 13].map((n2) => [n2, `https://dryfork.vercel.app/data/${n2}`])
+    );
+    servedAt = (netuid) => SERVED[netuid];
+    pulledTo = (netuid) => join4(process.env.DRYFORK_SNAPSHOTS ?? join4(homedir4(), ".cache", "dryfork", "snapshots"), String(netuid));
     CONTROL = "unchanged";
     NODE = "local node";
     SENDING = "sending five blocks before the epoch";
@@ -6066,8 +6825,10 @@ Its ${m.runs.length} runs give the same answers with the network off.`
     return 0;
   }
   if (what === "pull") {
-    if (!from) throw new Usage("snapshot pull needs --from <url>");
-    console.log(`Kept in ${folder2}: ${describeSnapshot(await pullSnapshot(from, folder2))}`);
+    const url = from ?? servedAt(netuid);
+    if (!url)
+      throw new Usage(`snapshot pull needs --from <url>: the page serves no state of subnet ${netuid}`);
+    console.log(`Kept in ${folder2}: ${describeSnapshot(await pullSnapshot(url, folder2))}`);
     return 0;
   }
   if (what !== "verify") throw new Usage("snapshot takes build, pull or verify");
@@ -6182,7 +6943,14 @@ async function main(argv) {
       `${command2}${listed2 ? " with --row or --set" : ""} reads from the node: it has no --offline or --snapshot`
     );
   const say = (text2) => console.error(`  ${text2}`);
-  const folder2 = values.snapshot ?? fileURLToPath2(new URL(`snapshots/${netuid}/`, PACKAGE));
+  const shipped = fileURLToPath2(new URL(`snapshots/${netuid}/`, PACKAGE));
+  const pulling = command2 === "snapshot" && second === "pull";
+  const building = command2 === "snapshot" && second === "build";
+  const folder2 = values.snapshot ?? (building || !pulling && existsSync4(shipped) ? shipped : pulledTo(netuid));
+  if (canUseSnapshot && values.offline && !values.snapshot && !existsSync4(folder2))
+    throw new Usage(
+      servedAt(netuid) ? `the state of subnet ${netuid} is not on this machine yet. Get it once, then run this again: dryfork snapshot pull --netuid ${netuid}` : `there is no saved state of subnet ${netuid}. Run it without --offline, or save one: dryfork snapshot build --netuid ${netuid}`
+    );
   const kept = canUseSnapshot && (values.offline || values.snapshot) ? await readSnapshot(folder2) : void 0;
   if (kept && (kept.manifest.netuid !== netuid || (block ?? kept.manifest.block) !== kept.manifest.block))
     throw new Usage(`this snapshot holds ${describeSnapshot(kept.manifest)}`);
@@ -6314,7 +7082,7 @@ Usage
 
   dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
   dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
-  dryfork snapshot pull --netuid <n> --from <url>
+  dryfork snapshot pull --netuid <n>       fetch the page's state of subnet 114, 44, 80 or 13 (or --from <url>), for --offline
 
 Changes (one at a time)
   --set <name>=<value>       a setting that acts in the epoch: ${SETTINGS.map((s) => s.name).join(", ")}
@@ -6461,3 +7229,8 @@ try {
   if (process.env.DEBUG) console.error(e.stack);
 }
 leave(code);
+/*! Bundled license information:
+
+@noble/hashes/esm/utils.js:
+  (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+*/

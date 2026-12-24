@@ -34,6 +34,8 @@ if (!calm.matches && 'IntersectionObserver' in window) {
     },
     { threshold: 0.3 },
   )
-  for (const el of document.querySelectorAll('.moves, .proof-band, .releases, .terminal, .same-epoch, .last'))
+  for (const el of document.querySelectorAll(
+    '.moves, .case-table, .proof-band, .releases, .terminal, .same-epoch, .last',
+  ))
     seen.observe(el)
 }
