@@ -5525,7 +5525,7 @@ code{font:13px/1.5 var(--data);overflow-wrap:anywhere}
 .opened{padding:6px 0 12px;font-size:15px;color:var(--ink)}
 .opened table{width:100%;border-collapse:collapse;font-size:14px}
 .opened th{text-align:left;font-weight:400;padding:2px 0}
-.opened thead th{color:var(--muted)}
+.opened thead th{color:var(--muted)}.opened thead th+th{text-align:right;padding-left:8px}
 .opened td{text-align:right;padding:2px 0 2px 8px;border-top:1px solid var(--line)}
 .opened th{border-top:1px solid var(--line)}
 .opened tr.differs{font-weight:700}
