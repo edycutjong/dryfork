@@ -1,0 +1,168 @@
+{
+ "note": "Run on 24 Dec 2026 on past blocks, after v502 had gone live. Not a forecast. Which pairs to run was written down before the first one ran.",
+ "repeat": "node cli/src/bin.ts upgrade --netuid 44 --from v501 --to v502 --json",
+ "repeatMainnet": "node cli/src/bin.ts what-if --netuid 44 --block 9695583 --set activity_cutoff_factor=1000 --json, the \"before\" values",
+ "pairs": [
+  {
+   "netuid": 114,
+   "from": "v501",
+   "to": "v502",
+   "epochBlock": 9695153,
+   "control": {
+    "equal": 696,
+    "entries": 696
+   },
+   "movedOnePercentOrMore": [],
+   "movedLess": 7
+  },
+  {
+   "netuid": 44,
+   "from": "v501",
+   "to": "v502",
+   "epochBlock": 9695223,
+   "control": {
+    "equal": 956,
+    "entries": 956
+   },
+   "movedOnePercentOrMore": [
+    {
+     "uid": 112,
+     "role": [
+      "validator"
+     ],
+     "before": 0.38328166,
+     "after": 0.333644638,
+     "pct": -12.950534
+    }
+   ],
+   "movedLess": 7
+  },
+  {
+   "netuid": 80,
+   "from": "v501",
+   "to": "v502",
+   "epochBlock": 9695187,
+   "control": {
+    "equal": 691,
+    "entries": 691
+   },
+   "movedOnePercentOrMore": [],
+   "movedLess": 0
+  },
+  {
+   "netuid": 13,
+   "from": "v501",
+   "to": "v502",
+   "epochBlock": 9694894,
+   "control": {
+    "equal": 684,
+    "entries": 684
+   },
+   "movedOnePercentOrMore": [
+    {
+     "uid": 77,
+     "role": [
+      "validator"
+     ],
+     "before": 0.791736638,
+     "after": 0.707176122,
+     "pct": -10.680384
+    }
+   ],
+   "movedLess": 7
+  }
+ ],
+ "notRun": [
+  {
+   "netuid": 114,
+   "from": "v507",
+   "to": "v508",
+   "why": "stopped after 13 minutes: the public node kept asking us to slow down"
+  },
+  {
+   "netuid": 44,
+   "from": "v507",
+   "to": "v508",
+   "why": "not started, for the same reason"
+  },
+  {
+   "netuid": 80,
+   "from": "v507",
+   "to": "v508",
+   "why": "not started, for the same reason"
+  },
+  {
+   "netuid": 13,
+   "from": "v507",
+   "to": "v508",
+   "why": "not started, for the same reason"
+  }
+ ],
+ "slot112OnSubnet44": [
+  {
+   "what": "mainnet, last epoch under v501",
+   "epochBlock": 9695223,
+   "pay": 0.38328166,
+   "dividends": 4156,
+   "stakeWeight": 3921,
+   "payPerMillionDividendPoints": 92.224,
+   "mainnetCheck": "956 of 956 stored values equal"
+  },
+  {
+   "what": "the fork: the same epoch under v502",
+   "epochBlock": 9695223,
+   "pay": 0.333644638,
+   "dividends": 4156,
+   "stakeWeight": 3921,
+   "payPerMillionDividendPoints": 80.28,
+   "mainnetCheck": "none: mainnet never ran this"
+  },
+  {
+   "what": "mainnet, first epoch under v502",
+   "epochBlock": 9695583,
+   "pay": 0.335869775,
+   "dividends": 4183,
+   "stakeWeight": 3919,
+   "payPerMillionDividendPoints": 80.294,
+   "mainnetCheck": "956 of 956 stored values equal"
+  },
+  {
+   "what": "mainnet, second epoch under v502",
+   "epochBlock": 9695943,
+   "pay": 0.336050927,
+   "dividends": 4187,
+   "stakeWeight": 3921,
+   "payPerMillionDividendPoints": 80.261,
+   "mainnetCheck": "956 of 956 stored values equal"
+  }
+ ],
+ "slot77OnSubnet13": [
+  {
+   "what": "mainnet, last epoch under v501",
+   "epochBlock": 9694894,
+   "pay": 0.791736638,
+   "dividends": 3998,
+   "stakeWeight": 3932,
+   "payPerMillionDividendPoints": 198.033,
+   "mainnetCheck": "684 of 684 stored values equal"
+  },
+  {
+   "what": "the fork: the same epoch under v502",
+   "epochBlock": 9694894,
+   "pay": 0.707176122,
+   "dividends": 3998,
+   "stakeWeight": 3932,
+   "payPerMillionDividendPoints": 176.882,
+   "mainnetCheck": "none: mainnet never ran this"
+  },
+  {
+   "what": "mainnet, first epoch under v502",
+   "epochBlock": 9695254,
+   "pay": 0.70728702,
+   "dividends": 3998,
+   "stakeWeight": 3932,
+   "payPerMillionDividendPoints": 176.91,
+   "mainnetCheck": "684 of 684 stored values equal"
+  }
+ ]
+}

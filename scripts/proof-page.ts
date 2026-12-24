@@ -46,7 +46,7 @@ const group = (set: string) => {
   const movedSame = of.reduce((a, r) => a + (r.movedEqual ?? 0), 0)
   const figure =
     set === 'C'
-      ? `<strong>${good} of ${good + bad}</strong> changes that made a difference equal mainnet (${of.filter((r) => equal(r) && r.epochMode !== 'null').length} in a Yuma epoch, ${of.filter((r) => equal(r) && r.epochMode === 'null').length} in a Null epoch); ${none} made none`
+      ? `<strong>${good} of ${good + bad}</strong> changes that altered what the epoch stored equal mainnet (${of.filter((r) => equal(r) && r.epochMode !== 'null').length} in a Yuma epoch, ${of.filter((r) => equal(r) && r.epochMode === 'null').length} in a Null epoch); ${none} altered nothing`
       : `<strong>${good} of ${of.length}</strong> epochs equal`
   return { set, of, figure, run: of.length, listed: listed[set] ?? 0, bad, same, entries, moved, movedSame }
 }
@@ -96,6 +96,16 @@ th,td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border-top:1px s
 tbody th{font-weight:700}tr.miss{background:#fbe9e7}tr.miss .verdict{color:var(--loss);font-weight:700}
 .tag{border:1px solid var(--ink);padding:0 4px;font-size:13px}.collar a{min-height:32px;display:inline-flex;align-items:center}`
 
+/** a release that did change pay, and what mainnet paid afterwards */
+function wasIt(): string {
+  const e = JSON.parse(read('evidence/upgrade-502.json'))
+  const n = (x: any) => x.payPerMillionDividendPoints.toFixed(2)
+  const row = (name: string, [was, fork, ...then]: any[]) =>
+    `<tr><td>${name}</td><td>${n(was)}</td><td>${n(fork)}</td><td>${then.map(n).join(', then ')}</td></tr>`
+  return `<p><strong>A release that did change pay: v502.</strong> Two validators were paid less for the same dividends. Mainnet’s next epochs paid what the fork had computed. Run after the release, so a check and not a forecast.</p>
+<table><thead><tr><th>Alpha per million dividend points</th><th>mainnet, v501</th><th>the fork, v502</th><th>mainnet, next epochs</th></tr></thead><tbody>${row('Subnet 44, slot 112', e.slot112OnSubnet44)}${row('Subnet 13, slot 77', e.slot77OnSubnet13)}</tbody></table>`
+}
+
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dryfork: every proof row, against mainnet</title>
@@ -113,7 +123,7 @@ const html = `<!doctype html>
 <h1>Does the fork give mainnet's answer?</h1>
 <p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. The lists were fixed before any row ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
 ${groups.map(table).join('\n')}
-<section id="releases"><h2>New runtime releases, compared by themselves</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p></section>
+<section id="releases"><h2>New runtime releases, compared by themselves</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p>${wasIt()}</section>
 <section id="nights"><h2>Every night</h2><p>A scheduled job runs the newest finished epoch of a few subnets again and compares it with mainnet. Red rows stay.</p></section>
 </main><script type="module" src="/src/fresh.ts"></script></body></html>
 `
