@@ -147,7 +147,7 @@ const html = `<!doctype html>
 <p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. Each list was fixed, and its hash committed, before any of its own rows ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
 ${compared}
 ${groups.map(table).join('\n')}
-<section id="releases"><h2>New runtime releases, compared by themselves</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p>${wasIt()}</section>
+<section id="releases"><h2>New runtime releases, compared on a schedule</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p>${wasIt()}</section>
 <section id="nights"><h2>The newest epochs</h2><p>A job made for every night runs the newest finished epoch of a few subnets again and compares it with mainnet. Each row says whether the timetable or a person started it. Red rows stay.</p></section>
 </main><script type="module" src="/src/fresh.ts"></script></body></html>
 `
