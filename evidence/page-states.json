@@ -1,11 +1,11 @@
 {
   "url": "https://dryfork.vercel.app/",
-  "measured": "2026-12-23T23:49:28.599Z",
+  "measured": "2026-12-24T00:54:28.718Z",
   "states": [
     {
       "state": "node-down",
       "ok": true,
-      "seconds": 90.728,
+      "seconds": 90.755,
       "offeredAtOnce": "Do not wait: show the ready answer (block 9,780,113, read today)",
       "notice": "Node not reachable. Using block 9,780,113, read today.",
       "errors": []
@@ -13,7 +13,7 @@
     {
       "state": "node-throttled",
       "ok": true,
-      "seconds": 25.995,
+      "seconds": 25.904,
       "countdown": "the public node asked us to slow down: waiting 20 s",
       "notice": "You chose not to wait. Using block 9,780,113, read today.",
       "requestsToTheStandIn": 1,
@@ -22,32 +22,32 @@
     {
       "state": "node-down-other-subnet",
       "ok": true,
-      "seconds": 90.976,
-      "notice": "wss://archive.chain.opentensor.ai:443 has not answered for 90 s Ready now: Subnet 114 Subnet 44 Subnet 80 Subnet 13",
+      "seconds": 91.08,
+      "notice": "The public node did not answer. Try again in a few minutes. Ready now: Subnet 114 Subnet 44 Subnet 80 Subnet 13",
       "errors": []
     },
     {
       "state": "leaving-a-slow-load",
       "ok": true,
-      "seconds": 5.73,
+      "seconds": 5.995,
       "errors": []
     },
     {
       "state": "phone-390px",
       "ok": true,
-      "seconds": 15.439,
+      "seconds": 16.193,
       "widths": {
         "page": 390,
         "afterRun": 390,
         "proof": 390
       },
-      "computed": "Computed in your browser in 14.7 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
+      "computed": "Computed in your browser in 15.1 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
       "errors": []
     },
     {
       "state": "keyboard-only",
       "ok": true,
-      "seconds": 17.493,
+      "seconds": 18.58,
       "tabStops": 12,
       "errors": []
     }

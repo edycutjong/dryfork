@@ -1,78 +1,93 @@
 {
   "url": "https://dryfork.vercel.app/",
-  "at": "2026-12-23T21:28:29.274Z",
+  "at": "2026-12-24T00:50:14.605Z",
   "browser": "Chrome/159.0.8154.113",
   "passed": 5,
   "of": 5,
   "runs": [
     {
       "ok": true,
-      "secondsToFirstAnswer": 1.247,
-      "secondsToRun": 16.035,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain.",
-      "computed": "Computed in your browser in 15.6 s, from the state the page brought, block 9,780,113, today, with no other request. Same numbers as when the page was built.",
+      "secondsToFirstAnswer": 1.636,
+      "secondsToRun": 17.522,
+      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
+      "computed": "Computed in your browser in 16.9 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, today",
+      "age": "state: block 9,780,113, read today",
       "notice": null,
-      "problems": [],
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
       "hosts": [
-        "dryfork.vercel.app"
+        "dryfork.vercel.app",
+        "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.233,
-      "secondsToRun": 14.536,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain.",
-      "computed": "Computed in your browser in 14.2 s, from the state the page brought, block 9,780,113, today, with no other request. Same numbers as when the page was built.",
+      "secondsToFirstAnswer": 1.836,
+      "secondsToRun": 17.285,
+      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
+      "computed": "Computed in your browser in 16.6 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, today",
+      "age": "state: block 9,780,113, read today",
       "notice": null,
-      "problems": [],
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
       "hosts": [
-        "dryfork.vercel.app"
+        "dryfork.vercel.app",
+        "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.235,
-      "secondsToRun": 14.533,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain.",
-      "computed": "Computed in your browser in 14.1 s, from the state the page brought, block 9,780,113, today, with no other request. Same numbers as when the page was built.",
+      "secondsToFirstAnswer": 0.418,
+      "secondsToRun": 15.038,
+      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
+      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, today",
+      "age": "state: block 9,780,113, read today",
       "notice": null,
-      "problems": [],
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
       "hosts": [
-        "dryfork.vercel.app"
+        "dryfork.vercel.app",
+        "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.238,
-      "secondsToRun": 14.522,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain.",
-      "computed": "Computed in your browser in 14.2 s, from the state the page brought, block 9,780,113, today, with no other request. Same numbers as when the page was built.",
+      "secondsToFirstAnswer": 0.554,
+      "secondsToRun": 15.024,
+      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
+      "computed": "Computed in your browser in 14.8 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, today",
+      "age": "state: block 9,780,113, read today",
       "notice": null,
-      "problems": [],
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
       "hosts": [
-        "dryfork.vercel.app"
+        "dryfork.vercel.app",
+        "raw.githubusercontent.com"
       ]
     },
     {
       "ok": true,
-      "secondsToFirstAnswer": 0.262,
-      "secondsToRun": 14.523,
-      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain.",
-      "computed": "Computed in your browser in 14.2 s, from the state the page brought, block 9,780,113, today, with no other request. Same numbers as when the page was built.",
+      "secondsToFirstAnswer": 0.27,
+      "secondsToRun": 18.523,
+      "outcome": "All 10 paid miners lose 42.7%. 6 validators gain. Biggest gain: slot 0, the owner's own, 0.2802 → 51.56 alpha.",
+      "computed": "Computed in your browser in 18.1 s, from the state the page brought, block 9,780,113, read today, with no other request. Same numbers as when the page was built.",
       "check": "equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed",
-      "age": "state: block 9,780,113, today",
+      "age": "state: block 9,780,113, read today",
       "notice": null,
-      "problems": [],
+      "problems": [
+        "Failed to load resource: the server responded with a status of 404 ()"
+      ],
       "hosts": [
-        "dryfork.vercel.app"
+        "dryfork.vercel.app",
+        "raw.githubusercontent.com"
       ]
     }
   ]

@@ -6,7 +6,7 @@
   "blockHash": "0x3b499f763cbf65bfd3167ff43436a67a90ec9d1f379afebabd96dcda3f613822",
   "spec": 602,
   "head": 9787981,
-  "wasmSha256": "",
+  "wasmSha256": "a51f9c77a2d76230c5afba374451e15d5c6203fe722e57b08735bc8dc1fc021f",
   "builtAt": "2026-12-23T21:15:47.361Z",
   "keys": 59648,
   "knownEmpty": 9473,
