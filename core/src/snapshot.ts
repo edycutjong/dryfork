@@ -85,6 +85,10 @@ export class Snapshot implements Upstream {
   /** a trimmed file, used with no node: keys it lacks are left out of an answer for many keys */
   partial = false
 
+  get saved(): boolean {
+    return !this.#node
+  }
+
   constructor({ node, live = false }: { node?: Upstream; live?: boolean } = {}) {
     this.#node = node
     this.#live = live

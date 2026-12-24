@@ -32,7 +32,7 @@ export async function openEpoch(
     due: (await loadNextBlock(f)).due,
   }))
   if (!due.includes(netuid)) throw new NoEpoch(`subnet ${netuid} had no epoch in block ${block}`)
-  onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`)
+  onStep?.(`loaded ${f.store.kv.size} values ${guard.cost}`)
   return { f, real, netuid, absent }
 }
 

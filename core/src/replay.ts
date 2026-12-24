@@ -42,7 +42,7 @@ export async function replayBlock({
     // the first one is the timestamp, which every block gets in any case
     const own = real.extrinsics.slice(1)
     await loadForTransactions(f, own)
-    onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`)
+    onStep?.(`loaded ${f.store.kv.size} values ${guard.cost}`)
     const parent = { number: f.block, hash: f.hash, layer: f.layer }
     return { real, due, built: await buildBlock(f, parent, { like: real, transactions: own }) }
   })

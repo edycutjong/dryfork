@@ -89,6 +89,10 @@ var init_guard = __esm({
       get partial() {
         return this.#upstream?.partial === true;
       }
+      /** what was read and from where, for the line that says what a run cost */
+      get cost() {
+        return this.#upstream?.saved ? "from the saved state, network off" : `in ${this.requests} requests`;
+      }
       async send(method, params) {
         if (!READ_METHODS.has(method)) {
           throw new RefusedUpstream(`dryfork never sends "${method}" to the real chain: it only reads from it`);
@@ -2399,7 +2403,7 @@ async function openEpoch({ netuid, block, guard, cache }, onStep) {
     due: (await loadNextBlock(f)).due
   }));
   if (!due.includes(netuid)) throw new NoEpoch(`subnet ${netuid} had no epoch in block ${block}`);
-  onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`);
+  onStep?.(`loaded ${f.store.kv.size} values ${guard.cost}`);
   return { f, real, netuid, absent };
 }
 async function keeping(f, cache, onStep, work) {
@@ -2522,8 +2526,8 @@ var init_real_cases = __esm({
         equal: 1
       },
       mechanism_split: {
-        cases: 4,
-        equal: 4
+        cases: 5,
+        equal: 5
       },
       split: {
         cases: 54,
@@ -3517,7 +3521,7 @@ async function replayBlock({
     const { due: due2 } = await loadNextBlock(f);
     const own = real2.extrinsics.slice(1);
     await loadForTransactions(f, own);
-    onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`);
+    onStep?.(`loaded ${f.store.kv.size} values ${guard.cost}`);
     const parent = { number: f.block, hash: f.hash, layer: f.layer };
     return { real: real2, due: due2, built: await buildBlock(f, parent, { like: real2, transactions: own }) };
   });
@@ -3741,6 +3745,9 @@ var init_snapshot = __esm({
       #live;
       /** a trimmed file, used with no node: keys it lacks are left out of an answer for many keys */
       partial = false;
+      get saved() {
+        return !this.#node;
+      }
       constructor({ node, live = false } = {}) {
         this.#node = node;
         this.#live = live;
@@ -5939,7 +5946,7 @@ async function startNode(o) {
     );
   };
   await loadNextBlock(f);
-  onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`);
+  onStep?.(`loaded ${f.store.kv.size} values ${guard.cost}`);
   await cache?.save(f.store).catch(() => {
   });
   const dropped = /* @__PURE__ */ new Map();

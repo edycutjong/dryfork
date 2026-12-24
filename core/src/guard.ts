@@ -23,6 +23,8 @@ export interface Upstream {
   disconnect?(): Promise<void>
   /** true: it may leave keys it does not hold out of an answer; they stay unknown */
   partial?: boolean | undefined
+  /** true: answers come from a saved file and nothing is asked of a node */
+  saved?: boolean | undefined
 }
 
 /** The chain has not produced this block, or the node no longer holds its state. Exit code 2. */
@@ -106,6 +108,11 @@ export class Guard {
   /** the upstream holds a part of the state and says so by leaving keys out */
   get partial(): boolean {
     return this.#upstream?.partial === true
+  }
+
+  /** what was read and from where, for the line that says what a run cost */
+  get cost(): string {
+    return this.#upstream?.saved ? 'from the saved state, network off' : `in ${this.requests} requests`
   }
 
   async send(method: string, params: unknown[]): Promise<any> {

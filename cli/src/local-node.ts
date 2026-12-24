@@ -141,7 +141,7 @@ export async function startNode(o: NodeOptions): Promise<LocalNode> {
     )
   }
   await loadNextBlock(f)
-  onStep?.(`loaded ${f.store.kv.size} values in ${guard.requests} requests`)
+  onStep?.(`loaded ${f.store.kv.size} values ${guard.cost}`)
   await cache?.save(f.store).catch(() => {})
 
   const dropped = new Map<string, string>()

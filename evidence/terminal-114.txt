@@ -2,7 +2,7 @@ $ node dist/dryfork.js what-if --netuid 114 --split owner=18,validator=41,miner=
 # the whole output of the line above; run in this repository on 24 Dec 2026, Apple M1 Max
   snapshot: subnet 114, epoch of block 9780113, runtime 601: 358608 values (277471 known to be empty), 17.1 MB, made 2026-12-23; network off
   forked mainnet at block 9780112, runtime 601
-  loaded 106623 values in 173 requests
+  loaded 106623 values from the saved state, network off
   the change waits on a second copy: --split owner=18,validator=41,miner=rest
   ran the epoch of block 9780113 unchanged
   unchanged side: 440 of 440 values equal mainnet's
@@ -38,7 +38,7 @@ A slot is listed when its pay changes by 1% or more and is at least 0.001 alpha.
   owner's cut  64.80 -> 64.80 alpha
 
   mode         rewind: this epoch, run again (yuma)
-  pot          mainnet's own 360 blocks, divided again by the new split
+  pot          mainnet's own 360 blocks, divided again by the new split: this one step is dryfork's own rule, the epoch after it is the chain's
   split        owner 18.0% -> 18.0%, validator 10.5% -> 41.0%, miner 71.5% -> 41.0%
   one block    adds to the pots, in alpha: miner 0.7150 -> 0.4100, validator 0.0017 -> 0.3067, root 0.1033 -> 0.1033, owner 0.1800 -> 0.1800
   runtime      601, sha256 8cfb23df0fc2a2fbc149c81744fd9f16c96c80ed0144cd4d00fd72f8a5a96528
@@ -51,6 +51,6 @@ A slot is listed when its pay changes by 1% or more and is at least 0.001 alpha.
     [changed] validator pot, divided again by the new split: SubtensorModule.PendingValidatorEmission 0x2977a82300000000 -> 0xe99211a219000000
     [changed] owner pot, divided again by the new split: SubtensorModule.PendingOwnerCut 0x00f3a60b0f000000 -> 0xfff2a60b0f000000
   sending it   As of 2026-12-23, when the snapshot was made (run it without --offline to ask again): You can send this now (read at block 9785822). It is one try: after that, not again for 360 blocks, if epochs keep their schedule.
-  took         15.7 s, 255 read requests
+  took         13.9 s, 255 read requests
 
 Next: 10 slots would lose more than 10%. Tell them before you send this.
