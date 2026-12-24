@@ -408,6 +408,7 @@ var Store = class {
         if (!(e instanceof OfflineRead)) throw e;
       });
       await this.loadKeys([key2]);
+      if (!this.kv.has(key2) && this.covering(key2)) return null;
       if (this.kv.get(key2) === void 0)
         throw new OfflineRead(`the snapshot does not hold the key ${key2}, and the network is off`, key2);
     } catch (e) {
@@ -4188,7 +4189,7 @@ var WIDE = {
   ],
   spread: 162,
   labels: 9,
-  names: { main: [476, 108], dry: [430, 446], size: 36 }
+  names: { main: [476, 108], dry: [64, 418], size: 36 }
 };
 var NARROW = {
   w: 390,
@@ -4355,7 +4356,8 @@ function river(r, { shape = WIDE, unproven = false } = {}) {
   return `<svg class="river${unproven ? " unproven" : ""}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
 <g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>
-<g class="trunk">${bed(trunk, "before")}${bed(main, "before")}${water(trunk, "before", false)}</g>
+<g class="course main bank">${bed(main, "before")}</g>
+<g class="trunk">${bed(trunk, "before")}${water(trunk, "before", false)}</g>
 <g class="course main">${water(main, "before", unproven || missed)}</g>
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
 ${names}${miss}
