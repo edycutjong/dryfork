@@ -140,7 +140,7 @@ changes by subnet owners that are made again on the fork. Results are in
 
 - **The 18 owner changes are done.** They are on 17 subnets and 12 versions of the runtime. In 17 of them the change altered what the epoch stored, and in 10 of those it moved a slot's pay by 1% or more. All 17 came out equal to mainnet: 6 under Yuma consensus, 11 under `null`. One altered nothing. Two were
   equal only with their block's own transactions.
-- **Of the 117 epochs, 82 have run and 82 are equal to mainnet**, 13 of them only with their block's own transactions. None differs.
+- **Of the 117 epochs, 117 have run and 117 are equal to mainnet**, 19 of them only with their block's own transactions. None differs.
 
 Row C5 could not run at first: the list gives no value for it, and our check expected one. We fixed the check and ran it again.
 The first eight epoch rows could not run either: with `--set`, a bug of ours asked for subnet 0 instead of the row's own subnet.
