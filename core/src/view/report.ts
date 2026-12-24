@@ -1,6 +1,17 @@
-import { amount, controlText, losers, percentText, potNotFull, slightly, winners } from '../report.ts'
+import {
+  amount,
+  controlText,
+  losers,
+  ONE_STEP,
+  percentText,
+  potNotFull,
+  slightly,
+  THROUGH_BONDS,
+  winners,
+} from '../report.ts'
 import type { Report, SlotReport } from '../report-types.ts'
 import { MOVED_ALPHA, MOVED_PERCENT } from '../report-types.ts'
+import { ss58 } from './ss58.ts'
 import { escapeText } from './text.ts'
 
 /** The parts of a report as markup, for the page and for the one-file report alike. No script is needed to read them. */
@@ -70,7 +81,7 @@ function opened(s: SlotReport): string {
         `<tr><th>miner pay, mechanism ${m.id}</th><td>${amount(m.before)}</td><td>${amount(m.after)}</td></tr>${rows(m.values, s.mech.length > 1 ? `m${m.id} ` : '')}`,
     )
     .join('')
-  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`
+  return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(ss58(s.hotkey))}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`
 }
 
 const shortRole = (role: SlotReport['role']) =>
@@ -80,11 +91,11 @@ function slotRow(s: SlotReport, max: number, sharesOnly: boolean): string {
   const d = s.after - s.before
   const width = Math.max(3, Math.round((Math.abs(d) / (max || 1)) * 100))
   const way = d < 0 ? 'loses' : 'gains'
-  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`
+  return `<details class="slot ${way}" data-uid="${s.uid}" data-hotkey="${escapeText(ss58(s.hotkey))}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(', '))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`
 }
 
 const HEAD =
-  '<div class="slot-head" aria-hidden="true"><span>slot</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>'
+  '<div class="slot-head" aria-hidden="true"><span>UID</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>'
 
 function list(
   title: string,
@@ -114,13 +125,40 @@ function pots(r: Report): string {
     `<strong>${Math.abs(w.after - w.before) < MOVED_ALPHA ? paid(w.before) : `${paid(w.before)} → ${paid(w.after)}`}</strong>`
   if ([t.miners, t.validators, t.owner].every((w) => Math.abs(w.after - w.before) < MOVED_ALPHA)) return ''
   const root = { before: r.pot.control.root, after: r.pot.changed.root }
+  const never = neverPaid(r)
   const cells = [
     `miners ${line(t.miners)}`,
     ...(t.withheld.before || t.withheld.after ? [`nobody ${line(t.withheld)}`] : []),
-    `validators ${line(t.validators)}, of which for root stake ${line(root)}`,
+    `validators ${line(t.validators)}`,
     `owner ${line(t.owner)}`,
+    ...(never >= MOVED_ALPHA
+      ? [
+          `never paid <strong>${paid(never)}</strong>, ${Number((t.neverPaidPercent ?? 0).toFixed(1))}% of the output`,
+        ]
+      : []),
   ]
-  return `<p class="pots">Alpha paid in this epoch: ${cells.map((c) => `<span>${c}</span>`).join('')}</p>`
+  const parents =
+    t.outside.before >= MOVED_ALPHA || t.outside.after >= MOVED_ALPHA
+      ? `Of the validators’ part, ${line(t.outside)} goes to parent hotkeys without a slot here, so the lists below cannot show it. ${line(root)} is for root stake.`
+      : `Of the validators’ part, ${line(root)} is for root stake.`
+  return `<p class="pots">Alpha in this epoch: ${cells.map((c) => `<span>${c}</span>`).join('')}</p><p class="tail">${parents}${rootFirst(r)}</p>`
+}
+
+/** what the subnet's own split burns or recycles, or root's part when the chain recycles it: it reaches no pot */
+function neverPaid(r: Report): number {
+  const t = r.totals
+  const part = (t.neverPaidPercent ?? 0) / 100
+  const given = t.miners.before + t.withheld.before + t.validators.before + t.owner.before
+  return part > 0 && part < 1 ? (given * part) / (1 - part) : 0
+}
+
+/** Why a validator's pay can jump much further than the validators' pot: root's part comes off the top. */
+function rootFirst(r: Report): string {
+  const [was, now] = [r.pot.control, r.pot.changed]
+  const times = now.validator / was.validator
+  if (r.change.kind !== 'split' || !(times >= 5 || times <= 0.2)) return ''
+  if (Math.abs(was.root - now.root) >= MOVED_ALPHA) return ''
+  return ` Root is paid first, the same on both sides. What is left for stake on the subnet itself goes from <strong>${paid(was.validator)} to ${paid(now.validator)}</strong>, and that is why a validator paid for its own stake moves so far.`
 }
 
 export function banks(r: Report, { limit = 8 } = {}): string {
@@ -164,7 +202,7 @@ export function trust(r: Report): string {
     t.withheld.before || t.withheld.after
       ? `held back from the owner's own slots ${amount(t.withheld.before)} → ${amount(t.withheld.after)}, `
       : ''
-  const pot = `${r.pot.dividedAgain ? "mainnet's own, divided again by the new split" : "mainnet's own"}: ${n(r.pot.blocks)} of ${n(r.pot.of)} blocks`
+  const pot = `${r.pot.dividedAgain ? "mainnet's own, divided again by the new split" : "mainnet's own"}: ${n(r.pot.blocks)} of ${n(r.pot.of)} blocks${r.pot.dividedAgain ? ". That one step is dryfork's own rule; the epoch after it is run by the chain's code" : ''}`
   const edits = r.edits.length
     ? `<ul>${r.edits.map((e) => `<li>${escapeText(e.label)} <code>${escapeText(e.name)}</code> <small>(${escapeText(e.branch)})</small></li>`).join('')}</ul>`
     : '<p>none besides the change</p>'
@@ -181,7 +219,7 @@ export function trust(r: Report): string {
 ${send ? `<h3>Sending it</h3><p>${prose(send)}</p>` : ''}
 <details class="more"><summary>Edits, what is not listed, and the runtime’s hash</summary>
 <h3>Edits we made to the state</h3>${edits}
-<h3>Not on the lists</h3><p>${held}outside the subnet ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner’s cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
+<h3>Not on the lists</h3><p>${held}parent hotkeys without a slot here ${amount(t.outside.before)} → ${amount(t.outside.after)}, owner’s cut ${amount(t.owner.before)} → ${amount(t.owner.after)} alpha.</p>
 <h3>Runtime</h3><p>Bittensor's own, spec ${r.runtime.spec}<br><code class="hash">sha256 ${escapeText(r.runtime.sha256)}</code></p>
 </details>
 </section>`
@@ -210,9 +248,36 @@ function heldBack(r: Report, alpha: string): string {
   )
   const [at, more] = scored.flatMap((slots, i) => (slots.includes(own[0]!) ? [i] : []))
   if (own.length === 1 && scored.length === 2 && more === undefined && scored[at!]?.length === 1)
-    return `${alpha} goes to the ${at ? 'second' : 'first'} competition, where the only miner with a score is the owner\u2019s own slot ${own[0]!.uid}: the chain holds it back.`
+    return `${alpha} goes to the ${at ? 'second' : 'first'} competition, where the only miner with a score is the owner\u2019s own slot ${own[0]!.uid}: the chain burns or recycles it.`
   const where = own.length === 1 ? `slot ${own[0]!.uid}` : 'slots'
-  return `${alpha} falls to the owner\u2019s own ${where}, and the chain holds it back.`
+  return `${alpha} falls to the owner\u2019s own ${where}, and the chain burns or recycles it.`
+}
+
+/** the shares of a stored split between mechanisms, as whole numbers */
+const sharesOf = (hex: string | null | undefined): number[] =>
+  hex
+    ?.slice(4)
+    .match(/.{4}/g)
+    ?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16)) ?? []
+const splitBefore = (r: Report) => r.change.wrote.find((e) => e.name.endsWith('.MechanismEmissionSplit'))
+
+/**
+ * Why one validator gains while the others lose, when a competition that had no share gets one. The chain adds up the
+ * dividends of all competitions by their shares, so what the new one gave each validator follows from the stored sums.
+ */
+function onlyEarner(r: Report, gains: SlotReport[]): string {
+  const entry = splitBefore(r)
+  const [was, now] = [sharesOf(entry?.before), sharesOf(entry?.after)]
+  const at = was.indexOf(0)
+  if (gains.length !== 1 || was.length !== 2 || now.length !== 2 || at < 0 || !now[at]) return ''
+  const whole = now[0]! + now[1]!
+  const fromNew = (s: SlotReport) => {
+    const d = s.values.dividends
+    return ((Number(d?.after ?? 0) - (Number(d?.before ?? 0) * now[1 - at]!) / whole) * whole) / now[at]!
+  }
+  const earns = r.slots.filter((s) => fromNew(s) > 65_535 / 1000)
+  if (earns.length !== 1 || earns[0] !== gains[0] || fromNew(gains[0]!) < 65_535 * 0.99) return ''
+  return ` Validator ${gains[0]!.uid} gains because it alone earns dividends there.`
 }
 
 /** The outcome in one line, in words a non-expert knows: who loses, how much. */
@@ -243,13 +308,13 @@ export function outcome(r: Report): string {
       ? `, <span class="gains">${who(up)} gain${up.length === 1 ? 's' : ''}${only}</span>`
       : ''
     if (lost)
-      return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}</span>`
+      return `<span class="nobody">${much} the miners\u2019 pay goes to nobody.</span> <span class="who">${loses}${gains}.</span> <span class="alpha">${heldBack(r, `${amount(nobody)} of ${amount(forMiners)} alpha`)}${onlyEarner(r, up)}</span>`
     return `${loses}${gains}. <span class="alpha">Most alpha lost: slot ${worst.uid}, ${amount(worst.before)} → ${amount(worst.after)} (−${size(worst.pct ?? 0)}).</span>`
   }
   return `<span class="gains">${who(up)} gain${up.length === 1 ? 's' : ''} pay, nobody loses.</span>${best ? ` <span class="alpha">Most alpha gained: slot ${best.uid}, ${signed(best.after - best.before)} alpha.</span>` : ''}`
 }
 
-/** What was changed, in a sentence. */
+/** What was changed, in a sentence. A setting that works through bonds gets a second one. */
 export function plainChange(r: Report): string {
   const c = r.change
   const value = c.text.replace(/^--\S+\s+/, '')
@@ -289,18 +354,17 @@ export function plainChange(r: Report): string {
       : 'The consensus mode becomes Yuma instead of Null.'
   if (name === 'mechanism_split') {
     const shares = (hex: string | null | undefined) => {
-      const list = hex?.slice(4).match(/.{4}/g)
-      const parts = list?.map((x) => Number.parseInt(x.slice(2) + x.slice(0, 2), 16))
-      const all = parts?.reduce((x, y) => x + y, 0)
-      return parts && all ? parts.map((x) => Math.round((x / all) * 100)).join('/') : ''
+      const parts = sharesOf(hex)
+      const all = parts.reduce((x, y) => x + y, 0)
+      return all ? parts.map((x) => Math.round((x / all) * 100)).join('/') : ''
     }
-    const wrote = c.wrote.find((e) => e.name.endsWith('.MechanismEmissionSplit'))
+    const wrote = splitBefore(r)
     const [was, now] = [shares(wrote?.before), shares(wrote?.after)]
     if (now)
       return `If the subnet\u2019s competitions, its mechanisms, shared the output ${now} instead of ${was || 'equally'}:`
   }
-  if (name === 'yuma3_enabled') return `Yuma3 is turned ${to}.`
-  return `The setting ${name} becomes ${to}.`
+  const said = name === 'yuma3_enabled' ? `Yuma3 is turned ${to}.` : `The setting ${name} becomes ${to}.`
+  return THROUGH_BONDS.has(name!) ? `${said} ${ONE_STEP}` : said
 }
 
 export const nextLine = (r: Report) => `<p class="next"><strong>Next:</strong> ${escapeText(r.next)}</p>`

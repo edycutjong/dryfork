@@ -60,6 +60,19 @@ export const slightly = (r: Report, way: 'down' | 'up'): SlotReport[] =>
       (way === 'down' ? s.before - s.after : s.after - s.before) > DUST,
   )
 
+/** settings that act on bonds, and bonds move by one step of their average in each epoch */
+export const THROUGH_BONDS: ReadonlySet<string> = new Set([
+  'yuma3_enabled',
+  'liquid_alpha_enabled',
+  'liquid_alpha_consensus_mode',
+  'alpha_values',
+  'bonds_moving_avg',
+  'bonds_penalty',
+])
+export const ONE_STEP =
+  'It works through bonds, which move one step an epoch: this is the first epoch after it, not where pay settles.'
+const settingName = (text: string) => /^--set[ =](\w+)=/.exec(text)?.[1] ?? ''
+
 /** slots that lose more than a limit in percent; pay held back from the owner's own slots does not count */
 export const overLimit = (r: Report, limit: number): SlotReport[] =>
   [...losers(r), ...slightly(r, 'down')].filter((s) => s.pct !== null && s.pct < -limit)
@@ -203,7 +216,7 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
     line('mode', `rewind: this epoch, run again (${how})`)
     line(
       'pot',
-      `mainnet's own ${pot.blocks} blocks${pot.blocks < pot.of ? `, fewer than a tempo of ${pot.of}` : ''}${pot.dividedAgain ? ', divided again by the new split' : ''}`,
+      `mainnet's own ${pot.blocks} blocks${pot.blocks < pot.of ? `, fewer than a tempo of ${pot.of}` : ''}${pot.dividedAgain ? ", divided again by the new split: this one step is dryfork's own rule, the epoch after it is the chain's" : ''}`,
     )
   }
   if (pot.split)
@@ -232,6 +245,7 @@ export function describeReport(r: Report, { max = 12 } = {}): string {
     line('last epoch', `block ${r.tempo.startedAfter}, run again: ${controlText(r.control)}`)
   } else line('unchanged', controlText(r.control))
   line('changed', r.change.realCase.text)
+  if (THROUGH_BONDS.has(settingName(r.change.text))) line('one epoch', ONE_STEP)
   line('edits we made', r.edits.length ? '' : 'none')
   for (const e of r.edits) out.push(`    [${e.branch}] ${e.label}: ${e.name} ${shown(e.before, e.after)}`)
   if (r.send) line('sending it', r.send.text)

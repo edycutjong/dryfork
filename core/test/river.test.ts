@@ -60,13 +60,22 @@ describe('what a stranger reads first', () => {
       /^Half the miners’ pay goes to nobody\. 3 miners and 7 validators lose, 1 validator gains 138%\./,
     )
     expect(text).toMatch(
-      /28\.80 of 57\.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain holds it back\.$/,
+      /28\.80 of 57\.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain burns or recycles it\./,
     )
+    expect(text).toMatch(/Validator 184 gains because it alone earns dividends there\.$/)
+  })
+
+  it('gives a validator’s gain a reason only when no other earns dividends in that mechanism', () => {
+    // halved from 12,275 it had no part in the new one; at 9,000 it would have
+    const slots = report.slots.map((s) =>
+      s.uid === 65 ? { ...s, values: { ...s.values, dividends: { before: 12_275, after: 9_000 } } } : s,
+    )
+    expect(plain(outcome({ ...report, slots }))).not.toContain('alone earns')
   })
 
   it('blames the owner’s own slot only when the slot is the owner’s', () => {
     const slots = report.slots.map((s) => (s.uid === 6 ? { ...s, role: ['miner' as const] } : s))
-    expect(plain(outcome({ ...report, slots }))).toMatch(/28\.80 of 57\.60 alpha\.$/)
+    expect(plain(outcome({ ...report, slots }))).toMatch(/28\.80 of 57\.60 alpha\. Validator 184/)
   })
 
   it('gives the scores as the reason only when they are: with another miner scored there, it names the slot alone', () => {
@@ -78,7 +87,7 @@ describe('what a stranger reads first', () => {
         : s
     })
     expect(plain(outcome({ ...report, slots }))).toMatch(
-      /28\.80 of 57\.60 alpha falls to the owner’s own slot 6, and the chain holds it back\.$/,
+      /28\.80 of 57\.60 alpha falls to the owner’s own slot 6, and the chain burns or recycles it\./,
     )
   })
 
