@@ -1907,9 +1907,9 @@ async function loadNextBlock(f, { layer = f.layer, block = f.block, netuids } = 
     const e = f.entry("PendingBasketDeposits");
     const cursor = value2("PendingBasketFlushCursor");
     const from = cursor ? stripLength(hexToU8a5(cursor)) : e.prefix;
-    const turn = under(e.prefix).find((k) => k > from);
-    if (turn) {
-      const who = hexToU8a5(`0x${turn.slice(MAP_LENGTH + 32, MAP_LENGTH + 96)}`);
+    const turn2 = under(e.prefix).find((k) => k > from);
+    if (turn2) {
+      const who = hexToU8a5(`0x${turn2.slice(MAP_LENGTH + 32, MAP_LENGTH + 96)}`);
       await store.loadKeys([
         ...everySubnet.flatMap((i) => perAccountAndSubnet.map((p) => pairKey(p, who, i))),
         ...perAccount.map((p) => p.key(who)),
@@ -4465,7 +4465,7 @@ function labels(drawn, shape, side, floor, ceil, sharesOnly, equals = false) {
     const moved = side === "dry" && t.slot?.moved;
     const cls = side === "main" ? "on-main" : !moved ? "on-dry" : t.after < t.before ? "loses" : "gains";
     const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${change(t, sharesOnly).replace("-", "\u2212")}` : name(t);
-    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, drawn.indexOf(d) / Math.max(1, drawn.length - 1)) : ""}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
+    return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ""}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
   }).join("");
 }
 function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
@@ -4492,7 +4492,7 @@ function river(r, { shape = WIDE, unproven = false, checking = false } = {}) {
     if (d.t[side] <= DUST) return "";
     const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i].d}" data-own="${d.d}"` : ""}`;
     const thick = dashed && d.width > 5;
-    const at2 = checking ? `;--at:${(i / Math.max(1, drawn.length - 1)).toFixed(3)}` : "";
+    const at2 = checking ? `;--at:${turn(i, drawn.length).toFixed(3)}` : "";
     const tint = thick ? `<path class="tint"${at2 && ` style="${at2.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
     const pct2 = change(d.t, sharesOnly);
     return `${tint}<path class="thread${dashed ? " dashed" : ""}${d.t.uid === "withheld" ? " withheld" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}${at2}" ${attrs}>${tip(d.t, pct2)}</path>`;
@@ -4513,7 +4513,7 @@ ${names}${miss}
 ${shape.labels ? `<g class="labels">${labels(main3, shape, "main", 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? "" : `<g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>`}` : ""}
 </svg>`;
 }
-var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change, equalSign;
+var MOST_THREADS, at, sample, WIDE, f1, DASH, name, tip, change, turn, equalSign;
 var init_river = __esm({
   "core/src/view/river.ts"() {
     "use strict";
@@ -4579,6 +4579,7 @@ var init_river = __esm({
       { ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null },
       sharesOnly
     ).replace(/^x/, "\xD7");
+    turn = (i, of) => 1 - i / Math.max(1, of - 1);
     equalSign = (x, y, at2) => `<g class="equal" style="--at:${at2.toFixed(3)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="9"/><path d="M${f1(x - 4)} ${f1(y - 2.4)}h8M${f1(x - 4)} ${f1(y + 2.4)}h8"/></g>`;
   }
 });

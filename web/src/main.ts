@@ -226,7 +226,7 @@ function draw(read: Report, computed: string, stateOf?: string) {
   $('at-runtime').innerHTML = `runtime <strong>v${report.runtime.spec}</strong>`
   $('outcome').innerHTML = outcome(report)
   $('asked').textContent = plainChange(report)
-  $('plain').textContent = report.notForecast
+  $('plain').textContent = readable(report.notForecast)
   $('computed').innerHTML = computed
   $('map').innerHTML = river(report, { shape: mapShape() })
   $('results').innerHTML = banks(report) + trust(report)
@@ -386,8 +386,17 @@ function checked({ id, entries, equal }: { id: number; entries: number; equal: n
     })
 }
 
-function step(text: string, waiting?: number) {
-  const ol = $('steps')
+/** block numbers and counts as everywhere on the page; a setting's value stays as the chain takes it */
+const readable = (text: string) => text.replace(/(?<=block |epoch |loaded )\d{5,}/gi, (x) => n(Number(x)))
+
+function clearSteps() {
+  $('steps').replaceChildren()
+  $<HTMLOListElement>('steps').start = 1
+}
+
+function step(said: string, waiting?: number) {
+  const text = readable(said)
+  const ol = $<HTMLOListElement>('steps')
   ol.hidden = false
   const li = document.createElement('li')
   li.textContent = text
@@ -406,7 +415,10 @@ function step(text: string, waiting?: number) {
     pending.steps++
     $('map').style.setProperty('--grow', `${Math.min(96, pending.steps * 14)}%`)
   }
-  while (ol.children.length > 3) ol.firstElementChild!.remove()
+  while (ol.children.length > 5) {
+    ol.firstElementChild!.remove()
+    ol.start++
+  }
 }
 
 function run(push = true) {
@@ -415,13 +427,13 @@ function run(push = true) {
   notice('')
   const compare = !live ? subnet.built?.reports.runs.find((r) => r.text === change)?.report : undefined
   pending = { id: ++asked, netuid: subnet.netuid, change, live, steps: 0, ...(compare && { compare }) }
-  $('steps').replaceChildren()
+  clearSteps()
   busy(true)
+  outcomeOf(true)
   step(live ? 'reading from the public node' : 'starting the engine in your browser')
   const epoch = compare ?? shown
   const onThePage = !live && epoch?.netuid === subnet.netuid && epoch.epochBlock === subnet.built?.block
   $('now').textContent = 'First, nothing is changed.'
-  outcomeOf(true)
   if (onThePage) drawCheck(epoch)
   else $('map').classList.add('stale')
   for (const el of [$('results'), $('closing')]) el.classList.add('stale')
@@ -506,7 +518,7 @@ function answer(a: Answer) {
   busy(false)
   const where =
     a.from === 'snapshot'
-      ? `from the state the page brought, ${snapshotNote()}, with no other request`
+      ? 'with no other request' // the age of the file stands at the top of the page
       : a.from === 'node'
         ? `from the public node, block ${n(a.report.epochBlock)}`
         : `from the page's state and the public node`
@@ -532,7 +544,7 @@ function load(netuid: number) {
   cancel()
   notice('')
   loading = ++asked
-  $('steps').replaceChildren()
+  clearSteps()
   busy(true)
   $('outcome').textContent = `Reading subnet ${netuid} from the chain…`
   $('plain').textContent =

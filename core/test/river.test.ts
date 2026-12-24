@@ -24,10 +24,10 @@ describe('the river while the unchanged fork is compared', () => {
     expect(svg).not.toMatch(/[+−]\d+(\.\d+)?%<\/text>/)
   })
 
-  it('has an equal sign for every slot named at the mouth, in the order of the threads', () => {
+  it('has an equal sign for every slot named at the mouth, the largest pay last', () => {
     const at = [...svg.matchAll(/<g class="equal" style="--at:([\d.]+)"/g)].map((m) => Number(m[1]))
     expect(at).toHaveLength(9)
-    expect(at).toEqual([...at].sort((a, b) => a - b))
+    expect(at).toEqual([...at].sort((a, b) => b - a))
   })
 
   it('works without labels, as on a phone', () => {

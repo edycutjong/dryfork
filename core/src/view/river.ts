@@ -289,10 +289,13 @@ function labels(
         side === 'dry' && t.uid !== 'withheld' && (moved || t.after !== t.before)
           ? `${name(t)} ${change(t, sharesOnly).replace('-', '−')}`
           : name(t)
-      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, drawn.indexOf(d) / Math.max(1, drawn.length - 1)) : ''}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text)}</text>`
+      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, turn(drawn.indexOf(d), drawn.length)) : ''}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text)}</text>`
     })
     .join('')
 }
+
+/** when a slot turns into mainnet's water, from 0 to 1: the smallest pay first, the largest last */
+const turn = (i: number, of: number) => 1 - i / Math.max(1, of - 1)
 
 /** the sign a slot gets at the mouth when its values are the ones mainnet stored; `at`: when, from 0 to 1 */
 const equalSign = (x: number, y: number, at: number) =>
@@ -343,7 +346,7 @@ export function river(
         if (d.t[side] <= DUST) return ''
         const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i]!.d}" data-own="${d.d}"` : ''}`
         const thick = dashed && d.width > 5
-        const at = checking ? `;--at:${(i / Math.max(1, drawn.length - 1)).toFixed(3)}` : ''
+        const at = checking ? `;--at:${turn(i, drawn.length).toFixed(3)}` : ''
         const tint = thick
           ? `<path class="tint"${at && ` style="${at.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>`
           : ''
