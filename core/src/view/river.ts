@@ -74,7 +74,8 @@ export interface Shape {
   labels: number
   /** how fine the contour lines are traced, in pixels */
   grid?: number
-  names: { main: Pt; dry: Pt; size: number } | null
+  /** `same`: under mainnet's course, where the unchanged fork is named while it is compared */
+  names: { main: Pt; dry: Pt; same: Pt; size: number } | null
 }
 
 export const WIDE: Shape = {
@@ -107,7 +108,7 @@ export const WIDE: Shape = {
   ],
   spread: 162,
   labels: 9,
-  names: { main: [476, 108], dry: [64, 418], size: 36 },
+  names: { main: [476, 108], dry: [64, 418], same: [470, 306], size: 36 },
 }
 
 export const NARROW: Shape = {
@@ -136,7 +137,7 @@ export const NARROW: Shape = {
   ],
   spread: 92,
   labels: 0,
-  names: { main: [236, 38], dry: [180, 316], size: 24 },
+  names: { main: [236, 38], dry: [180, 316], same: [150, 218], size: 24 },
 }
 
 const f1 = (n: number) => n.toFixed(1)
@@ -258,6 +259,7 @@ function labels(
   floor: number,
   ceil: number,
   sharesOnly: boolean,
+  equals = false,
 ): string {
   const live = drawn.filter((d) => d.t.uid !== 'rest' && (side === 'main' ? d.t.before : d.t.after) > DUST)
   const held = live.filter((d) => d.t.uid === 'withheld')
@@ -287,18 +289,27 @@ function labels(
         side === 'dry' && t.uid !== 'withheld' && (moved || t.after !== t.before)
           ? `${name(t)} ${change(t, sharesOnly).replace('-', '−')}`
           : name(t)
-      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/><text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text)}</text>`
+      return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/>${equals ? equalSign(x - 13, y, drawn.indexOf(d) / Math.max(1, drawn.length - 1)) : ''}<text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text)}</text>`
     })
     .join('')
 }
+
+/** the sign a slot gets at the mouth when its values are the ones mainnet stored; `at`: when, from 0 to 1 */
+const equalSign = (x: number, y: number, at: number) =>
+  `<g class="equal" style="--at:${at.toFixed(3)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="9"/><path d="M${f1(x - 4)} ${f1(y - 2.4)}h8M${f1(x - 4)} ${f1(y + 2.4)}h8"/></g>`
 
 export interface RiverOptions {
   shape?: Shape
   /** draw mainnet's threads dashed: the unchanged fork has not been compared yet */
   unproven?: boolean
+  /** add the unchanged fork, lying on mainnet's own course, for the page to take away thread by thread as it checks */
+  checking?: boolean
 }
 
-export function river(r: Report, { shape = WIDE, unproven = false }: RiverOptions = {}): string {
+export function river(
+  r: Report,
+  { shape = WIDE, unproven = false, checking = false }: RiverOptions = {},
+): string {
   const list = threads(r)
   const total = list.reduce((n, t) => n + t.before, 0) || list.reduce((n, t) => n + t.after, 0) || 1
   const k = shape.water / total
@@ -332,14 +343,21 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
         if (d.t[side] <= DUST) return ''
         const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i]!.d}" data-own="${d.d}"` : ''}`
         const thick = dashed && d.width > 5
-        const tint = thick ? `<path class="tint" d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : ''
+        const at = checking ? `;--at:${(i / Math.max(1, drawn.length - 1)).toFixed(3)}` : ''
+        const tint = thick
+          ? `<path class="tint"${at && ` style="${at.slice(1)}"`} d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>`
+          : ''
         const pct = change(d.t, sharesOnly)
-        return `${tint}<path class="thread${dashed ? ' dashed' : ''}${d.t.uid === 'withheld' ? ' withheld' : ''}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${(i * 31) % 86}"` : ''} style="--i:${i}" ${attrs}>${tip(d.t, pct)}</path>`
+        return `${tint}<path class="thread${dashed ? ' dashed' : ''}${d.t.uid === 'withheld' ? ' withheld' : ''}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${(i * 31) % 86}"` : ''} style="--i:${i}${at}" ${attrs}>${tip(d.t, pct)}</path>`
       })
       .join('')
 
   const names = shape.names
-    ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`
+    ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text>${
+        checking
+          ? `<text class="water-name on-fork same-name" x="${shape.names.same[0]}" y="${shape.names.same[1]}" font-size="${shape.names.size}">the fork, unchanged</text>`
+          : `<text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>`
+      }`
     : ''
   const miss = missed
     ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>`
@@ -349,12 +367,13 @@ export function river(r: Report, { shape = WIDE, unproven = false }: RiverOption
 
   return `<svg class="river${unproven ? ' unproven' : ''}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
-<g class="course dry">${bed(dry, 'after')}${water(dry, 'after', true, onto)}</g>
+${checking ? '' : `<g class="course dry">${bed(dry, 'after')}${water(dry, 'after', true, onto)}</g>`}
 <g class="course main bank">${bed(main, 'before')}</g>
 <g class="trunk">${bed(trunk, 'before')}${water(trunk, 'before', false)}</g>
 <g class="course main">${water(main, 'before', unproven || missed)}</g>
+${checking ? `<g class="course same">${water(main, 'before', true)}</g>` : ''}
 <g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString('en-US')}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly)}</g><g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>` : ''}
+${shape.labels ? `<g class="labels">${labels(main, shape, 'main', 20, shape.h / 2 - 8, sharesOnly, checking)}</g>${checking ? '' : `<g class="labels on-the-fork">${labels(dry, shape, 'dry', shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>`}` : ''}
 </svg>`
 }

@@ -115,6 +115,8 @@ async function run(a: Extract<Ask, { type: 'run' }>, opened: Guard[]) {
   const change = parseChange(a.change)
   const started = performance.now()
   const onStep = stepper(a.id)
+  const onChecked = ({ entries, equal }: { entries: number; equal: number }) =>
+    post({ type: 'checked', id: a.id, entries, equal })
   const done = (report: Awaited<ReturnType<typeof whatIf>>, from: 'snapshot' | 'node' | 'both') =>
     post({ type: 'done', id: a.id, report, seconds: (performance.now() - started) / 1000, from })
 
@@ -123,20 +125,33 @@ async function run(a: Extract<Ask, { type: 'run' }>, opened: Guard[]) {
     const { manifest, snapshot } = file
     snapshot.partial = true
     const offline = new Guard({ upstream: snapshot })
+    // the engine counts its reads as requests; here they are answered by the file, and nothing leaves the page
+    const fromFile = (text: string) => onStep(text.replace(/ in \d+ requests$/, " from the page's own file"))
     try {
       return done(
-        await whatIf({ netuid: a.netuid, block: manifest.block, change, guard: offline, onStep }),
+        await whatIf({
+          netuid: a.netuid,
+          block: manifest.block,
+          change,
+          guard: offline,
+          onStep: fromFile,
+          onChecked,
+        }),
         'snapshot',
       )
     } catch (e) {
       if (!(e instanceof OfflineRead)) throw e
       onStep('the file does not hold all this change needs: reading the rest from the public node')
       const guard = new Guard({ upstream: snapshot.over(node(a.id, opened), false) })
-      return done(await whatIf({ netuid: a.netuid, block: manifest.block, change, guard, onStep }), 'both')
+      return done(
+        await whatIf({ netuid: a.netuid, block: manifest.block, change, guard, onStep, onChecked }),
+        'both',
+      )
     }
   }
   onStep('asking the public node for the newest finished epoch')
-  const report = await whatIf({ netuid: a.netuid, change, guard: node(a.id, opened), cache: memory, onStep })
+  const guard = node(a.id, opened)
+  const report = await whatIf({ netuid: a.netuid, change, guard, cache: memory, onStep, onChecked })
   done(report, 'node')
 }
 

@@ -202,6 +202,7 @@ function showKind() {
 // ---- what is on screen
 
 const narrow = matchMedia('(max-width: 699px)')
+const mapShape = () => (narrow.matches ? NARROW : WIDE)
 
 function draw(read: Report, computed: string, stateOf?: string) {
   // "you can send this now" was true when the state was read, not necessarily when somebody reads it
@@ -227,11 +228,10 @@ function draw(read: Report, computed: string, stateOf?: string) {
   $('asked').textContent = plainChange(report)
   $('plain').textContent = report.notForecast
   $('computed').innerHTML = computed
-  $('map').innerHTML = river(report, { shape: narrow.matches ? NARROW : WIDE })
+  $('map').innerHTML = river(report, { shape: mapShape() })
   $('results').innerHTML = banks(report) + trust(report)
   $('next').innerHTML = nextLine(report)
   $('closing').innerHTML = repeat(report)
-  for (const el of [$('outcome'), $('map'), $('results'), $('closing')]) el.classList.remove('stale')
   document.title = `SN${report.netuid}: ${$('outcome').textContent} · Dryfork`
 }
 
@@ -290,8 +290,6 @@ function cancel() {
   pending = undefined
   loading = 0
   busy(false)
-  $('steps').hidden = true
-  for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
 }
 
 /**
@@ -341,8 +339,51 @@ let timer = 0
 function busy(on: boolean) {
   $<HTMLButtonElement>('run').disabled = on
   $<HTMLButtonElement>('run').textContent = on ? 'Running…' : 'Run the epoch'
-  $('map').classList.toggle('running', on)
   clearInterval(timer)
+  if (on) return
+  // however a run ends, the last answer stands again until another one is drawn over it
+  $('steps').hidden = true
+  const map = $('map')
+  if (map.classList.contains('checking') && shown) map.innerHTML = river(shown, { shape: mapShape() })
+  map.classList.remove('checking', 'checked')
+  outcomeOf(false)
+  for (const el of [map, $('results'), $('closing')]) el.classList.remove('stale')
+}
+
+/** while it runs, the place of the answer says what is being run; the room it takes stays the same */
+function outcomeOf(asking: boolean) {
+  const box = $('outcome').parentElement!
+  box.style.minHeight = asking ? `${box.offsetHeight}px` : ''
+  box.classList.toggle('asking', asking)
+  $('now').hidden = !asking
+  $('asked').hidden = asking && !pending?.compare
+}
+
+/**
+ * The unchanged fork lies on mainnet's own course, and each slot turns into mainnet's water when the comparison is
+ * there. Only when the river on the page is the epoch being run: the newest one from the node has other water.
+ */
+function drawCheck(of: Report) {
+  $('map').innerHTML = river(of, { shape: mapShape(), checking: true })
+  $('map').style.setProperty('--grow', '4%')
+  $('map').classList.add('checking')
+}
+
+function checked({ id, entries, equal }: { id: number; entries: number; equal: number }) {
+  if (pending?.id !== id) return
+  $('now').textContent = `${n(equal)} of ${n(entries)} values equal mainnet’s.`
+  $('map').style.setProperty('--grow', '100%')
+  $('map').classList.toggle('checked', equal === entries)
+  // the changed epoch is running already; this only leaves time to read the line above, on the clock of the threads
+  $('now')
+    .animate(null, 1900)
+    .finished.then(() => {
+      if (pending?.id !== id) return
+      const picked = $<HTMLSelectElement>('change').selectedOptions[0]
+      const named = picked && picked.value !== 'own' && picked.value === pending.change ? picked.text : ''
+      $('now').innerHTML =
+        `Now, one change${named ? `: <span class="named">${escapeText(named)}</span>` : ''}.`
+    })
 }
 
 function step(text: string, waiting?: number) {
@@ -363,9 +404,9 @@ function step(text: string, waiting?: number) {
   }
   if (pending) {
     pending.steps++
-    $('map').style.setProperty('--grow', `${Math.min(92, pending.steps * 13)}%`)
+    $('map').style.setProperty('--grow', `${Math.min(96, pending.steps * 14)}%`)
   }
-  while (ol.children.length > 6) ol.firstElementChild!.remove()
+  while (ol.children.length > 3) ol.firstElementChild!.remove()
 }
 
 function run(push = true) {
@@ -377,7 +418,13 @@ function run(push = true) {
   $('steps').replaceChildren()
   busy(true)
   step(live ? 'reading from the public node' : 'starting the engine in your browser')
-  for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.add('stale')
+  const epoch = compare ?? shown
+  const onThePage = !live && epoch?.netuid === subnet.netuid && epoch.epochBlock === subnet.built?.block
+  $('now').textContent = 'First, nothing is changed.'
+  outcomeOf(true)
+  if (onThePage) drawCheck(epoch)
+  else $('map').classList.add('stale')
+  for (const el of [$('results'), $('closing')]) el.classList.add('stale')
   send({
     type: 'run',
     id: pending.id,
@@ -400,8 +447,6 @@ const same = (a: Report, b: Report) =>
 
 function fail(what: string, why: string) {
   busy(false)
-  $('steps').hidden = true
-  for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
   notice(`<strong>${escapeText(what)}.</strong> ${escapeText(why)}`, true)
 }
 
@@ -410,11 +455,11 @@ function answer(a: Answer) {
     if (pending?.id === a.id || loading === a.id) step(a.text, a.waiting)
     return
   }
+  if (a.type === 'checked') return checked(a)
   if (a.type === 'loaded') {
     if (loading !== a.id) return
     loading = 0
     busy(false)
-    $('steps').hidden = true
     subnet = { netuid: a.facts.netuid, facts: a.facts, offered: a.offered, built: null }
     fillControls()
     showAge()
@@ -425,7 +470,6 @@ function answer(a: Answer) {
   if (loading === a.id && a.type === 'failed') {
     loading = 0
     busy(false)
-    $('steps').hidden = true
     const down = a.name === 'NodeUnavailable'
     $('outcome').textContent = down
       ? 'Node not reachable, and the page has no file for that subnet.'
@@ -441,13 +485,10 @@ function answer(a: Answer) {
     pending = undefined
     if (a.name === 'ChainRefused' || a.name === 'NothingToMeasure') {
       busy(false)
-      $('steps').hidden = true
       return drawRefusal(p.change, a)
     }
     if (a.name === 'NodeUnavailable' || a.name === 'NoBlock') {
       busy(false)
-      $('steps').hidden = true
-      for (const el of [$('outcome'), $('results'), $('closing')]) el.classList.remove('stale')
       if (subnet.built) return fallBack(p.change, 'Node not reachable.')
       return notice(
         `<strong>Node not reachable.</strong> ${escapeText(a.message)} Ready now: ${readyNow()}`,
@@ -463,8 +504,6 @@ function answer(a: Answer) {
   }
   pending = undefined
   busy(false)
-  $('map').style.setProperty('--grow', '100%')
-  $('steps').hidden = true
   const where =
     a.from === 'snapshot'
       ? `from the state the page brought, ${snapshotNote()}, with no other request`
@@ -616,7 +655,7 @@ async function buildButtons() {
 /** on a phone the answer is above the controls: go to it, or a press looks like nothing happened */
 const showAnswer = () => {
   if (matchMedia('(max-width: 699px)').matches)
-    $('outcome').scrollIntoView({ block: 'start', behavior: 'instant' })
+    $('outcome').parentElement!.scrollIntoView({ block: 'start', behavior: 'instant' })
 }
 
 $('ask').addEventListener('submit', (e) => {
@@ -658,6 +697,7 @@ document.addEventListener('click', (e) => {
 /** set by the button: the two stay laid over each other until it is pressed again */
 let laid = false
 function blink(held: boolean) {
+  if ($('map').classList.contains('checking')) return
   const on = held || laid
   for (const p of document.querySelectorAll<SVGPathElement>('.river .dry [data-on-main]'))
     p.setAttribute('d', (on ? p.dataset.onMain : p.dataset.own)!)
@@ -733,7 +773,11 @@ document.addEventListener('click', (e) => {
   }
 })
 narrow.addEventListener('change', () => {
-  if (shown) $('map').innerHTML = river(shown, { shape: narrow.matches ? NARROW : WIDE })
+  if (shown)
+    $('map').innerHTML = river(shown, {
+      shape: mapShape(),
+      checking: $('map').classList.contains('checking'),
+    })
 })
 
 const q = new URLSearchParams(location.search)

@@ -8,6 +8,8 @@ export type Ask =
 
 export type Answer =
   | { type: 'step'; id: number; text: string; waiting?: number }
+  /** the unchanged side is compared; the epoch with the change in it has not run yet */
+  | { type: 'checked'; id: number; entries: number; equal: number }
   | {
       type: 'done'
       id: number

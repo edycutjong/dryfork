@@ -249,9 +249,8 @@ input:not([type="checkbox"]):hover {
   border-color: var(--loss);
 }
 .steps {
-  margin: 0;
-  padding: 8px 26px 8px 44px;
-  border-bottom: 1px solid var(--line);
+  margin: 8px 0 0;
+  padding: 0 0 0 20px;
   font-size: 15px;
   color: var(--muted);
 }
@@ -270,17 +269,93 @@ input:not([type="checkbox"]):hover {
   border: 1px solid var(--ink);
   padding: 0 5px;
 }
-.running .river .course.dry {
-  clip-path: inset(0 calc(100% - var(--grow, 6%)) 0 0);
+/* the height is kept from before the run, borders and padding included */
+.outcome.asking {
+  box-sizing: border-box;
+}
+.outcome.asking > :not(.asked, .now, .steps) {
+  display: none;
+}
+.map.stale {
+  opacity: 0.45;
+}
+
+.outcome .now {
+  margin: 0;
+  color: var(--ink);
+  font: 800 clamp(24px, 3.1vw, 38px) / 1.05 var(--display);
+  letter-spacing: -0.01em;
+}
+
+/* the check: the unchanged fork lies on mainnet's course, then every slot that equals mainnet turns into its water */
+.checking .same {
+  clip-path: inset(-20px calc(100% - var(--grow, 4%)) -20px -20px);
   transition: clip-path 0.6s ease;
+}
+.checking .same .thread {
+  stroke: var(--after);
+}
+.checking .same .thread,
+.checking .same .tint {
+  transition: opacity 0.22s ease-out calc(var(--at) * 1.5s);
+}
+.checked .same .thread,
+.checked .same .tint {
+  opacity: 0;
+}
+.same-name {
+  transition: opacity 0.3s ease 1.5s;
+}
+.checked .same-name {
+  opacity: 0;
+}
+.equal {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 0.12s ease-out calc(var(--at) * 1.5s),
+    transform 0.3s cubic-bezier(0.34, 1.3, 0.64, 1) calc(var(--at) * 1.5s);
+}
+.checked .equal {
+  opacity: 1;
+  transform: none;
+}
+.equal circle {
+  fill: var(--before);
+}
+.equal path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+}
+.checking .mark circle {
+  transition:
+    stroke 0.3s ease 1.7s,
+    stroke-width 0.3s ease 1.7s;
+}
+/* the next water comes out here */
+.checked .mark circle {
+  stroke: var(--after);
+  stroke-width: 6;
+}
+/* the slots of the fork are named when its water has reached the mouth */
+.river .on-the-fork {
+  animation: arrive 0.45s ease-out 1s both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.now .named {
+  color: var(--after);
 }
 .river .main .thread {
   stroke-dasharray: 60 0 60 0;
 }
 .river .main .thread.dashed {
-  stroke-dasharray: 40 7 6 7;
-}
-.running .river .main .thread {
   stroke-dasharray: 40 7 6 7;
 }
 .river .course.dry {
@@ -375,9 +450,6 @@ footer td {
   }
   .notice {
     order: 2;
-  }
-  .steps {
-    order: 3;
   }
   .map {
     order: 4;
