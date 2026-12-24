@@ -96,8 +96,9 @@ Blue is the chain's own, green is Chopsticks, black is ours, purple is your chan
 | Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                             |
 | Interoperability, extensibility (15%)  | unmodified `btcli` and SDK ([checked](evidence/clients.json)); [pytest fixture and Action](#in-ci-and-in-pytest); JSON with [published schemas](schemas)                                         |
 
-How the engine is used: [`core/src/engine.ts`](core/src/engine.ts) builds a Chopsticks `Blockchain` over our own `Api`, makes
-`Block`s on it and calls the runtime with `Block.call`. Both packages are used unmodified, as dependencies.
+How the engine is used: [`core/src/engine.ts`](core/src/engine.ts) builds a Chopsticks `Blockchain` whose `Api` reads through our
+own provider (our state store and read guard), makes `Block`s on it and calls the runtime with `Block.call`.
+`@acala-network/chopsticks-core` and `chopsticks-executor` are used unmodified, as dependencies.
 
 ## ⛓️ Live Deployment
 
@@ -133,23 +134,23 @@ How the engine is used: [`core/src/engine.ts`](core/src/engine.ts) builds a Chop
 
 1. It does not predict what other people do next. It answers what the chain would do with this state and this change, not what miners will do.
 2. Your off-chain code (miners' answers, a validator's scoring) runs only if you run it against the fork.
-3. Blocks on the fork contain only the transactions you send, unless a real block is replayed.
+3. Blocks built on the fork carry the chain's timestamp and the transactions you send, unless a real block is replayed.
 4. The engine is Chopsticks. Our work is the Bittensor part: loading, compatibility, comparison, reports, proof.
 5. Chopsticks 1.6.5 lacks a host function, so beacon pulses (`drand.writePulse`) cannot run in a replay.
 6. The chain refuses a consensus-mode change while hidden weight commits wait, and so does the fork (exit 9).
 7. Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.
 8. The offline local node holds what its first 4 blocks read. After that it names the missing key; run `up` without `--offline`.
 9. The `dryfork run` guard covers Python's sockets only, not C or Rust code, nor a Python started with `-I`, `-S`, `-E` or an empty environment.
-10. The page was checked in desktop Chrome only, not on a phone, Safari or Firefox. A run needs about 1.2 GB of memory.
-11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, the Action with a live node, the dev container in Codespaces.
-12. The split rule behind `--split` was checked by arithmetic on mainnet's numbers, not by a fork run.
-13. Scheduled jobs are new: one `watch` run has succeeded on its own; the nightly proof job has not been seen yet.
+10. The page was checked in desktop Chrome only, not on a phone, Safari or Firefox.
+11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
+12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
+13. Scheduled jobs are new: one `watch` run has succeeded on its own; the nightly proof job has not yet run on its schedule.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-Node 22.18 or newer. npm warns that the engine asks for Node 24; CI runs on 22. Python 3.10 or newer for the pytest fixture.
+Node 22.18 or newer. npm warns that the engine asks for Node 24; CI's tests run on 22, the Action on 24. Python 3.10 or newer for the pytest fixture (CI tests 3.12).
 No key, no account, no environment variable and no TAO.
 
 ### Installation
@@ -363,7 +364,8 @@ pip install -e '.[dev]' && npm run test:python
 npm run build && npm run preview -w web          # serves the proof for a browser tab
 ```
 
-[CI](.github/workflows/ci.yml) runs these on every push, plus a gitleaks scan of the whole history, the packed package from an
+[CI](.github/workflows/ci.yml) runs lint, type check, both test suites and the build on every push to main and every pull
+request, plus a gitleaks scan of the whole history, the packed package from an
 empty folder with the network off, the Action (a change that must pass and one that must fail) and a live proof against mainnet.
 
 ## 📁 Project Structure

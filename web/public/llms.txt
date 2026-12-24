@@ -3,14 +3,16 @@
 > See who gains and who loses before you change your Bittensor subnet. dryfork forks a subnet's real state and the chain's own
 > runtime on your machine, runs one past epoch with and without a change, and lists what each slot would have earned.
 
-Not a forecast: every answer is about an epoch that already happened. dryfork only reads from the real chain. It never signs or
+Not a forecast. By default an answer is about an epoch that already happened; `--mode tempo` and a local node run new blocks
+that mainnet never had. dryfork only reads from the real chain. It never signs or
 sends anything to it, and it never needs a real key or a wallet. Never give it one.
 
 Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). Page with no install: https://dryfork.vercel.app/
 
 ## Rules for a coding agent
 
-- Add `--json` and read the result. Progress lines go to stderr.
+- Add `--json` to `what-if`, `upgrade`, `prove`, `replay`, `as`, `delegate`, `jump` or `doctor`, and read the result.
+  Progress lines go to stderr.
 - Branch on the exit code, not on the text.
 - `--offline` uses the snapshot of subnet 114 that comes with the package. Other subnets read a public archive node, which may
   throttle: wait, do not start several at once.
@@ -21,6 +23,9 @@ Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). P
 0 done, or equal · 1 unexpected error · 2 wrong arguments · 3 node unavailable · 4 differs from mainnet · 5 refused for
 safety · 6 wrong checksum, a read the snapshot lacks, or a runtime we cannot read · 7 a loss above --fail-if-loss ·
 8 nothing to measure · 9 the chain refused the change
+
+`dryfork run` returns the program's own code, or 5 when the guard refused something. `prove --row` and `--set` also give 4
+when a row could not run. `replay` ends with 0 even when values differ: read `wrote` in its `--json`.
 
 ## Recipe 1: who loses if I change the split?
 
