@@ -2442,7 +2442,8 @@ function describeProof(p) {
 }
 var plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
 var amount = (n2) => n2 > 0 && n2 < 1e-4 ? "<0.0001" : n2 >= 100 ? n2.toFixed(1) : n2 >= 1 ? n2.toFixed(2) : n2.toFixed(4);
-var percentText = (s) => s.pct !== null && s.pct >= 1e3 && s.before < 1 ? `+${amount(s.after - s.before)} alpha` : s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
+var potNotFull = (r) => r.tempo !== void 0 && r.pot.blocks < r.pot.of;
+var percentText = (s, sharesOnly = false) => s.pct !== null && s.pct >= 1e3 && s.before < 1 && !sharesOnly ? `+${amount(s.after - s.before)} alpha` : s.pct === null ? s.after > 0 ? "new" : "0%" : s.pct >= 1e3 ? `x${(1 + s.pct / 100).toFixed(1)}` : `${s.pct > 0 ? "+" : ""}${s.pct.toFixed(1)}%`;
 var byAlpha = (a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before);
 var losers = (r) => r.slots.filter((s) => s.moved && s.after < s.before).sort(byAlpha);
 var winners = (r) => r.slots.filter((s) => s.moved && s.after > s.before).sort(byAlpha);
@@ -2508,7 +2509,7 @@ function describeReport(r, { max = 12 } = {}) {
   out.push(`Subnet ${r.netuid}${r.subnetName && ` (${r.subnetName})`}: ${r.change.text}`);
   out.push(r.notForecast, "");
   const { totals: t, pot } = r;
-  const partly = r.tempo !== void 0 && pot.blocks < pot.of;
+  const partly = potNotFull(r);
   const whole2 = t.miners.before + t.withheld.before + t.validators.before + t.owner.before;
   const share = (n2) => `${(100 * n2 / (whole2 || 1)).toFixed(2)}%`;
   const pay = partly ? share : amount;
@@ -2518,7 +2519,7 @@ function describeReport(r, { max = 12 } = {}) {
     out.push(`${title} (${list3.length})`);
     for (const s of list3.slice(0, max))
       out.push(
-        `  slot ${String(s.uid).padStart(4)}  ${s.role.join("+").padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s).padStart(8)}`
+        `  slot ${String(s.uid).padStart(4)}  ${s.role.join("+").padEnd(15)} ${pay(s.before).padStart(9)} -> ${pay(s.after).padStart(9)} ${unit}  ${percentText(s, partly).padStart(8)}`
       );
     if (list3.length > max) out.push(`  and ${list3.length - max} more: use --json for all of them`);
     if (!list3.length) out.push("  nobody");
@@ -3952,7 +3953,7 @@ var escapeText = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0
 // core/src/view/report.ts
 var n = (x) => x.toLocaleString("en-US");
 var plural2 = (k, word) => `${n(k)} ${word}${k === 1 ? "" : "s"}`;
-var pct = (s) => percentText(s).replace("-", "\u2212").replace(/^x/, "\xD7").replace(" alpha", "<small>alpha</small>");
+var pct = (s, sharesOnly) => percentText(s, sharesOnly).replace("-", "\u2212").replace(/^x/, "\xD7").replace(" alpha", "<small>alpha</small>");
 var paid = (x) => x === 0 ? "0" : amount(x);
 var signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
 var command = (r) => {
@@ -3994,17 +3995,17 @@ function opened(s) {
   return `<div class="opened"><p class="hotkey">hotkey <code>${escapeText(s.hotkey)}</code></p>${why}<table><thead><tr><th>pay, by source (alpha)</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${sources}</tbody></table><table><thead><tr><th>stored on chain</th><th>unchanged</th><th>changed</th></tr></thead><tbody>${rows(s.values)}${mechs}</tbody></table></div>`;
 }
 var shortRole = (role) => role.length > 1 ? role.map((x) => x === "validator" ? "val." : x).join(", ") : role[0] ?? "";
-function slotRow(s, max) {
+function slotRow(s, max, sharesOnly) {
   const d = s.after - s.before;
   const width = Math.max(3, Math.round(Math.abs(d) / (max || 1) * 100));
   const way = d < 0 ? "loses" : "gains";
-  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s)}</span></summary>${opened(s)}</details>`;
+  return `<details class="slot ${way}" data-uid="${s.uid}"><summary><span class="num">${s.uid}</span><span class="role" title="${escapeText(s.role.join(", "))}">${escapeText(shortRole(s.role))}</span><span class="amt">${paid(s.before)}</span><span class="bar" aria-hidden="true"><i style="width:${width}%"></i></span><span class="amt">${paid(s.after)}</span><span class="pct">${pct(s, sharesOnly)}</span></summary>${opened(s)}</details>`;
 }
 var HEAD = '<div class="slot-head" aria-hidden="true"><span>slot</span><span>role</span><span class="amt">before</span><span></span><span class="amt">after</span><span class="pct">change</span></div>';
-function list2(title, cls, slots, max, limit) {
+function list2(title, cls, slots, max, limit, sharesOnly) {
   const first = slots.slice(0, limit);
   const more = slots.slice(limit);
-  const body = slots.length ? `${HEAD}${first.map((s) => slotRow(s, max)).join("")}${more.length ? `<details class="more"><summary>${plural2(more.length, "more slot")}</summary>${more.map((s) => slotRow(s, max)).join("")}</details>` : ""}` : '<p class="none">Nobody.</p>';
+  const body = slots.length ? `${HEAD}${first.map((s) => slotRow(s, max, sharesOnly)).join("")}${more.length ? `<details class="more"><summary>${plural2(more.length, "more slot")}</summary>${more.map((s) => slotRow(s, max, sharesOnly)).join("")}</details>` : ""}` : '<p class="none">Nobody.</p>';
   const hint = slots.length ? '<p class="why">Open a row to see what the chain stored.</p>' : "";
   return `<section class="bank ${cls}" aria-label="${title}"><h2>${title} <small>${slots.length}</small></h2>${hint}${body}</section>`;
 }
@@ -4025,11 +4026,12 @@ function banks(r, { limit = 8 } = {}) {
   const up = winners(r);
   const down = losers(r);
   const max = Math.max(0, ...[...up, ...down].map((s) => Math.abs(s.after - s.before)));
+  const sharesOnly = potNotFull(r);
   const less = slightly(r, "down").length;
   const more = slightly(r, "up").length;
   const tail = less || more ? `<p class="tail">Not listed, because it is less than ${MOVED_PERCENT}%: ${plural2(less, "slot")} lose and ${n(more)} gain.</p>` : "";
-  const times = [...up, ...down].some((s) => pct(s).includes("\xD7")) ? '<p class="tail">\xD712 means 12 times as much as before.</p>' : "";
-  return `${pots(r)}${list2("Gain", "gain", up, max, limit)}${list2("Lose", "loss", down, max, limit)}${tail}${times}`;
+  const times = [...up, ...down].some((s) => pct(s, sharesOnly).includes("\xD7")) ? '<p class="tail">\xD712 means 12 times as much as before.</p>' : "";
+  return `${pots(r)}${list2("Gain", "gain", up, max, limit, sharesOnly)}${list2("Lose", "loss", down, max, limit, sharesOnly)}${tail}${times}`;
 }
 var noMove = (r) => winners(r).length || losers(r).length ? "" : r.change.inForce ? "This is already in force on this subnet, so sending it changes nothing." : `This change moves no slot by ${MOVED_PERCENT}% or more in this epoch.`;
 function trust(r) {
@@ -4287,8 +4289,11 @@ function course(path, list3, widths, shape, fan) {
 var DASH = "40 7 6 7 6 7 6 7";
 var name = (t) => t.uid === "withheld" ? "to nobody" : t.uid === "rest" ? "the rest" : `slot ${t.uid}`;
 var tip = (t, pct2) => `<title>${name(t)}: ${t.before.toFixed(4)} \u2192 ${t.after.toFixed(4)} alpha (${pct2})</title>`;
-var change = (t) => percentText({ ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null }).replace(/^x/, "\xD7");
-function labels(drawn, shape, side, floor, ceil) {
+var change = (t, sharesOnly) => percentText(
+  { ...t, pct: t.before > 0 ? (t.after - t.before) / t.before * 100 : null },
+  sharesOnly
+).replace(/^x/, "\xD7");
+function labels(drawn, shape, side, floor, ceil, sharesOnly) {
   const live = drawn.filter((d) => d.t.uid !== "rest" && (side === "main" ? d.t.before : d.t.after) > DUST);
   const held = live.filter((d) => d.t.uid === "withheld");
   const weight = (t) => side === "main" ? t.before : Math.abs(t.after - t.before);
@@ -4309,7 +4314,7 @@ function labels(drawn, shape, side, floor, ceil) {
     const t = d.t;
     const moved = side === "dry" && t.slot?.moved;
     const cls = side === "main" ? "on-main" : !moved ? "on-dry" : t.after < t.before ? "loses" : "gains";
-    const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${change(t).replace("-", "\u2212")}` : name(t);
+    const text2 = side === "dry" && t.uid !== "withheld" && (moved || t.after !== t.before) ? `${name(t)} ${change(t, sharesOnly).replace("-", "\u2212")}` : name(t);
     return `<path class="leader" d="M${f1(d.end[0])} ${f1(d.end[1])} C${f1(d.end[0] + 26)} ${f1(d.end[1])} ${f1(x - 30)} ${f1(y)} ${x - 6} ${f1(y)}"/><text class="${cls}" x="${x}" y="${f1(y + 5)}" data-uid="${t.uid}">${escapeText(text2)}</text>`;
   }).join("");
 }
@@ -4319,32 +4324,37 @@ function river(r, { shape = WIDE, unproven = false } = {}) {
   const k = shape.water / total;
   const widthsOf = (side) => list3.map((t) => Math.min(shape.water * 1.4, t[side] * k));
   const main = course(shape.main, list3, widthsOf("before"), shape, true);
-  const trunk = course(shape.trunk, list3, widthsOf("before"), shape, false);
+  const trunk = course(shape.trunk, list3, widthsOf("before"), shape, false).map((d, i) => ({
+    ...d,
+    d: `${d.d}L${main[i].d.slice(1).split("L").slice(0, 3).join("L")}`
+  }));
   const dry = course(shape.dry, list3, widthsOf("after"), shape, true);
   const onto = course(shape.main, list3, widthsOf("after"), shape, true);
   const missed = r.control.misses.length > 0;
+  const sharesOnly = potNotFull(r);
   const bed = (drawn, side) => drawn.filter((d) => d.t[side] > DUST).map((d) => `<path class="bed" d="${d.d}" stroke-width="${f1(d.width + 7)}"/>`).join("");
   const water = (drawn, side, dashed, blink) => drawn.map((d, i) => {
     if (d.t[side] <= DUST) return "";
     const attrs = `data-uid="${d.t.uid}"${blink ? ` data-on-main="${blink[i].d}" data-own="${d.d}"` : ""}`;
     const thick = dashed && d.width > 5;
     const tint = thick ? `<path class="tint" d="${d.d}" stroke-width="${f1(d.width)}" ${attrs}/>` : "";
-    const pct2 = change(d.t);
+    const pct2 = change(d.t, sharesOnly);
     return `${tint}<path class="thread${dashed ? " dashed" : ""}${d.t.uid === "withheld" ? " withheld" : ""}" d="${d.d}" stroke-width="${f1(thick ? d.width * 0.62 : d.width)}"${dashed ? ` stroke-dasharray="${DASH}" stroke-dashoffset="${i * 31 % 86}"` : ""} style="--i:${i}" ${attrs}>${tip(d.t, pct2)}</path>`;
   }).join("");
-  const mark = shape.trunk.at(-1);
-  const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">Dry Fork</text>` : "";
-  const miss = missed ? `<g class="miss"><circle cx="${f1(mark[0] + 130)}" cy="${f1(mark[1] + 20)}" r="11"/><text x="${f1(mark[0] + 148)}" y="${f1(mark[1] + 26)}">does not equal mainnet</text></g>` : "";
+  const [sx, sy] = shape.trunk.at(-1);
+  const mark = sample(shape.dry, 72).find(({ p }) => Math.hypot(p[0] - sx, p[1] - sy) >= shape.water / 2).p;
+  const names = shape.names ? `<text class="water-name on-main" x="${shape.names.main[0]}" y="${shape.names.main[1]}" font-size="${shape.names.size}">Mainnet</text><text class="water-name on-fork" x="${shape.names.dry[0]}" y="${shape.names.dry[1]}" font-size="${shape.names.size}">the dry fork</text>` : "";
+  const miss = missed ? `<g class="miss"><circle cx="${f1(sx + 130)}" cy="${f1(sy + 20)}" r="11"/><text x="${f1(sx + 148)}" y="${f1(sy + 26)}">does not equal mainnet</text></g>` : "";
   const paid2 = list3.filter((t) => typeof t.uid === "number").length;
   const summary = `Two rivers. Mainnet pays ${paid2} slots; the dry fork shows the same slots after ${r.change.text}. The same numbers are in the Gain and Lose lists.`;
   return `<svg class="river${unproven ? " unproven" : ""}" viewBox="0 0 ${shape.w} ${shape.h}" role="img" aria-label="${escapeText(summary)}" xmlns="http://www.w3.org/2000/svg">
 ${contours(shape, r.netuid % 7)}
-<g class="trunk">${bed(trunk, "before")}${water(trunk, "before", false)}</g>
 <g class="course dry">${bed(dry, "after")}${water(dry, "after", true, onto)}</g>
-<g class="course main">${bed(main, "before")}${water(main, "before", unproven || missed)}</g>
-<g class="mark"><circle cx="${mark[0]}" cy="${mark[1]}" r="10"/><text x="${mark[0]}" y="${mark[1] - 18}" text-anchor="middle">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
+<g class="trunk">${bed(trunk, "before")}${bed(main, "before")}${water(trunk, "before", false)}</g>
+<g class="course main">${water(main, "before", unproven || missed)}</g>
+<g class="mark"><circle cx="${f1(mark[0])}" cy="${f1(mark[1])}" r="10"/><text x="${f1(mark[0] - 18)}" y="${f1(mark[1] + 16)}" text-anchor="end">block ${r.epochBlock.toLocaleString("en-US")}</text></g>
 ${names}${miss}
-${shape.labels ? `<g class="labels">${labels(main, shape, "main", 20, shape.h / 2 - 8)}</g><g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8)}</g>` : ""}
+${shape.labels ? `<g class="labels">${labels(main, shape, "main", 20, shape.h / 2 - 8, sharesOnly)}</g><g class="labels on-the-fork">${labels(dry, shape, "dry", shape.h / 2 + 26, shape.h - 8, sharesOnly)}</g>` : ""}
 </svg>`;
 }
 
@@ -4587,6 +4597,7 @@ export {
   plainChange,
   plainText,
   potEdits,
+  potNotFull,
   potsMoved,
   proveChange,
   proveEpoch,
