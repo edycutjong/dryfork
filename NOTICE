@@ -12,4 +12,9 @@ Storage keys and types are read with polkadot-js (@polkadot/*), Apache License,
 Version 2.0.
 
 The runtime that runs in a fork is Bittensor's own (https://github.com/RaoFoundation/subtensor).
-dryfork reads it from the chain and does not include it.
+The command reads it from the chain or from a release. web/public/data holds unmodified, compressed copies of
+versions 601 and 602 for the page that runs in a browser. It is licensed under the Apache License, Version 2.0;
+the text is in web/public/data/LICENSE-subtensor.txt.
+
+The fonts in web/public/fonts (Alegreya, Alegreya Sans, Azeret Mono) are under the SIL Open Font License 1.1;
+the text is in web/public/fonts/OFL.txt.
