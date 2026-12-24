@@ -14,7 +14,7 @@ that needs more blocks, or that sends transactions with the SDK, must go live. O
 ``as_`` and the SDK's ordinary reads work.
 
 The command line tool is the engine. It is found through ``DRYFORK_CLI``, then a source checkout around this
-file, then ``dryfork`` on PATH (``npm install -g github:edycutjong/dryfork``).
+file, then ``dryfork`` on PATH (``npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz``).
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def find_cli() -> list[str]:
     if installed:
         return [installed]
     raise ForkError(
-        "the dryfork command is not installed: npm install -g github:edycutjong/dryfork (Node 22.18 or newer), "
+        "the dryfork command is not installed: npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz (Node 22.18 or newer), "
         "or set DRYFORK_CLI",
         2,
     )

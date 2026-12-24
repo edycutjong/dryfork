@@ -1,0 +1,81 @@
+# dryfork
+
+> See who gains and who loses before you change your Bittensor subnet. dryfork forks a subnet's real state and the chain's own
+> runtime on your machine, runs one past epoch with and without a change, and lists what each slot would have earned.
+
+Not a forecast: every answer is about an epoch that already happened. dryfork only reads from the real chain. It never signs or
+sends anything to it, and it never needs a real key or a wallet. Never give it one.
+
+Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). Page with no install: https://dryfork.vercel.app/
+
+## Rules for a coding agent
+
+- Add `--json` and read the result. Progress lines go to stderr.
+- Branch on the exit code, not on the text.
+- `--offline` uses the snapshot of subnet 114 that comes with the package. Other subnets read a public archive node, which may
+  throttle: wait, do not start several at once.
+- On a fork, use `dryfork run --` for btcli and SDK programs. A bare `Subtensor()` in SDK 11.3.16 goes to mainnet otherwise.
+
+## Exit codes
+
+0 done, or equal · 1 unexpected error · 2 wrong arguments · 3 node unavailable · 4 differs from mainnet · 5 refused for
+safety · 6 wrong checksum, a read the snapshot lacks, or a runtime we cannot read · 7 a loss above --fail-if-loss ·
+8 nothing to measure · 9 the chain refused the change
+
+## Recipe 1: who loses if I change the split?
+
+```sh
+npx github:edycutjong/dryfork what-if --netuid 114 --split miner=33,validator=rest --offline --json > report.json
+node -e 'const r=require("./report.json"); console.log(r.next); console.log(r.control)'
+```
+
+`control.equal` must equal `control.entries`: the unchanged side matches mainnet. `slots` lists each slot before and after.
+
+## Recipe 2: fail a pull request when somebody loses more than 10%
+
+```sh
+npx github:edycutjong/dryfork what-if --netuid 114 --split miner=33,validator=rest --fail-if-loss 10% --offline
+```
+
+This change ends with exit code 7. As a GitHub Action step:
+
+```yaml
+- uses: edycutjong/dryfork/action@main
+  with:
+    netuid: 114
+    change: --split miner=33,validator=rest
+    fail-if-loss: 10
+    offline: "true"
+```
+
+## Recipe 3: was it the runtime upgrade?
+
+```sh
+npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601 --json
+```
+
+The same epoch under both released binaries, each checked by SHA-256. It reads the public node.
+
+## Recipe 4: check dryfork against mainnet yourself
+
+```sh
+npx github:edycutjong/dryfork prove --row C1
+```
+
+Repeats one row of the published list (C1 to C18, 1 to 117). Exit 0 is equal, 4 is different.
+
+## Recipe 5: a local node for btcli and the SDK
+
+```sh
+npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz
+dryfork up --netuid 114                                   # keep it running
+dryfork as owner -- adminUtils.sudoSetTempo 114 360       # in another terminal: one call as the owner, no key
+dryfork run -- btcli subnets list                         # needs btcli installed
+```
+
+## More
+
+- README: https://github.com/edycutjong/dryfork#readme
+- Report format: https://github.com/edycutjong/dryfork/blob/main/schemas/report.schema.json
+- Proof rows: https://github.com/edycutjong/dryfork/blob/main/evidence/proof.jsonl
+- The engine is Chopsticks by Acala (Apache-2.0). MIT licence.

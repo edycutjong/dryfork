@@ -1,43 +1,175 @@
-<p align="center">
+<div align="center">
+  <img src="docs/assets/icon.svg" alt="dryfork icon" width="72">
+  <h1>dryfork 🌊</h1>
+  <p><em>See who gains and who loses before you change your subnet.</em></p>
+
+[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml)
+
   <a href="https://dryfork.vercel.app/">
     <picture>
       <source media="(max-width: 600px)" srcset="docs/assets/readme-hero-mobile.png">
-      <img src="docs/assets/readme-hero-animated.svg" alt="Dryfork — one river splits in two; on the dry side, some threads run wide and some run thin. Subnet 44 with one setting changed: miner 155 falls 50%, validator 65 falls 51%, validator 184 gains 138%, and half the miners’ pay goes to nobody." width="100%">
+      <img src="docs/assets/readme-hero-animated.svg" alt="Dryfork: one river splits in two; on the dry side, some threads run wide and some run thin. Subnet 44 with one setting changed: miner 155 falls 50%, validator 65 falls 51%, validator 184 gains 138%, and half the miners’ pay goes to nobody." width="100%">
     </picture>
   </a>
-</p>
 
-# dryfork
+dryfork forks Bittensor onto your laptop: a subnet's real state, the chain's own runtime, one real epoch.
+Change one thing, run the epoch again, and read what each slot would have earned. First fork, one line:
 
-[![ci](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml)
+```sh
+npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+```
 
-**See who gains and who loses before you change your subnet.** dryfork forks Bittensor onto your laptop: a subnet's real state,
-the chain's own runtime, one real epoch. Change one thing, run the epoch again, and read what each slot would have earned.
+[![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.vercel.app/)
+[![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.vercel.app/proof/)
+[![Built for Bittensor Global Hackathon](https://img.shields.io/badge/HackQuest-Bittensor_Global_Hackathon-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
-On mainnet, a changed setting shows who gains and who loses when the next epoch pays. dryfork shows it before you send
-anything, for an epoch that already happened. It is not a forecast of the next one, and every report says so.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/edycutjong/dryfork)
 
-**Try it in a browser, nothing to install:** <https://dryfork.vercel.app/>
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![Node](https://img.shields.io/badge/Node-22.18+-5FA04E?style=flat&logo=nodedotjs&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat&logo=python&logoColor=white)
+![Chopsticks](https://img.shields.io/badge/engine-Chopsticks_1.6.5-2f7d4f?style=flat)
+![Bittensor](https://img.shields.io/badge/Bittensor-subtensor_runtime-black?style=flat)
+[![License](https://img.shields.io/badge/License-MIT-yellow?style=flat)](LICENSE)
 
-## Set it up
+</div>
 
-Nothing to set up for the page above, or for one question with `npx`. To work on the code, or to use the fixture and the local
-node from a clone (Node 22.18 or newer; Python 3.10 or newer for the fixture):
+---
+
+| Repeated on a fork, compared with what mainnet stored  | Equal to mainnet                                             | Values           |
+| ------------------------------------------------------ | ------------------------------------------------------------ | ---------------- |
+| 117 past epochs, 62 subnets, 4 runtime versions        | **117 of 117** (19 only with their block's own transactions) | 54,158 of 54,158 |
+| 18 changes owners really made, 17 subnets, 12 runtimes | **18 of 18**                                                 | 7,938 of 7,938   |
+
+<sub>The list and its hash were committed before the first recorded result. One command repeats any row. [Every row](evidence/proof.jsonl) · [proof page](https://dryfork.vercel.app/proof/)</sub>
+
+**Judging this?** The six Track 2 criteria, each with where to check it, are in one [table](#-track-2-developer-tools--infrastructure-integration).
+
+## 📸 See it in Action
+
+[![A map with one blue river, Bittensor's mainnet. A purple dashed fork is laid over it and turns blue slot by slot: 454 of 454 values equal mainnet's. Then one setting is changed and the fork breaks away: half the miners' pay goes to nobody, 3 miners and 7 validators lose, 1 validator gains 138%.](docs/broll.gif)](https://dryfork.vercel.app/)
+
+One real run of the live page on subnet 44, nothing cut out; sped-up and slow parts are labelled. Its numbers are in
+[`evidence/broll-run.json`](evidence/broll-run.json). **Try it in a browser, nothing to install:** <https://dryfork.vercel.app/>
+
+## 💡 The Problem & Solution
+
+### The Problem
+
+On mainnet, a changed setting shows who gains and who loses when the next epoch pays. A subnet owner finds out after it has
+happened to their miners and validators. A new runtime release can change what a subnet pays without the subnet changing anything.
+
+### The Solution
+
+dryfork shows it before you send anything, for an epoch that already happened. It is not a forecast of the next one, and every
+report says so. Two questions it answers: _what happens to my miners if I change this?_ and _was it the upgrade that changed my
+subnet?_
+
+**Who it is for, and how it reaches them.** Three people have this question: a subnet owner before a settings change, a miner or
+validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
+the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. The
+scheduled `watch` job compares each new release with the one before it and puts the result on the
+[proof page](https://dryfork.vercel.app/proof/). dryfork is free and MIT licensed; the next steps are packages on npm and PyPI,
+and state files for more subnets.
+
+## 🏗️ Architecture & Tech Stack
+
+[![Mainnet’s real state passes a guard that only reads, is kept in a store and is copied. Chopsticks runs the same epoch on both copies, one as it was and one with your change, which may be a new runtime. The unchanged side is checked against what mainnet stored, and the changed side is compared with the unchanged one: who gains, who loses.](docs/architecture.png)](docs/architecture.html)
+
+Blue is the chain's own, green is Chopsticks, black is ours, purple is your change.
+
+| Layer             | What it is                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| State and runtime | read from a public archive node; releases from the chain's repository, checked by SHA-256                   |
+| Block building    | [Chopsticks](https://github.com/AcalaNetwork/chopsticks) 1.6.5 (`@acala-network/chopsticks-core`)           |
+| Ours              | TypeScript: read guard, storage loader, changes, pay, comparison, local node; Python guard and fixture      |
+| Surfaces          | command line, local node for `btcli` and the SDK, pytest fixture, GitHub Action, the same core in a browser |
+
+## 🏆 Track 2: Developer Tools & Infrastructure Integration
+
+| Criterion (weight)                     | What to check                                                                                                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Problem relevance (10%)                | [The problem](#the-problem). Release v501 → v502 moved two validators' pay with unchanged dividends ([below](#compare-two-releases-of-the-runtime))                                              |
+| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.vercel.app/), no install                                                                                           |
+| Technical execution, reliability (25%) | the proof table above; [Engineering Rigor](#-engineering-rigor): tests, refused attacks, limits                                                                                                  |
+| Originality (10%)                      | It runs the chain's released runtime instead of re-implementing its rules, and checks the unchanged side against mainnet byte for byte. The nearest neighbour is subtensor's own `mainnet-clone` |
+| Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                             |
+| Interoperability, extensibility (15%)  | unmodified `btcli` and SDK ([checked](evidence/clients.json)); [pytest fixture and Action](#in-ci-and-in-pytest); JSON with [published schemas](schemas)                                         |
+
+How the engine is used: [`core/src/engine.ts`](core/src/engine.ts) builds a Chopsticks `Blockchain` over our own `Api`, makes
+`Block`s on it and calls the runtime with `Block.call`. Both packages are used unmodified, as dependencies.
+
+## ⛓️ Live Deployment
+
+**No wallet needed anywhere: dryfork only reads from the real chain.** There is no contract and no transaction to show.
+
+| What       | Where                               |
+| ---------- | ----------------------------------- |
+| The page   | <https://dryfork.vercel.app/>       |
+| Proof page | <https://dryfork.vercel.app/proof/> |
+
+## 📊 Engineering Rigor
+
+| Measure                                  | Result                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Tests on recorded chain data, no network | 259 TypeScript and 23 Python                                                                                        |
+| Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                     |
+| Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork 42.6 s ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
+| Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                  |
+
+### Attacks defeated
+
+| Control                                                   | Why it matters                                 | Test                                                              |
+| --------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------- |
+| Writing calls are refused before they reach the real node | a tool on real state must never send to it     | [`core/test/guard.test.ts:31`](core/test/guard.test.ts#L31)       |
+| A method spelled differently is refused                   | the read list cannot be slipped past           | [`core/test/guard.test.ts:43`](core/test/guard.test.ts#L43)       |
+| A key the snapshot lacks is named, never read as empty    | a silent zero would give a wrong pay report    | [`core/test/snapshot.test.ts:37`](core/test/snapshot.test.ts#L37) |
+| A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
+| A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
+| The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
+| A guarded program cannot reach a public host              | the SDK falls back to mainnet by itself        | [`cli/test/run.test.ts:161`](cli/test/run.test.ts#L161)           |
+
+### Honest limits
+
+1. It does not predict what other people do next. It answers what the chain would do with this state and this change, not what miners will do.
+2. Your off-chain code (miners' answers, a validator's scoring) runs only if you run it against the fork.
+3. Blocks on the fork contain only the transactions you send, unless a real block is replayed.
+4. The engine is Chopsticks. Our work is the Bittensor part: loading, compatibility, comparison, reports, proof.
+5. Chopsticks 1.6.5 lacks a host function, so beacon pulses (`drand.writePulse`) cannot run in a replay.
+6. The chain refuses a consensus-mode change while hidden weight commits wait, and so does the fork (exit 9).
+7. Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.
+8. The offline local node holds what its first 4 blocks read. After that it names the missing key; run `up` without `--offline`.
+9. The `dryfork run` guard covers Python's sockets only, not C or Rust code, nor a Python started with `-I`, `-S`, `-E` or an empty environment.
+10. The page was checked in desktop Chrome only, not on a phone, Safari or Firefox. A run needs about 1.2 GB of memory.
+11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, the Action with a live node, the dev container in Codespaces.
+12. The split rule behind `--split` was checked by arithmetic on mainnet's numbers, not by a fork run.
+13. Scheduled jobs are new: one `watch` run has succeeded on its own; the nightly proof job has not been seen yet.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Node 22.18 or newer. npm warns that the engine asks for Node 24; CI runs on 22. Python 3.10 or newer for the pytest fixture.
+No key, no account, no environment variable and no TAO.
+
+### Installation
+
+Nothing to install for the page, or for one question with `npx` (the line at the top). To work on the code:
 
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 258 tests on recorded chain data, no network
+npm test                                    # 259 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
 
-No key, no account, no environment variable and no TAO are needed. `node cli/src/bin.ts doctor` checks the Node version, the free
-disk and what the public node answers.
+`node cli/src/bin.ts doctor` checks the Node version, the free disk and what the public node answers.
+[`llms.txt`](llms.txt) has five copy-paste recipes and the exit codes.
 
-## Ask what a change does
+### Ask what a change does
 
-Needs Node 22.18 or newer. The first command uses the snapshot of subnet 114 that comes with the package, and reads nothing from the
+The first command uses the snapshot of subnet 114 that comes with the package, and reads nothing from the
 chain:
 
 ```sh
@@ -107,7 +239,7 @@ it equals mainnet in 440 of 440 values. Slot by slot, in [`evidence/real-split-1
 
 10 slots gained and 6 lost, counting those that moved by 1% or more and are paid at least 0.001 alpha.
 
-## Compare two releases of the runtime
+### Compare two releases of the runtime
 
 ```sh
 npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601
@@ -127,7 +259,7 @@ validators, both with unchanged dividends in the chain. Mainnet's next epochs un
 
 We ran this after v502 had gone live, so it is a check and not a forecast. Four more pairs, v507 against v508, were planned and none finished: one was stopped after 13 minutes and three were not started, because the public node kept asking us to slow down. All of it is in [`evidence/upgrade-502.json`](evidence/upgrade-502.json).
 
-## Repeat a past epoch and check it against mainnet
+### Repeat a past epoch and check it against mainnet
 
 ```sh
 npx github:edycutjong/dryfork prove --netuid 114 --block 9780113
@@ -149,7 +281,7 @@ We fixed that, added a test over all 117 rows, and started them again. The first
 If a value differs, the block's own transactions may be the reason. dryfork then builds the block again with them, says so in
 the verdict, and lists every transaction it could not apply.
 
-## Build a past block again
+### Build a past block again
 
 ```sh
 npx github:edycutjong/dryfork replay 9780000
@@ -161,7 +293,7 @@ For block 9,780,000 5,745 of 5,754 values were the same bytes as mainnet's
 (events, weight, digest, Ethereum block data) and three values of the randomness beacon: 4 of the 16 transactions carry beacon
 pulses, and the fork's engine lacks the function that checks them. Values that only mainnet wrote, such as what those four stored, are not in this count.
 
-## In CI and in pytest
+### In CI and in pytest
 
 A pull request that changes a subnet's settings can fail when a slot would lose too much:
 
@@ -175,7 +307,7 @@ A pull request that changes a subnet's settings can fail when a slot would lose 
 ```
 
 A test can have a fork of its own. After the `pip install` above, or `pip install git+https://github.com/edycutjong/dryfork` with
-`npm install -g github:edycutjong/dryfork`:
+the two commands under [btcli and the SDK](#use-btcli-and-the-sdk-on-the-fork):
 
 ```python
 def test_owner_can_switch_consensus(dryfork_fork):
@@ -188,10 +320,10 @@ By default the fixture starts from the bundled state of subnet 114 with the netw
 nothing but its fork. Offline, owner calls through `as_` and the SDK's ordinary reads work. Sending transactions with the SDK, or
 building more than four blocks, needs `@pytest.mark.dryfork(live=True)`, which reads the missing state from the public node.
 
-## Use btcli and the SDK on the fork
+### Use btcli and the SDK on the fork
 
 ```sh
-npm install -g github:edycutjong/dryfork
+npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz   # npm cannot install it -g straight from git
 dryfork up --netuid 114                    # a local node; keep it running
 dryfork delegate owner                     # in another terminal: a public test key may now act for the owner
 dryfork run -- btcli subnets list
@@ -199,7 +331,7 @@ dryfork run -- python my_script.py
 dryfork as owner -- adminUtils.sudoSetTempo 114 360
 ```
 
-`dryfork run` starts the program with an empty home, a test wallet, and a guard that refuses Python's sockets every network
+`btcli` and the SDK are not part of dryfork: install them as you do today. `dryfork run` starts the program with an empty home, a test wallet, and a guard that refuses Python's sockets every network
 address but this fork's. That matters: in the version we checked, 11.3.16, the SDK's `Subtensor()` without arguments ignores the
 `BT_*` network variables and goes to mainnet. [`scripts/check-clients.mjs`](scripts/check-clients.mjs) runs the published
 `btcli` and SDK on a local fork: a transfer, an owner's setting changed and read back, weights, a bare `Subtensor()`, and a
@@ -207,7 +339,7 @@ node killed half way. [`scripts/check-escape.mjs`](scripts/check-escape.mjs) put
 address Python's sockets ask for, and runs each program with and without the guard. Without it, a bare `Subtensor()` tries three public hosts;
 with it, none ([`evidence/escape.json`](evidence/escape.json)).
 
-## What it will not do
+### What it will not do
 
 - **It never writes to the real chain.** Requests pass one guard with a list of read methods. Everything else is refused
   on your machine, and a test covers every `author_*` call.
@@ -223,7 +355,18 @@ with it, none ([`evidence/escape.json`](evidence/escape.json)).
   that are not Python. `dryfork run` says so before it starts a program that is not Python, and afterwards when no guard
   reported in.
 
-## Layout
+## 🧪 Testing & CI
+
+```sh
+npm run lint && npm run typecheck && npm test
+pip install -e '.[dev]' && npm run test:python
+npm run build && npm run preview -w web          # serves the proof for a browser tab
+```
+
+[CI](.github/workflows/ci.yml) runs these on every push, plus a gitleaks scan of the whole history, the packed package from an
+empty folder with the network off, the Action (a change that must pass and one that must fail) and a live proof against mainnet.
+
+## 📁 Project Structure
 
 | Folder      | What is in it                                                  |
 | ----------- | -------------------------------------------------------------- |
@@ -236,23 +379,26 @@ with it, none ([`evidence/escape.json`](evidence/escape.json)).
 | `evidence`  | the proof list, its results, and reports of real runs          |
 | `schemas`   | JSON Schemas of the report, the proof rows and the snapshot    |
 
-Checks: `npm run lint`, `npm run typecheck`, `npm test`, and `pip install -e '.[dev]' && npm run test:python`.
-`npm run build && npm run preview -w web` serves the proof for a browser tab.
+## 🗺️ Roadmap
 
-## Who it is for, and how it reaches them
+- [x] One epoch repeated and compared, what-if, release comparison, replay, local node, browser page
+- [x] pytest fixture, GitHub Action, scheduled release watcher
+- [ ] Packages on npm and PyPI
+- [ ] State files for more subnets
+- [ ] The guard for programs that are not Python
 
-Three people have this question: a subnet owner before a settings change, a miner or validator who sees a proposed
-change, and a developer whose subnet code must survive the next runtime release. The owner opens the page, and nothing has to be
-installed. The developer adds the Action or the fixture, and it runs on every pull request. The scheduled `watch` job compares each
-new release with the one before it and puts the result on the [proof page](https://dryfork.vercel.app/proof/). dryfork is free and MIT licensed; the
-next steps are packages on npm and PyPI, and state files for more subnets.
+## 📽️ Demo Materials
 
-## Made during the event
+- Live: <https://dryfork.vercel.app/> and <https://dryfork.vercel.app/proof/>
+- The 12-second loop above, with its log: [`evidence/broll-run.json`](evidence/broll-run.json)
 
-All the code here was written for the 2026 Bittensor Global Hackathon; the first commit is of 23 December 2026, and there was no earlier version. Files from others in this repository: the fonts Alegreya, Alegreya Sans and Azeret Mono (OFL), copies of Bittensor's runtime v601 and v602 (Apache-2.0), and state read from the chain. Packages are listed in [`package.json`](package.json), licenses in [NOTICE](NOTICE).
+## 📄 License
 
-## Credits
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## 🙏 Acknowledgments
 
 The engine is [Chopsticks](https://github.com/AcalaNetwork/chopsticks) by Acala (Apache-2.0). The nearest neighbour is
-subtensor's own `mainnet-clone`, which syncs the full state and is made for runtime pull requests. dryfork is MIT licensed;
-see [NOTICE](NOTICE).
+subtensor's own `mainnet-clone`, which syncs the full state and is made for runtime pull requests.
+
+**Made during the event.** All the code here was written for the 2026 Bittensor Global Hackathon; the first commit is of 23 December 2026, and there was no earlier version. Files from others in this repository: the fonts Alegreya, Alegreya Sans and Azeret Mono (OFL), copies of Bittensor's runtime v601 and v602 (Apache-2.0), and state read from the chain. Packages are listed in [`package.json`](package.json), licenses in [NOTICE](NOTICE).
