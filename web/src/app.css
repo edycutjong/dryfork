@@ -351,7 +351,7 @@ input:not([type="checkbox"]):hover {
 }
 /* the slots of the fork are named when its water has reached the mouth */
 .river .on-the-fork {
-  animation: arrive 0.45s ease-out 1.25s both;
+  animation: arrive 0.45s ease-out 1.15s both;
 }
 @keyframes arrive {
   from {
@@ -376,6 +376,10 @@ input:not([type="checkbox"]):hover {
 }
 .river.leaves .dry .bed {
   opacity: 0;
+}
+/* its name comes with it: there is nothing to name before */
+.river.leaves > .on-fork {
+  animation: arrive 0.4s ease-out 0.6s both;
 }
 .river.left .course.dry {
   animation: none;

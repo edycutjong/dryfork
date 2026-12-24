@@ -379,6 +379,9 @@ function drawCheck(of: Report) {
 
 function checked({ id, entries, equal }: { id: number; entries: number; equal: number }) {
   if (pending?.id !== id) return
+  // which values: core/src/results.ts, RESULT_SET. Events and the block's own bookkeeping are not among them
+  $('asked').textContent =
+    `What the epoch decided for subnet ${subnet.netuid} (pay, scores, weights, bonds), value by value:`
   $('now').textContent = `${n(equal)} of ${n(entries)} values equal mainnet’s.`
   $('map').style.setProperty('--grow', '100%')
   $('map').classList.toggle('checked', equal === entries)

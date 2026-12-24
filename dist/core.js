@@ -4068,6 +4068,12 @@ function who(list3) {
 function heldBack(r, alpha2) {
   const own = r.slots.filter((s) => (s.withheld?.after ?? 0) - (s.withheld?.before ?? 0) >= MOVED_ALPHA);
   if (!own.length || !own.every((s) => s.role.includes("owner"))) return `${alpha2}.`;
+  const scored = r.slots[0].mech.map(
+    (_, i) => r.slots.filter((s) => Number(s.mech[i]?.values.incentive?.after ?? 0) > 0)
+  );
+  const [at2, more] = scored.flatMap((slots, i) => slots.includes(own[0]) ? [i] : []);
+  if (own.length === 1 && scored.length === 2 && more === void 0 && scored[at2]?.length === 1)
+    return `${alpha2} goes to the ${at2 ? "second" : "first"} competition, where the only miner with a score is the owner\u2019s own slot ${own[0].uid}: the chain holds it back.`;
   const where = own.length === 1 ? `slot ${own[0].uid}` : "slots";
   return `${alpha2} falls to the owner\u2019s own ${where}, and the chain holds it back.`;
 }

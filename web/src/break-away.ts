@@ -7,7 +7,7 @@ const points = (d: string) =>
 const slow = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2)
 const width = (path?: Element | null) => Number(path?.getAttribute('stroke-width') ?? 0)
 
-const WAIT = 160
+const WAIT = 60
 /** from the first thread to leave to the last */
 const SPREAD = 180
 /** from the mark to the mouth, along one thread */

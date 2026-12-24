@@ -53,13 +53,26 @@ describe('what a stranger reads first', () => {
       /^Half the miners’ pay goes to nobody\. 3 miners and 7 validators lose, 1 validator gains 138%\./,
     )
     expect(text).toMatch(
-      /28\.80 of 57\.60 alpha falls to the owner’s own slot 6, and the chain holds it back\.$/,
+      /28\.80 of 57\.60 alpha goes to the first competition, where the only miner with a score is the owner’s own slot 6: the chain holds it back\.$/,
     )
   })
 
   it('blames the owner’s own slot only when the slot is the owner’s', () => {
     const slots = report.slots.map((s) => (s.uid === 6 ? { ...s, role: ['miner' as const] } : s))
     expect(plain(outcome({ ...report, slots }))).toMatch(/28\.80 of 57\.60 alpha\.$/)
+  })
+
+  it('gives the scores as the reason only when they are: with another miner scored there, it names the slot alone', () => {
+    const slots = report.slots.map((s) => {
+      const [first, second] = s.mech
+      const incentive = { before: 100, after: 100 }
+      return s.uid === 245
+        ? { ...s, mech: [{ ...first!, values: { ...first!.values, incentive } }, second!] }
+        : s
+    })
+    expect(plain(outcome({ ...report, slots }))).toMatch(
+      /28\.80 of 57\.60 alpha falls to the owner’s own slot 6, and the chain holds it back\.$/,
+    )
   })
 
   it('names the largest loss in alpha when nothing goes to nobody: others lose a larger share of less', () => {

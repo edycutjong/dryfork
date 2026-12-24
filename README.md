@@ -27,7 +27,7 @@ node from a clone (Node 22.18 or newer; Python 3.10 or newer for the fixture):
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 245 tests on recorded chain data, no network
+npm test                                    # 258 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
