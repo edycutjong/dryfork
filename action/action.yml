@@ -14,7 +14,7 @@ inputs:
     description: "With a change: fail when a slot would lose more than this percent"
     default: ""
   offline:
-    description: "'true': run on the snapshot that comes with dryfork (subnet 114) and read nothing from the chain. Packages still come from npm"
+    description: "'true': run on saved state and read nothing from the chain. Subnet 114 comes with dryfork; 44, 80 and 13 are fetched from the dryfork page first. Packages still come from npm"
     default: "false"
 outputs:
   report:
@@ -44,7 +44,11 @@ runs:
         echo "report=$report" >> "$GITHUB_OUTPUT"
         args=(--netuid "$NETUID" --json)
         [ -n "$BLOCK" ] && args+=(--block "$BLOCK")
-        [ "$OFFLINE" = true ] && args+=(--offline)
+        if [ "$OFFLINE" = true ]; then
+          args+=(--offline)
+          [ -d "$GITHUB_ACTION_PATH/../snapshots/$NETUID" ] ||
+            node "$GITHUB_ACTION_PATH/../cli/src/bin.ts" snapshot pull --netuid "$NETUID" >&2
+        fi
         [ -n "$LIMIT" ] && args+=(--fail-if-loss "$LIMIT")
         if [ -n "$CHANGE" ]; then
           # the option and its value; the value goes on as one word

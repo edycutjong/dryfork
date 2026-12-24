@@ -146,7 +146,12 @@ export class Store {
       if (!this.kv.has(key) && this.covering(key)) return null
       // unknown is never empty
       if (this.kv.get(key) === undefined)
-        throw new OfflineRead(`the snapshot does not hold the key ${key}, and the network is off`, key)
+        throw new OfflineRead(
+          this.guard.partial
+            ? `the snapshot does not hold the key ${key}, and the network is off`
+            : `the value of the key ${key} was never read, so it is not known`,
+          key,
+        )
     } catch (e) {
       this.failures.push(e as Error)
       throw e

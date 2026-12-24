@@ -93,6 +93,7 @@ export class Snapshot implements Upstream {
   /** the same content, in front of a node: what it lacks is read there */
   over(node: Upstream | undefined, live = true): Snapshot {
     const s = new Snapshot({ ...(node && { node }), live })
+    s.partial = this.partial && !node
     for (const [k, v] of this.states) s.states.set(k, v)
     for (const [k, v] of this.answers) s.answers.set(k, v)
     return s
@@ -376,6 +377,19 @@ export async function openSnapshot(m: SnapshotManifest, file: Uint8Array): Promi
       `the snapshot of subnet ${m.netuid} is damaged or was changed: its SHA-256 is ${found}, and the manifest says ${m.sha256}`,
     )
   return unpack(await through(file, new DecompressionStream('gzip')))
+}
+
+/**
+ * Put the runtime back where the chain keeps it. Several small snapshots share one runtime file, so theirs comes apart.
+ * It decides who is paid: it has to be the file the snapshot was made with.
+ */
+export async function addRuntime(m: SnapshotManifest, s: Snapshot, wasm: Uint8Array): Promise<void> {
+  // files made before the manifest named it carry an empty hash
+  if (m.wasmSha256 && (await sha256Hex(wasm)) !== m.wasmSha256)
+    throw new Integrity(`the runtime file for spec ${m.spec} is not the one this snapshot was made with`)
+  const code = u8aToHex(wasm)
+  for (const [hash, state] of s.states)
+    if (hash !== m.blockHash && !state.kv.has(RUNTIME_CODE)) state.kv.set(RUNTIME_CODE, code)
 }
 
 /** Read stored values again from a public node, at the same block hashes, and count those that differ. */

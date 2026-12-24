@@ -43,7 +43,14 @@ import type { ProofLine } from './proof-list.ts'
 import { append, describeLine, finished, isEqual, pickRows, proofList, runRow } from './proof-list.ts'
 import type { Running } from './run.ts'
 import { announce, control, findRunning, runGuarded } from './run.ts'
-import { buildSnapshot, describeSnapshot, pullSnapshot, readSnapshot } from './snapshots.ts'
+import {
+  buildSnapshot,
+  describeSnapshot,
+  pulledTo,
+  pullSnapshot,
+  readSnapshot,
+  servedAt,
+} from './snapshots.ts'
 
 const HELP = `dryfork: fork Bittensor with a subnet's real state, change one thing, run the epoch, and read who gains and who loses.
 
@@ -67,7 +74,7 @@ Usage
 
   dryfork snapshot build --netuid <n>      keep everything an epoch reads in one file, and check it with the network off
   dryfork snapshot verify --netuid <n>     read part of a snapshot again from a public node
-  dryfork snapshot pull --netuid <n> --from <url>
+  dryfork snapshot pull --netuid <n>       fetch the page's state of subnet 114, 44, 80 or 13 (or --from <url>), for --offline
 
 Changes (one at a time)
   --set <name>=<value>       a setting that acts in the epoch: ${SETTINGS.map((s) => s.name).join(', ')}
@@ -350,8 +357,10 @@ async function snapshotCommand(
     return 0
   }
   if (what === 'pull') {
-    if (!from) throw new Usage('snapshot pull needs --from <url>')
-    console.log(`Kept in ${folder}: ${describeSnapshot(await pullSnapshot(from, folder))}`)
+    const url = from ?? servedAt(netuid)
+    if (!url)
+      throw new Usage(`snapshot pull needs --from <url>: the page serves no state of subnet ${netuid}`)
+    console.log(`Kept in ${folder}: ${describeSnapshot(await pullSnapshot(url, folder))}`)
     return 0
   }
   if (what !== 'verify') throw new Usage('snapshot takes build, pull or verify')
@@ -480,7 +489,18 @@ export async function main(argv: string[]): Promise<number> {
       `${command}${listed ? ' with --row or --set' : ''} reads from the node: it has no --offline or --snapshot`,
     )
   const say = (text: string) => console.error(`  ${text}`)
-  const folder = values.snapshot ?? fileURLToPath(new URL(`snapshots/${netuid}/`, PACKAGE))
+  const shipped = fileURLToPath(new URL(`snapshots/${netuid}/`, PACKAGE))
+  const pulling = command === 'snapshot' && second === 'pull'
+  const building = command === 'snapshot' && second === 'build'
+  // the state that comes with the package, or else what `snapshot pull` fetched
+  const folder =
+    values.snapshot ?? (building || (!pulling && existsSync(shipped)) ? shipped : pulledTo(netuid))
+  if (canUseSnapshot && values.offline && !values.snapshot && !existsSync(folder))
+    throw new Usage(
+      servedAt(netuid)
+        ? `the state of subnet ${netuid} is not on this machine yet. Get it once, then run this again: dryfork snapshot pull --netuid ${netuid}`
+        : `there is no saved state of subnet ${netuid}. Run it without --offline, or save one: dryfork snapshot build --netuid ${netuid}`,
+    )
   const kept = canUseSnapshot && (values.offline || values.snapshot) ? await readSnapshot(folder) : undefined
   if (kept && (kept.manifest.netuid !== netuid || (block ?? kept.manifest.block) !== kept.manifest.block))
     throw new Usage(`this snapshot holds ${describeSnapshot(kept.manifest)}`)

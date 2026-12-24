@@ -14,8 +14,9 @@ Needs Node 22.18 or newer (npm prints an engine warning on 22; CI runs on it). P
 - Add `--json` to `what-if`, `upgrade`, `prove`, `replay`, `as`, `delegate`, `jump` or `doctor`, and read the result.
   Progress lines go to stderr.
 - Branch on the exit code, not on the text.
-- `--offline` uses the snapshot of subnet 114 that comes with the package. Other subnets read a public archive node, which may
-  throttle: wait, do not start several at once.
+- `--offline` uses a saved state. Subnet 114's comes with the package; for 44, 80 or 13 run `dryfork snapshot pull --netuid <n>`
+  once (about 5 MB). These small files answer the questions the page offers; a question that needs more ends with code 6.
+- Other subnets read a public archive node, which may throttle: wait, do not start several at once.
 - On a fork, use `dryfork run --` for btcli and SDK programs. A bare `Subtensor()` in SDK 11.3.16 goes to mainnet otherwise.
 
 ## Exit codes
@@ -35,6 +36,11 @@ node -e 'const r=require("./report.json"); console.log(r.next); console.log(r.co
 ```
 
 `control.equal` must equal `control.entries`: the unchanged side matches mainnet. `slots` lists each slot before and after.
+
+Other changes, one per run: `--set <name>=<value>`. Names: epoch_consensus, activity_cutoff_factor, mechanism_split,
+yuma3_enabled, liquid_alpha_enabled, liquid_alpha_consensus_mode, alpha_values, bonds_moving_avg, bonds_penalty, kappa,
+max_validators. Also `--silence <validator UID>`, `--stake <UID>=<TAO>` and `--weights <file.json>`. A setting that decides
+nothing inside an epoch (tempo, registration, commit-reveal and the like) ends with code 8 and the reason.
 
 ## Recipe 2: fail a pull request when somebody loses more than 10%
 
@@ -67,7 +73,7 @@ The same epoch under both released binaries, each checked by SHA-256. It reads t
 npx github:edycutjong/dryfork prove --row C1
 ```
 
-Repeats one row of the published list (C1 to C18, 1 to 117). Exit 0 is equal, 4 is different.
+Repeats one row of the published list (C1 to C18, M1 to M6, 1 to 117). Exit 0 is equal, 4 is different.
 
 ## Recipe 5: a local node for btcli and the SDK
 

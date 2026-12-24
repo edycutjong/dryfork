@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import type { Steps } from '@dryfork/core'
 import {
+  addRuntime,
   ChainRefused,
   finalizedHead,
   Guard,
@@ -15,6 +18,7 @@ import {
   otherChanges,
   parseChange,
   proveEpoch,
+  RUNTIME_CODE,
   Snapshot,
   type SnapshotManifest,
   sealSnapshot,
@@ -33,8 +37,25 @@ export async function readSnapshot(
 ): Promise<{ manifest: SnapshotManifest; snapshot: Snapshot }> {
   if (!existsSync(join(folder, 'manifest.json'))) throw new Usage(`there is no snapshot in ${folder}`)
   const manifest: SnapshotManifest = JSON.parse(await readFile(join(folder, 'manifest.json'), 'utf8'))
-  return { manifest, snapshot: await openSnapshot(manifest, await readFile(join(folder, 'state.bin.gz'))) }
+  const snapshot = await openSnapshot(manifest, await readFile(join(folder, 'state.bin.gz')))
+  const runtime = join(folder, RUNTIME_FILE)
+  if (existsSync(runtime)) {
+    await addRuntime(manifest, snapshot, gunzipSync(await readFile(runtime)))
+    // the page's files are trimmed: what they lack is unknown, and a question that needs it is refused
+    snapshot.partial = true
+  }
+  return { manifest, snapshot }
 }
+
+const RUNTIME_FILE = 'runtime.wasm.gz'
+/** subnets whose state the page serves: small files that hold what the page's own questions read */
+const SERVED: Record<number, string> = Object.fromEntries(
+  [114, 44, 80, 13].map((n) => [n, `https://dryfork.vercel.app/data/${n}`]),
+)
+export const servedAt = (netuid: number): string | undefined => SERVED[netuid]
+/** where `snapshot pull` keeps a subnet's state: the package's own folder may not be writable */
+export const pulledTo = (netuid: number): string =>
+  join(process.env.DRYFORK_SNAPSHOTS ?? join(homedir(), '.cache', 'dryfork', 'snapshots'), String(netuid))
 
 const CONTROL = 'unchanged'
 const NODE = 'local node'
@@ -155,9 +176,16 @@ export async function pullSnapshot(from: string, folder: string): Promise<Snapsh
   }
   const manifest: SnapshotManifest = JSON.parse(new TextDecoder().decode(await get('manifest.json')))
   const file = await get('state.bin.gz')
-  await openSnapshot(manifest, file)
+  const snapshot = await openSnapshot(manifest, file)
+  const whole = [...snapshot.states].some(
+    ([hash, s]) => hash !== manifest.blockHash && s.kv.has(RUNTIME_CODE),
+  )
+  // the page keeps one runtime file for all its subnets, one folder up
+  const runtime = whole ? undefined : await get(`../runtime-${manifest.spec}.wasm.gz`)
+  if (runtime) await addRuntime(manifest, snapshot, gunzipSync(runtime))
   await mkdir(folder, { recursive: true })
   await writeFile(join(folder, 'state.bin.gz'), file)
+  if (runtime) await writeFile(join(folder, RUNTIME_FILE), runtime)
   await writeFile(join(folder, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   return manifest
 }

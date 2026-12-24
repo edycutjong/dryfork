@@ -3,6 +3,7 @@
  * whatever it does not hold is read from the public node, never guessed.
  */
 import {
+  addRuntime,
   type Cache,
   Guard,
   lastEpoch,
@@ -11,7 +12,6 @@ import {
   openEpoch,
   openSnapshot,
   parseChange,
-  RUNTIME_CODE,
   type Snapshot,
   type SnapshotManifest,
   type Store,
@@ -19,7 +19,6 @@ import {
   subnetFacts,
   whatIf,
 } from '@dryfork/core'
-import { hexToU8a, u8aToHex } from '@polkadot/util'
 import type { Answer, Ask } from './protocol.ts'
 
 const post = (a: Answer) => (self as unknown as Worker).postMessage(a)
@@ -40,11 +39,6 @@ const memory: Cache = (() => {
   }
 })()
 
-const hex = (bytes: Uint8Array) => {
-  let out = '0x'
-  for (const b of bytes) out += b.toString(16).padStart(2, '0')
-  return out as `0x${string}`
-}
 const get = async (path: string, from: URL | string = base): Promise<Response> => {
   const r = await fetch(new URL(path, from))
   if (!r.ok) throw new Error(`${path} answered ${r.status}`)
@@ -53,7 +47,7 @@ const get = async (path: string, from: URL | string = base): Promise<Response> =
 const unzip = async (r: Response) =>
   new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
 
-const runtimes = new Map<number, Promise<`0x${string}`>>()
+const runtimes = new Map<number, Promise<Uint8Array>>()
 const snapshots = new Map<string, Promise<{ manifest: SnapshotManifest; snapshot: Snapshot } | null>>()
 
 function bundled(netuid: number, id: number, from: string = base.href) {
@@ -67,25 +61,17 @@ function bundled(netuid: number, id: number, from: string = base.href) {
       post({ type: 'step', id, text: `loading the state of block ${manifest.block - 1}` })
       let code = runtimes.get(manifest.spec)
       if (!code) {
-        code = get(`runtime-${manifest.spec}.wasm.gz`, from).then(unzip).then(hex)
+        code = get(`runtime-${manifest.spec}.wasm.gz`, from).then(unzip)
         code.catch(() => runtimes.delete(manifest.spec))
         runtimes.set(manifest.spec, code)
       }
       const file = new Uint8Array(await (await get(`${netuid}/state.bin.gz`, from)).arrayBuffer())
       const snapshot = await openSnapshot(manifest, file)
-      // the runtime is one file for every subnet; here it goes back where the chain keeps it
-      const wasm = await code
-      // the runtime decides who is paid: it has to be the file the manifest was made with
-      const digest = await crypto.subtle.digest('SHA-256', hexToU8a(wasm) as Uint8Array<ArrayBuffer>)
-      // files made before the manifest named it carry an empty hash
-      if (manifest.wasmSha256 && u8aToHex(new Uint8Array(digest)).slice(2) !== manifest.wasmSha256) {
+      // the runtime is one file for every subnet
+      await addRuntime(manifest, snapshot, await code).catch((e) => {
         runtimes.delete(manifest.spec)
-        throw new Error(
-          `the runtime file for spec ${manifest.spec} is not the one this snapshot was made with`,
-        )
-      }
-      for (const [hash, state] of snapshot.states)
-        if (hash !== manifest.blockHash && !state.kv.has(RUNTIME_CODE)) state.kv.set(RUNTIME_CODE, wasm)
+        throw e
+      })
       post({
         type: 'step',
         id,
