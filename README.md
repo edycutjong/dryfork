@@ -71,9 +71,9 @@ subnet?_
 
 **Go to market: who it is for, and how it reaches them.** Three people have this question: a subnet owner before a settings change, a miner or
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
-the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. The
-scheduled `watch` job compares each new release with the one before it and puts the result on the
-[proof page](https://dryfork.vercel.app/proof/). dryfork is free and MIT licensed; the next steps are packages on npm and PyPI,
+the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
+workflow is scheduled to compare each new release with the one before it, on subnets 114, 44 and 80, and to put the result on the
+[proof page](https://dryfork.vercel.app/proof/); the one comparison recorded so far was started by hand. dryfork is free and MIT licensed; the next steps are packages on npm and PyPI,
 and state files for more subnets.
 
 ## 🏗️ Architecture & Tech Stack
@@ -134,7 +134,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
 | A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
 | The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
-| A guarded program cannot reach a public host              | the SDK falls back to mainnet by itself        | [`cli/test/run.test.ts:206`](cli/test/run.test.ts#L206)           |
+| A guarded program cannot reach a public host              | a bare Subtensor() goes to mainnet by itself        | [`cli/test/run.test.ts:206`](cli/test/run.test.ts#L206)           |
 
 ### Honest limits
 
@@ -166,7 +166,7 @@ Nothing to install for the page, or for one question with `npx` (the line at the
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
 npm ci                                      # the command line tool runs from source: node cli/src/bin.ts --help
-npm test                                    # 277 tests on recorded chain data, no network
+npm test                                    # 284 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
 ```
