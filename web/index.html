@@ -124,7 +124,7 @@
   <div class="case-proof">
     %CASE%
   </div>
-  <p class="fine">Pay in alpha for one epoch. Of the stored values %CASE_VALUES% are equal; one of them needed the block’s own transactions. Check it yourself: <code>npx github:edycutjong/dryfork prove <span class="pair">--row %CASE_ROW%</span></code></p>
+  <p class="fine">Pay in alpha for one epoch. Of the stored values %CASE_VALUES% are equal; one of them needed the block’s own transactions. Check it yourself: <code>npx dryfork prove <span class="pair">--row %CASE_ROW%</span></code></p>
 </section>
 
 <section class="story" id="how">
@@ -187,7 +187,7 @@
   <div class="beside">
     <div class="yours">
       <h3>The question on this page, as a command</h3>
-      <pre class="cli"><code id="cli">npx github:edycutjong/dryfork what-if \
+      <pre class="cli"><code id="cli">npx dryfork what-if \
   --netuid <span id="cli-netuid">44</span> \
   <span id="cli-change"></span></code></pre>
       <button type="button" class="copy" id="copy">Copy the command</button>
@@ -276,6 +276,6 @@
 </footer>
 
 <script type="module" src="./src/main.ts"></script>
-<noscript><p class="notice">This page runs the chain’s runtime in your browser and needs JavaScript. The command line does the same: <code>npx github:edycutjong/dryfork what-if --netuid 114 --set epoch_consensus=null</code></p></noscript>
+<noscript><p class="notice">This page runs the chain’s runtime in your browser and needs JavaScript. The command line does the same: <code>npx dryfork what-if --netuid 114 --set epoch_consensus=null</code></p></noscript>
 </body>
 </html>

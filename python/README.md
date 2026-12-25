@@ -13,7 +13,7 @@ def test_owner_can_switch_consensus(dryfork_fork):
 The engine is the `dryfork` command line tool, which needs Node 22.18 or newer:
 
 ```sh
-npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz
+npm install -g dryfork
 ```
 
 By default the fixture starts from a saved state of subnet 114, with the network off. `@pytest.mark.dryfork(netuid=44, live=True)` reads

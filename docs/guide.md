@@ -17,7 +17,7 @@ The first command uses the snapshot of subnet 114 that comes with the package, a
 chain:
 
 ```sh
-npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+npx dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
 ```
 
 ```
@@ -103,7 +103,7 @@ it equals mainnet in 440 of 440 values. Slot by slot, in [`evidence/real-split-1
 ## Compare two releases of the runtime
 
 ```sh
-npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601
+npx dryfork upgrade --netuid 114 --from v600 --to v601
 ```
 
 It downloads both released binaries and checks their SHA-256 against the hash the release itself names: in its upgrade manifest, or in its build digest for releases that have no manifest, such as v502. Then it takes the subnet's last
@@ -123,8 +123,8 @@ We ran this after v502 had gone live, so it is a check and not a forecast. Four 
 ## Repeat a past epoch and check it against mainnet
 
 ```sh
-npx github:edycutjong/dryfork prove --netuid 114 --block 9780113
-npx github:edycutjong/dryfork prove --row C1      # one row of the published lists
+npx dryfork prove --netuid 114 --block 9780113
+npx dryfork prove --row C1      # one row of the published lists
 ```
 
 Each [list](../evidence) and its hash were committed before any of its own rows ran: 117 past epochs, and two lists of real changes by
@@ -144,7 +144,7 @@ the verdict, and lists every transaction it could not apply.
 ## Build a past block again
 
 ```sh
-npx github:edycutjong/dryfork replay 9780000
+npx dryfork replay 9780000
 ```
 
 It forks the block before, runs the block's own transactions in order, and compares every value the fork wrote with mainnet's.
@@ -188,7 +188,7 @@ building more than four blocks, needs `@pytest.mark.dryfork(live=True)`, which r
 ## Use btcli and the SDK on the fork
 
 ```sh
-npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz   # npm cannot install it -g straight from git
+npm install -g dryfork
 dryfork up --netuid 114                    # a local node; keep it running
 dryfork delegate owner                     # in another terminal: a public test key may now act for the owner
 dryfork run -- btcli subnets list

@@ -38,12 +38,12 @@ it that saved state.
 
 ## What it does
 
-| Command | What you get |
-| --- | --- |
-| `dryfork what-if --netuid 114 --set epoch_consensus=null` | who gains and who loses if you change a setting |
-| `dryfork upgrade --netuid 114 --from v600 --to v601` | the same epoch under two releases of the runtime |
-| `dryfork prove --netuid 114 --block 9780113` | a past epoch run again and compared with mainnet, value by value |
-| `dryfork up --netuid 114` | a local node on the fork, for `btcli` and the SDK |
+| Command                                                   | What you get                                                     |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `dryfork what-if --netuid 114 --set epoch_consensus=null` | who gains and who loses if you change a setting                  |
+| `dryfork upgrade --netuid 114 --from v600 --to v601`      | the same epoch under two releases of the runtime                 |
+| `dryfork prove --netuid 114 --block 9780113`              | a past epoch run again and compared with mainnet, value by value |
+| `dryfork up --netuid 114`                                 | a local node on the fork, for `btcli` and the SDK                |
 
 There is also a [GitHub Action and a pytest fixture](https://github.com/edycutjong/dryfork/blob/main/docs/guide.md#in-ci-and-in-pytest).
 

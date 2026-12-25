@@ -26,7 +26,7 @@ const paid = (x: number) => (x === 0 ? '0' : amount(x))
 const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${amount(Math.abs(x))}`
 
 export const command = (r: Report) => {
-  const run = 'npx github:edycutjong/dryfork'
+  const run = 'npx dryfork'
   if (r.kind !== 'upgrade') {
     // weights came from a file and the command takes a file: what a file says never becomes part of a shell line
     const change = r.change.kind === 'weights' ? '--weights weights.json' : r.change.text

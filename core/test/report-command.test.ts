@@ -9,7 +9,7 @@ const report = (kind: string, text: string) =>
 describe('the line that repeats a report', () => {
   it('keeps a change that fits on the command line as it was typed', () => {
     expect(command(report('stake', '--stake 12=+100'))).toBe(
-      'npx github:edycutjong/dryfork what-if --netuid 44 --block 100 --stake 12=+100',
+      'npx dryfork what-if --netuid 44 --block 100 --stake 12=+100',
     )
   })
 
@@ -17,6 +17,6 @@ describe('the line that repeats a report', () => {
     const json = '{"validator":1,"weights":{"5":1},"note":"$(touch x); \'"}'
     const change = parseChange(`--weights ${json}`)
     const line = command(report(change.kind, change.text))
-    expect(line).toBe('npx github:edycutjong/dryfork what-if --netuid 44 --block 100 --weights weights.json')
+    expect(line).toBe('npx dryfork what-if --netuid 44 --block 100 --weights weights.json')
   })
 })

@@ -2500,7 +2500,7 @@ var whatToDo = (r) => {
 function nextStep(r) {
   const report = r;
   if (r.control.misses.length)
-    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "npx github:edycutjong/dryfork prove" on this epoch to see which values differ.`;
+    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "npx dryfork prove" on this epoch to see which values differ.`;
   if (r.change.inForce) return "This is already in force: there is nothing to send.";
   const lost = losers(report);
   const heavy = overLimit(report, 10);
@@ -2514,7 +2514,7 @@ function nextStep(r) {
     return `No slot would lose pay in this epoch.${refusedNow(report) || (r.kind === "upgrade" ? " Watch the first epoch after the release all the same." : " Check that the gains are the ones you meant before you send it.")}`;
   if (r.kind === "upgrade")
     return potsMoved(r).length ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(", ")}). Watch the first epochs after the release: they will pay other amounts.` : "No change: no slot moved, and the pots fill as before. Nothing to do before this release.";
-  return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it." : `No slot moved in this epoch. To see one that does, try: npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
+  return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it." : `No slot moved in this epoch. To see one that does, try: npx dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
 }
 function controlText(c) {
   const t = c.transactions;
@@ -4650,7 +4650,7 @@ var pct = (s, sharesOnly) => percentText(s, sharesOnly).replace("-", "\u2212").r
 var paid = (x) => x === 0 ? "0" : amount(x);
 var signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
 var command = (r) => {
-  const run = "npx github:edycutjong/dryfork";
+  const run = "npx dryfork";
   if (r.kind !== "upgrade") {
     const change2 = r.change.kind === "weights" ? "--weights weights.json" : r.change.text;
     return `${run} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${change2}`;

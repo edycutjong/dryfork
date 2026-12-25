@@ -144,7 +144,7 @@ const html = `<!doctype html>
 <header class="collar"><a class="brand" href="../">Dryfork</a><span><strong>Proof rows</strong></span><span>${run} of ${total} listed rows run${newest ? `, the newest on ${newest.slice(0, 10)}` : ''}</span><a href="../">Try a change</a><a href="../pitch/">Pitch deck</a><a href="https://github.com/edycutjong/dryfork">Code</a></header>
 <main class="page">
 <h1>Does the fork give mainnet’s answer?</h1>
-<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. Each list was fixed, and its hash committed, before any of its own rows ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx github:edycutjong/dryfork</code> followed by the command in its last column.</p>
+<p>Each row forks mainnet one block before a past epoch, lets the chain's own runtime run that epoch, and compares what it wrote with what mainnet stored, value by value. Each list was fixed, and its hash committed, before any of its own rows ran. ${waiting} A row that did not run counts as not run, never as a pass. Repeat any row with <code>npx dryfork</code> followed by the command in its last column.</p>
 ${compared}
 ${groups.map(table).join('\n')}
 <section id="releases"><h2>New runtime releases, compared on a schedule</h2><p>A scheduled job looks for a new release of the chain\u2019s runtime, runs the newest epoch of subnets 114, 44 and 80 under the release before it and under the new one, and records how long that took.</p>${wasIt()}</section>

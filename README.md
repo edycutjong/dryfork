@@ -3,7 +3,7 @@
   <h1>dryfork 🌊</h1>
   <p><em>See who gains and who loses before you change your subnet.</em></p>
 
-[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/edycutjong/dryfork?label=release&color=7A2A8C)](https://github.com/edycutjong/dryfork/releases)
+[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/edycutjong/dryfork?label=release&color=7A2A8C)](https://github.com/edycutjong/dryfork/releases) [![npm](https://img.shields.io/npm/v/dryfork?color=7A2A8C)](https://www.npmjs.com/package/dryfork)
 
   <a href="https://dryfork.edycu.dev/">
     <picture>
@@ -17,7 +17,7 @@ dryfork tries the change first, on a copy of the subnet, in a past epoch, run by
 You read who gains and who loses, slot by slot, and every run checks the unchanged copy against mainnet. One line, no key:
 
 ```sh
-npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+npx dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
 ```
 
 For your own subnet, change the number and drop `--offline`: it then reads a public node, so give it a minute or more.
@@ -74,7 +74,7 @@ subnet?_
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
 workflow is scheduled to compare each new release with the one before it, on subnets 114, 44 and 80, and to put the result on the
-[proof page](https://dryfork.edycu.dev/proof/). dryfork is free and MIT licensed; the next step is packages on npm and PyPI.
+[proof page](https://dryfork.edycu.dev/proof/). dryfork is free and MIT licensed; the tool is [on npm](https://www.npmjs.com/package/dryfork), and the pytest fixture goes to PyPI next.
 
 ## 🏗️ Architecture & Tech Stack
 
@@ -187,7 +187,7 @@ The first command uses the snapshot of subnet 114 that comes with the package, a
 chain:
 
 ```sh
-npx github:edycutjong/dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+npx dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
 ```
 
 ```
@@ -234,7 +234,7 @@ The same check for a change of the miners' share, on subnet 114, is in [the guid
 ### Compare two releases of the runtime
 
 ```sh
-npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601
+npx dryfork upgrade --netuid 114 --from v600 --to v601
 ```
 
 It downloads both released binaries and checks their SHA-256 against the hash the release itself names: in its upgrade manifest, or in its build digest for releases that have no manifest, such as v502. Then it takes the subnet's last
@@ -254,8 +254,8 @@ We ran this after v502 had gone live, so it is a check and not a forecast. Four 
 ### Repeat a past epoch and check it against mainnet
 
 ```sh
-npx github:edycutjong/dryfork prove --netuid 114 --block 9780113
-npx github:edycutjong/dryfork prove --row C1      # one row of the published lists
+npx dryfork prove --netuid 114 --block 9780113
+npx dryfork prove --row C1      # one row of the published lists
 ```
 
 Each [list](evidence) and its hash were committed before any of its own rows ran: 117 past epochs, and two lists of real changes by
@@ -296,7 +296,7 @@ Installing the fixture, weights from a file, and what needs a live node: [the gu
 ### Use btcli and the SDK on the fork
 
 ```sh
-npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz   # npm cannot install it -g straight from git
+npm install -g dryfork
 dryfork up --netuid 114                    # a local node; keep it running
 dryfork delegate owner                     # in another terminal: a public test key may now act for the owner
 dryfork run -- btcli subnets list
@@ -366,7 +366,8 @@ everything before it passed.
 - [x] State files for ten subnets, for the page and for `--offline`
 - [x] The guard for programs that are not Python (macOS and Linux)
 - [x] Versions, releases and deployment by the pipeline
-- [ ] Packages on npm and PyPI
+- [x] The command line tool on [npm](https://www.npmjs.com/package/dryfork)
+- [ ] The pytest fixture on PyPI
 
 ## 📽️ Demo Materials
 

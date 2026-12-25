@@ -2620,7 +2620,7 @@ function describeProof(p) {
 function nextStep(r) {
   const report = r;
   if (r.control.misses.length)
-    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "npx github:edycutjong/dryfork prove" on this epoch to see which values differ.`;
+    return `Do not act on this report: ${r.tempo ? "the epoch it starts after" : "its unchanged side"} does not equal mainnet. Run "npx dryfork prove" on this epoch to see which values differ.`;
   if (r.change.inForce) return "This is already in force: there is nothing to send.";
   const lost = losers(report);
   const heavy = overLimit(report, 10);
@@ -2634,7 +2634,7 @@ function nextStep(r) {
     return `No slot would lose pay in this epoch.${refusedNow(report) || (r.kind === "upgrade" ? " Watch the first epoch after the release all the same." : " Check that the gains are the ones you meant before you send it.")}`;
   if (r.kind === "upgrade")
     return potsMoved(r).length ? `No slot moved in this epoch, but the new runtime fills the pots differently (${potsMoved(r).join(", ")}). Watch the first epochs after the release: they will pay other amounts.` : "No change: no slot moved, and the pots fill as before. Nothing to do before this release.";
-  return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it." : `No slot moved in this epoch. To see one that does, try: npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
+  return r.change.moves === "validators only" ? "No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it." : `No slot moved in this epoch. To see one that does, try: npx dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`;
 }
 function controlText(c) {
   const t = c.transactions;
@@ -5109,7 +5109,7 @@ var init_report2 = __esm({
     paid = (x) => x === 0 ? "0" : amount(x);
     signed = (x) => `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${amount(Math.abs(x))}`;
     command = (r) => {
-      const run2 = "npx github:edycutjong/dryfork";
+      const run2 = "npx dryfork";
       if (r.kind !== "upgrade") {
         const change2 = r.change.kind === "weights" ? "--weights weights.json" : r.change.text;
         return `${run2} what-if --netuid ${r.netuid} --block ${r.epochBlock} ${change2}`;
@@ -7335,7 +7335,7 @@ var leave = (code2) => {
 // cli/src/bin.ts
 process.env.LOG_LEVEL ??= "error";
 var { exitCode: exitCode2, main: main2 } = await Promise.resolve().then(() => (init_main(), main_exports));
-var run = "npx github:edycutjong/dryfork";
+var run = "npx dryfork";
 var NEXT = {
   1: "run it again with DEBUG=1 and keep what it prints.",
   2: `${run} --help`,

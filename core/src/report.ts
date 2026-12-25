@@ -101,7 +101,7 @@ const whatToDo = (r: Report): string => {
 export function nextStep(r: Omit<Report, 'next'>): string {
   const report = r as Report
   if (r.control.misses.length)
-    return `Do not act on this report: ${r.tempo ? 'the epoch it starts after' : 'its unchanged side'} does not equal mainnet. Run "npx github:edycutjong/dryfork prove" on this epoch to see which values differ.`
+    return `Do not act on this report: ${r.tempo ? 'the epoch it starts after' : 'its unchanged side'} does not equal mainnet. Run "npx dryfork prove" on this epoch to see which values differ.`
   if (r.change.inForce) return 'This is already in force: there is nothing to send.'
   const lost = losers(report)
   const heavy = overLimit(report, 10)
@@ -119,7 +119,7 @@ export function nextStep(r: Omit<Report, 'next'>): string {
       : 'No change: no slot moved, and the pots fill as before. Nothing to do before this release.'
   return r.change.moves === 'validators only'
     ? 'No slot moved in this epoch. This setting can only move validators and may need more epochs: run it on another epoch before you rely on it.'
-    : `No slot moved in this epoch. To see one that does, try: npx github:edycutjong/dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`
+    : `No slot moved in this epoch. To see one that does, try: npx dryfork what-if --netuid ${r.netuid} --split miner=33,validator=rest`
 }
 
 export function controlText(c: Report['control']): string {

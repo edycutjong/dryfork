@@ -31,7 +31,7 @@ when the command or one of Python's connections was refused, or a Python program
 ## Recipe 1: who loses if I change the split?
 
 ```sh
-npx github:edycutjong/dryfork what-if --netuid 114 --split miner=33,validator=rest --offline --json > report.json
+npx dryfork what-if --netuid 114 --split miner=33,validator=rest --offline --json > report.json
 node -e 'const r=require("./report.json"); console.log(r.next); console.log(r.control)'
 ```
 
@@ -45,7 +45,7 @@ nothing inside an epoch (tempo, registration, commit-reveal and the like) ends w
 ## Recipe 2: fail a pull request when somebody loses more than 10%
 
 ```sh
-npx github:edycutjong/dryfork what-if --netuid 114 --split miner=33,validator=rest --fail-if-loss 10% --offline
+npx dryfork what-if --netuid 114 --split miner=33,validator=rest --fail-if-loss 10% --offline
 ```
 
 This change ends with exit code 7. As a GitHub Action step:
@@ -62,7 +62,7 @@ This change ends with exit code 7. As a GitHub Action step:
 ## Recipe 3: was it the runtime upgrade?
 
 ```sh
-npx github:edycutjong/dryfork upgrade --netuid 114 --from v600 --to v601 --json
+npx dryfork upgrade --netuid 114 --from v600 --to v601 --json
 ```
 
 The same epoch under both released binaries, each checked by SHA-256. It reads the public node.
@@ -70,7 +70,7 @@ The same epoch under both released binaries, each checked by SHA-256. It reads t
 ## Recipe 4: check dryfork against mainnet yourself
 
 ```sh
-npx github:edycutjong/dryfork prove --row C1
+npx dryfork prove --row C1
 ```
 
 Repeats one row of the published list (C1 to C18, M1 to M6, 1 to 117). Exit 0 is equal, 4 is different.
@@ -78,7 +78,7 @@ Repeats one row of the published list (C1 to C18, M1 to M6, 1 to 117). Exit 0 is
 ## Recipe 5: a local node for btcli and the SDK
 
 ```sh
-npm pack github:edycutjong/dryfork && npm install -g ./dryfork-*.tgz
+npm install -g dryfork
 dryfork up --netuid 114                                   # keep it running
 dryfork as owner -- adminUtils.sudoSetTempo 114 360       # in another terminal: one call as the owner, no key
 dryfork run -- btcli subnets list                         # needs btcli installed
