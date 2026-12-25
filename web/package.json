@@ -1,6 +1,6 @@
 {
   "name": "@dryfork/web",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@dryfork/core": "0.1.1"
+    "@dryfork/core": "0.1.2"
   },
   "devDependencies": {
     "vite": "8.4.5"
