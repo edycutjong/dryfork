@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dryfork"
-version = "0.1.2"
+version = "0.1.3"
 description = "A pytest fixture that forks a Bittensor subnet, and the guard that keeps a Python program on that fork."
 readme = "python/README.md"
 authors = [{ name = "Edy Cu" }]
