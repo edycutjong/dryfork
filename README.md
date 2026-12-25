@@ -3,7 +3,7 @@
   <h1>dryfork 🌊</h1>
   <p><em>See who gains and who loses before you change your subnet.</em></p>
 
-[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/edycutjong/dryfork?label=release&color=7A2A8C)](https://github.com/edycutjong/dryfork/releases) [![npm](https://img.shields.io/npm/v/dryfork?color=7A2A8C)](https://www.npmjs.com/package/dryfork)
+[![CI](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/dryfork/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/edycutjong/dryfork?label=release&color=7A2A8C)](https://github.com/edycutjong/dryfork/releases) [![npm](https://img.shields.io/npm/v/dryfork?color=7A2A8C)](https://www.npmjs.com/package/dryfork) [![PyPI](https://img.shields.io/pypi/v/dryfork?color=7A2A8C)](https://pypi.org/project/dryfork/)
 
   <a href="https://dryfork.edycu.dev/">
     <picture>
@@ -74,7 +74,7 @@ subnet?_
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
 workflow is scheduled to compare each new release with the one before it, on subnets 114, 44 and 80, and to put the result on the
-[proof page](https://dryfork.edycu.dev/proof/). dryfork is free and MIT licensed; the tool is [on npm](https://www.npmjs.com/package/dryfork), and the pytest fixture goes to PyPI next.
+[proof page](https://dryfork.edycu.dev/proof/). dryfork is free and MIT licensed; the tool is [on npm](https://www.npmjs.com/package/dryfork), the pytest fixture [on PyPI](https://pypi.org/project/dryfork/).
 
 ## 🏗️ Architecture & Tech Stack
 
@@ -162,7 +162,20 @@ No key, no account, no environment variable and no TAO.
 
 ### Installation
 
-Nothing to install for the page, or for one question with `npx` (the line at the top). To work on the code:
+Nothing to install for the page, or for one question with `npx` (the line at the top). To keep it:
+
+```sh
+npm install -g dryfork                      # the command line tool
+pip install dryfork                         # the pytest fixture; it runs the tool above
+```
+
+Or as a container, for the commands that answer and end:
+
+```sh
+docker run --rm ghcr.io/edycutjong/dryfork what-if --netuid 114 --set epoch_consensus=null --offline
+```
+
+To work on the code:
 
 ```sh
 git clone https://github.com/edycutjong/dryfork && cd dryfork
@@ -170,12 +183,6 @@ npm ci                                      # the command line tool runs from so
 npm test                                    # 307 tests on recorded chain data, no network
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]' && npm run test:python    # 23 tests: the fixture and the network guard
-```
-
-Or as a container, built from the clone, for the commands that answer and end:
-
-```sh
-docker build -t dryfork . && docker run --rm dryfork what-if --netuid 114 --set epoch_consensus=null --offline
 ```
 
 `node cli/src/bin.ts doctor` checks the Node version, the free disk and what the public node answers.
@@ -367,7 +374,7 @@ everything before it passed.
 - [x] The guard for programs that are not Python (macOS and Linux)
 - [x] Versions, releases and deployment by the pipeline
 - [x] The command line tool on [npm](https://www.npmjs.com/package/dryfork)
-- [ ] The pytest fixture on PyPI
+- [x] The pytest fixture on [PyPI](https://pypi.org/project/dryfork/), the container image on [GitHub Packages](https://github.com/edycutjong/dryfork/pkgs/container/dryfork)
 
 ## 📽️ Demo Materials
 

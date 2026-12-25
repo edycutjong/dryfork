@@ -171,8 +171,7 @@ The change can also be a file in your repository, so that new weights are tried 
 the saved states hold few validators' accounts, and dryfork then stops and names the missing storage key ([limit 11](../README.md#honest-limits): a change through
 the Action with a live node is not tested yet).
 
-A test can have a fork of its own. After the `pip install` in the [README](../README.md#installation), or `pip install git+https://github.com/edycutjong/dryfork` with
-the two commands under [btcli and the SDK](#use-btcli-and-the-sdk-on-the-fork):
+A test can have a fork of its own. Install both parts first: `npm install -g dryfork` and `pip install dryfork`.
 
 ```python
 def test_owner_can_switch_consensus(dryfork_fork):
