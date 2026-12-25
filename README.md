@@ -158,7 +158,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 7. Public nodes throttle. A question that is answered in a minute from an empty cache can take many minutes.
 8. The offline local node holds what its first 4 blocks read. After that it names the missing key; run `up` without `--offline`.
 9. The `dryfork run` guard holds the network, not your files, and only Python on Windows, in a locked-down container, or on Ubuntu 24.04 as it comes (details under [What it will not do](#what-it-will-not-do)). The pytest fixture holds Python's sockets only.
-10. The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac ([`evidence/engines.json`](evidence/engines.json)). Not on a real phone.
+10. The page was checked in Chrome and in the engines of Safari and Firefox, all on one Mac ([`evidence/engines.json`](evidence/engines.json)). On a real phone it was tried once by hand: a Galaxy Note10+ with Samsung Internet ran an epoch on 25 December 2026. Not on an iPhone.
 11. Not tested: a full 360-block `--mode tempo` run, an epoch the chain had put off, a change tried through the Action with a live node (CI runs the Action's live proof without a change), the dev container in Codespaces.
 12. The split rule behind `--split` was checked against mainnet by arithmetic only. On a fork it was compared with `--mode tempo` for one split on one subnet, over 36 of 360 blocks.
 13. Scheduled jobs are new: `watch` has succeeded on its schedule. For the nightly proof job, the proof page says of each row whether the timetable or a person started it.
