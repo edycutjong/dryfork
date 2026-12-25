@@ -80,6 +80,8 @@
     "NOTICE",
     "llms.txt",
     "docs/guide.md",
-    "README.md"
+    "README.md",
+    "!**/__pycache__",
+    "!web/dist"
   ]
 }
