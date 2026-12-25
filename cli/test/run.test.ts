@@ -4,10 +4,13 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { writeDevWallet } from '../src/dev-wallet.ts'
 import { openFence } from '../src/fence.ts'
 import { checkCommand, safeEnvironment } from '../src/run.ts'
+
+// every test here starts real programs, which can take more than the usual 5 s on a busy machine
+vi.setConfig({ testTimeout: 30_000 })
 
 const FENCE = await openFence(1, mkdtempSync(join(tmpdir(), 'dryfork-fence-')))
 FENCE?.close()

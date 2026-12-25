@@ -21,7 +21,7 @@ npx dryfork what-if --netuid 114 --set yuma3_enabled=on --offline
 ```
 
 That turns on Yuma3, one switch, on subnet 114. The miners' total stays the same, but three small validators lose 75 to 89% and the owner's
-own slot gains 22%, in the first epoch after it ([the report](evidence/what-if-114-yuma3.json)). You cannot read
+own slot gains 22%, in the first epoch after it ([the report](evidence/yuma3-114.json)). You cannot read
 that off the setting. For your own subnet, change the number and drop `--offline`: it then reads a public node, so give it a minute or more.
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.edycu.dev/)
@@ -145,7 +145,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
 | A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
 | The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
-| A guarded program, Python or not, cannot leave its fork   | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:241`](cli/test/run.test.ts#L241)           |
+| A guarded program, Python or not, cannot leave its fork   | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:244`](cli/test/run.test.ts#L244)           |
 
 ### Honest limits
 
