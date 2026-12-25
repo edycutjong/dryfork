@@ -11,18 +11,24 @@ Nothing is sent to the chain: no key, no account, no TAO.
 ## One line
 
 ```sh
-npx dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+npx dryfork what-if --netuid 114 --set yuma3_enabled=on --offline
 ```
 
 ```
-Subnet 114 (bitts.io): --split owner=18,validator=41,miner=rest
+Subnet 114 (bitts.io): --set yuma3_enabled=on
 Epoch 9780113, which already happened. Not a forecast of the next one.
 
-Lose (10)
-  slot  180  miner               138.6 ->     79.48 alpha    -42.7%
-  slot  182  miner               39.33 ->     22.55 alpha    -42.7%
-  ...
+Lose (3)
+  slot    3  validator          0.3711 ->    0.0448 alpha    -87.9%
+  slot    1  validator          0.0242 ->    0.0027 alpha    -88.7%
+  slot    4  validator          0.0062 ->    0.0015 alpha    -75.3%
+
+Gain (2)
+  slot    5  validator            6.26 ->      6.52 alpha     +4.1%
+  slot    0  owner+validator    0.2802 ->    0.3410 alpha    +21.7%
 ```
+
+One switch, and the miners' total stays the same. This is the first epoch after the switch, not where pay settles.
 
 This uses the saved state of subnet 114 that comes with the package. For your own subnet, change the number and drop `--offline`: it
 then reads a public node, so give it a minute or more.

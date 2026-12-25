@@ -17,10 +17,12 @@ dryfork tries the change first, on a copy of the subnet, in a past epoch, run by
 You read who gains and who loses, slot by slot, and every run checks the unchanged copy against mainnet. One line, no key:
 
 ```sh
-npx dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+npx dryfork what-if --netuid 114 --set yuma3_enabled=on --offline
 ```
 
-For your own subnet, change the number and drop `--offline`: it then reads a public node, so give it a minute or more.
+That turns on Yuma3, one switch, on subnet 114. The miners' total stays the same, but three small validators lose 75 to 89% and the owner's
+own slot gains 22%, in the first epoch after it ([the report](evidence/what-if-114-yuma3.json)). You cannot read
+that off the setting. For your own subnet, change the number and drop `--offline`: it then reads a public node, so give it a minute or more.
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://dryfork.edycu.dev/)
 [![Proof](https://img.shields.io/badge/🔍_Proof-Page-10b981?style=for-the-badge)](https://dryfork.edycu.dev/proof/)
@@ -70,6 +72,14 @@ dryfork shows it before you send anything, for an epoch that already happened. I
 report says so. Two questions it answers: _what happens to my miners if I change this?_ and _was it the upgrade that changed my
 subnet?_
 
+**Next to the tools you may know.** They answer different questions, and a careful team can use more than one:
+
+| Tool                                                                    | Runs on                                                                                                    | Use it to ask                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [simnet](https://github.com/sontrh/simnet)                              | a model of the chain in Python; in its own words "a model, not the runtime", compared with 107 real epochs | does my validator and miner code work? In fast unit tests |
+| [mainnet-clone](https://www.bittensor.com/docs/internals/mainnet-clone) | a node you build, with the full state                                                                      | does my change to the runtime itself work?                |
+| dryfork                                                                 | the chain's released runtime, on your subnet's real state, checked against what mainnet stored             | who on my subnet gains or loses if I change this?         |
+
 **Go to market: who it is for, and how it reaches them.** Three people have this question: a subnet owner before a settings change, a miner or
 validator who sees a proposed change, and a developer whose subnet code must survive the next runtime release. The owner opens
 the page, and nothing has to be installed. The developer adds the Action or the fixture, and it runs on every pull request. A `watch`
@@ -91,14 +101,14 @@ Blue is the chain's own, green is Chopsticks, black is ours, purple is your chan
 
 ## 🏆 Track 2: Developer Tools & Infrastructure Integration
 
-| Criterion (weight)                     | What to check                                                                                                                                                                                         |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Problem relevance (10%)                | [The problem](#the-problem). Release v501 → v502 moved two validators' pay with unchanged dividends ([below](#compare-two-releases-of-the-runtime))                                                   |
-| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.edycu.dev/), no install                                                                                                 |
-| Technical execution, reliability (25%) | the proof table above; [Engineering Rigor](#-engineering-rigor): tests, refused attacks, limits                                                                                                       |
-| Originality (10%)                      | It runs the chain's released runtime instead of re-implementing Yuma consensus, and checks the unchanged side against mainnet byte for byte. The nearest neighbour is subtensor's own `mainnet-clone` |
-| Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                                  |
-| Interoperability, extensibility (15%)  | unmodified `btcli` and SDK ([checked](evidence/clients.json)); [pytest fixture and Action](#in-ci-and-in-pytest); JSON with [published schemas](schemas)                                              |
+| Criterion (weight)                     | What to check                                                                                                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Problem relevance (10%)                | [The problem](#the-problem). Release v501 → v502 moved two validators' pay with unchanged dividends ([below](#compare-two-releases-of-the-runtime))                                              |
+| Practical utility (25%)                | [Ask what a change does](#ask-what-a-change-does); [the page](https://dryfork.edycu.dev/), no install                                                                                            |
+| Technical execution, reliability (25%) | the proof table above; [Engineering Rigor](#-engineering-rigor): tests, refused attacks, limits                                                                                                  |
+| Originality (10%)                      | It runs the chain's released runtime instead of re-implementing Yuma consensus, and checks the unchanged side against mainnet byte for byte. [Next to simnet and `mainnet-clone`](#the-solution) |
+| Developer experience (15%)             | one line with `npx`; [five copy-paste recipes](llms.txt) for you or your coding agent; [exit codes](llms.txt) a script can branch on                                                             |
+| Interoperability, extensibility (15%)  | unmodified `btcli` and SDK ([checked](evidence/clients.json)); [pytest fixture and Action](#in-ci-and-in-pytest); JSON with [published schemas](schemas)                                         |
 
 How the engine is used: [`core/src/engine.ts`](core/src/engine.ts) builds a Chopsticks `Blockchain` whose `Api` reads through our
 own provider (our state store and read guard), makes `Block`s on it and calls the runtime with `Block.call`.
@@ -194,20 +204,27 @@ The first command uses the snapshot of subnet 114 that comes with the package, a
 chain:
 
 ```sh
-npx dryfork what-if --netuid 114 --split owner=18,validator=41,miner=rest --offline
+npx dryfork what-if --netuid 114 --set yuma3_enabled=on --offline
 ```
 
 ```
-Subnet 114 (bitts.io): --split owner=18,validator=41,miner=rest
+Subnet 114 (bitts.io): --set yuma3_enabled=on
 Epoch 9780113, which already happened. Not a forecast of the next one.
 
-Lose (10)
-  slot  180  miner               138.6 ->     79.48 alpha    -42.7%
-  slot  182  miner               39.33 ->     22.55 alpha    -42.7%
+Lose (3)
+  slot    3  validator          0.3711 ->    0.0448 alpha    -87.9%
+  slot    1  validator          0.0242 ->    0.0027 alpha    -88.7%
+  slot    4  validator          0.0062 ->    0.0015 alpha    -75.3%
+
+Gain (2)
+  slot    5  validator            6.26 ->      6.52 alpha     +4.1%
+  slot    0  owner+validator    0.2802 ->    0.3410 alpha    +21.7%
   ...
   unchanged    equal to mainnet: 440 of 440 values, 174 of the 174 this epoch changed
+  changed      1 of 1 real owner changes of yuma3_enabled came out equal to mainnet when repeated.
+  one epoch    It works through bonds, which move one step an epoch: this is the first epoch after it, not where pay settles.
 
-Next: 10 slots would lose more than 10%. Tell them before you send this.
+Next: 3 slots would lose more than 10%. Tell them before you send this.
 ```
 
 Without `--offline` dryfork takes the subnet's newest finished epoch from a public archive node: about a minute from an empty cache,
