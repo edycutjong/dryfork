@@ -33,8 +33,8 @@ const BUTTONS = 4
 const LEAD: Record<number, string> = { 44: '--set mechanism_split=32768,32767' }
 const DATA = new URL('/data/', location.href)
 /**
- * The same folders, read again every night by the repository's own workflow (.github/workflows/nightly.yml). Until the
- * repository is public this answers 404, and the page keeps the files it was built with.
+ * The same folders, read again every night by the repository's own workflow (.github/workflows/nightly.yml). When
+ * this does not answer, the page keeps the files it was built with.
  */
 const FRESH = new URL('https://raw.githubusercontent.com/edycutjong/dryfork/data/data/')
 

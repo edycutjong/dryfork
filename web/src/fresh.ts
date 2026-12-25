@@ -1,6 +1,6 @@
 /**
  * The part of /proof that changes after the page is built: releases the watcher compared, and last nights' rows. Read
- * from the `data` branch; until the repository is public that answers 404 and the copy built with the page is shown.
+ * from the `data` branch; when that does not answer, the copy built with the page is shown.
  */
 import type { Watched } from '../../scripts/watch.ts'
 

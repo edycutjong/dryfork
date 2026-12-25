@@ -527,6 +527,6 @@ export function ownerCase(c: OwnerCase, most = 8): string {
     )
     .join('')
   const same = more.filter((s) => s.with === s.mainnet).length
-  return `<table role="table" class="case-table" style="--zero:${at(0)}%"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Slot</th><td class="track-head" aria-hidden="true"><span>before → more</span></td><th role="columnheader" scope="col">vs before</th><th role="columnheader" scope="col">Fork paid</th><th role="columnheader" scope="col">Mainnet paid</th></tr></thead><tbody role="rowgroup">${rows.join('')}</tbody></table>
+  return `<table role="table" class="case-table" style="--zero:${at(0)}%"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Slot</th><th class="track-head" aria-hidden="true"><span>before → more</span></th><th role="columnheader" scope="col">vs before</th><th role="columnheader" scope="col">Fork paid</th><th role="columnheader" scope="col">Mainnet paid</th></tr></thead><tbody role="rowgroup">${rows.join('')}</tbody></table>
 <p class="case-more"><span class="hits" aria-hidden="true">${hits}</span> ${same === more.length ? `The other ${same} paid slots match too.` : `${same} of the other ${more.length} paid slots match.`}</p>`
 }

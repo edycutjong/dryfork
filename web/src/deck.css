@@ -642,6 +642,12 @@ body {
     white-space: nowrap;
   }
 }
+/* on a phone the slides show once the script has scaled them, so the page does not jump; without script they show at once */
+@media (max-width: 699px) and (orientation: portrait) and (scripting: enabled) {
+  html:not(.deck) .stage {
+    visibility: hidden;
+  }
+}
 @media (max-width: 699px) and (orientation: portrait) {
   .deck.all .stage {
     padding: 0 0 46px;

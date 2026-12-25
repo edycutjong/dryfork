@@ -119,7 +119,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | Measure                                  | Result                                                                                                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests on recorded chain data, no network | 307 TypeScript and 23 Python                                                                                                                                      |
-| Lines of `core` and `cli` the tests run  | 84.6%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
+| Lines of `core` and `cli` the tests run  | 86.0%, not counting code run in a child process ([`evidence/coverage.json`](evidence/coverage.json))                                                              |
 | Cold answer from the bundled snapshot    | 16.6 to 16.8 s in 5 runs, M1 Max ([`evidence/bench.json`](evidence/bench.json))                                                                                   |
 | Plain Chopsticks on the same epoch block | no block in 45 minutes; dryfork had a checked epoch in 42.6 s, reading from the node ([`evidence/baseline.json`](evidence/baseline.json), one run on one machine) |
 | Published `btcli` and SDK on a fork      | 14 of 14 checks ([`evidence/clients.json`](evidence/clients.json))                                                                                                |
@@ -135,7 +135,7 @@ own provider (our state store and read guard), makes `Block`s on it and calls th
 | A snapshot with one changed bit is refused                | results stand on the state they were read from | [`core/test/snapshot.test.ts:81`](core/test/snapshot.test.ts#L81) |
 | A runtime runs only with the checksum its release names   | a swapped binary would decide pay              | [`core/test/releases.test.ts:23`](core/test/releases.test.ts#L23) |
 | The local node refuses web pages and writing calls        | a browser tab must not drive your fork         | [`cli/test/offline.test.ts:84`](cli/test/offline.test.ts#L84)     |
-| A guarded program, Python or not, cannot leave its fork   | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:237`](cli/test/run.test.ts#L237)           |
+| A guarded program, Python or not, cannot leave its fork   | a bare Subtensor() goes to mainnet by itself   | [`cli/test/run.test.ts:241`](cli/test/run.test.ts#L241)           |
 
 ### Honest limits
 
