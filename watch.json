@@ -1,0 +1,45 @@
+[
+ {
+  "spec": 602,
+  "from": 601,
+  "published": "2026-12-22T21:37:57Z",
+  "started": "2026-12-23T23:21:02.339Z",
+  "finished": "2026-12-23T23:24:55.364Z",
+  "delayMinutes": null,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9780833,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 440,
+     "equal": 440
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9780903,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 454,
+     "equal": 454
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9780867,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ }
+]
