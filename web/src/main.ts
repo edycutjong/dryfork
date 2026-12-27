@@ -307,6 +307,12 @@ function drawRefusal(text: string, error: { name: string; message: string }) {
     `<strong>${error.name === 'ChainRefused' ? 'The chain refuses this change.' : 'There is nothing to measure here.'}</strong> ${escapeText(error.message)} Next: ${error.name === 'ChainRefused' ? 'choose another value or another change' : 'choose a change that acts in an epoch'}, or try one that does. ${ready()}`,
     true,
   )
+  say(
+    error.name === 'ChainRefused'
+      ? '<strong>The chain refuses this change.</strong> Its reason is below.'
+      : '<strong>This change cannot be measured in one epoch.</strong> The reason is below.',
+    true,
+  )
   $('outcome').textContent =
     error.name === 'ChainRefused'
       ? 'The chain refuses this change.'
@@ -336,6 +342,36 @@ function notice(html: string, bad = false) {
   el.innerHTML = html
   el.hidden = !html
   el.classList.toggle('bad', bad)
+  // a reason at the button belongs to the question before
+  if (!bad && !pending && !loading) say('')
+}
+
+/**
+ * One line at the button, in the first screen: what is being done and for how long, or why it did not work. The
+ * long version stands below the map, where a visitor who has just pressed the button is not looking.
+ */
+let clock = 0
+function say(html: string, bad = false) {
+  clearInterval(clock)
+  const el = $('said')
+  // the steps below are announced already; only a failure is read out from here
+  el.setAttribute('aria-live', bad ? 'assertive' : 'off')
+  el.hidden = !html
+  el.classList.toggle('bad', bad)
+  el.innerHTML = html
+  // while it runs, the line takes the place of the small print, so that nothing on the page moves
+  $('fine').hidden = !!html && !bad
+  // on a phone the line can fall just under the screen
+  if (bad) el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+}
+function sayRunning(what: string) {
+  say(
+    `<span><strong>${escapeText(what)}</strong> <span class="clock">0 s</span></span><span id="said-step"></span>`,
+  )
+  const since = Date.now()
+  clock = window.setInterval(() => {
+    $('said').querySelector('.clock')!.textContent = `${Math.round((Date.now() - since) / 1000)} s`
+  }, 1000)
 }
 
 const snapshotNote = () => {
@@ -380,6 +416,7 @@ function fallBack(change: string, lead: string, failed = true) {
     ? ''
     : ` The page has no answer ready for <code>${escapeText(change)}</code>, so this is <code>${escapeText(shown)}</code>.`
   notice(`<strong>${lead}</strong> Using ${snapshotNote()}.${other}`, failed)
+  if (failed) say(`<strong>${lead}</strong> Showing the answer the page came with.`, true)
 }
 
 /** the answer computed when the page was built, if there is one for this change */
@@ -411,6 +448,7 @@ function busy(on: boolean) {
   $<HTMLButtonElement>('run').textContent = on ? 'Running…' : 'Run the epoch'
   clearInterval(timer)
   if (on) return
+  say('')
   // however a run ends, the last answer stands again until another one is drawn over it
   $('steps').hidden = true
   const map = $('map')
@@ -479,6 +517,8 @@ function clearSteps() {
 
 function step(said: string, waiting?: number) {
   const text = readable(said)
+  const short = document.getElementById('said-step')
+  if (short) short.textContent = text
   const ol = $<HTMLOListElement>('steps')
   ol.hidden = false
   const li = document.createElement('li')
@@ -490,6 +530,8 @@ function step(said: string, waiting?: number) {
     clearInterval(timer)
     li.textContent = `${text}: waiting ${left} s`
     timer = window.setInterval(() => {
+      const short = document.getElementById('said-step')
+      if (short) short.textContent = `${text}: waiting ${Math.max(0, left - 1)} s`
       li.textContent = `${text}: waiting ${Math.max(0, --left)} s`
       if (left <= 0) clearInterval(timer)
     }, 1000)
@@ -513,6 +555,7 @@ function run(push = true) {
   clearSteps()
   busy(true)
   outcomeOf(true)
+  sayRunning(`Running subnet ${subnet.netuid}`)
   step(live ? 'reading from the public node' : 'starting the engine in your browser')
   const epoch = compare ?? shown
   const onThePage = !live && epoch?.netuid === subnet.netuid && epoch.epochBlock === subnet.built?.block
@@ -543,6 +586,7 @@ const same = (a: Report, b: Report) =>
 function fail(what: string, why: string) {
   busy(false)
   notice(`<strong>${escapeText(what)}.</strong> ${escapeText(why)}`, true)
+  say(`<strong>${escapeText(what)}.</strong> ${escapeText(why)}`, true)
 }
 
 function answer(a: Answer) {
@@ -567,13 +611,16 @@ function answer(a: Answer) {
   if (loading === a.id && a.type === 'failed') {
     loading = 0
     busy(false)
-    const down = a.name === 'NodeUnavailable'
-    $('outcome').textContent = down
-      ? 'Node not reachable, and the page has no file for that subnet.'
-      : 'That subnet could not be read.'
-    $('plain').textContent = down ? 'Try again later, or take one that needs no node.' : ''
-    const said = down ? 'The public node did not answer. Try again in a few minutes.' : escapeText(a.message)
-    notice(`${said} Ready now: ${readyNow()}`, true)
+    // the answer from before was only dimmed, and stands again
+    $('asked').innerHTML = askedBefore
+    const said =
+      a.name === 'NodeUnavailable'
+        ? '<strong>The public node did not answer.</strong> Try again in a few minutes.'
+        : /^there is no subnet/.test(a.message)
+          ? `<strong>${escapeText(readable(a.message[0]!.toUpperCase() + a.message.slice(1)))}.</strong> Dryfork reads mainnet, not the test network.`
+          : `<strong>That subnet could not be read.</strong> ${escapeText(a.message)}`
+    notice(`Below is still subnet ${subnet.netuid}. Ready now: ${readyNow()}`, true)
+    say(said, true)
     return
   }
   if (!pending || pending.id !== a.id) return
@@ -624,9 +671,13 @@ function answer(a: Answer) {
 // ---- moving about
 
 let loading = 0
+/** the question over the answer that stands while another subnet is read */
+let askedBefore = ''
 function load(netuid: number) {
-  if (!Number.isInteger(netuid) || netuid < 1 || netuid > 1023)
-    return notice('A subnet number is a whole number, for example 1.', true)
+  if (!Number.isInteger(netuid) || netuid < 1 || netuid > 1023) {
+    if (pending || loading) return
+    return say('A subnet number is a whole number, for example 1.', true)
+  }
   if (BUNDLED.includes(netuid)) return choose(netuid)
   cancel()
   asking = undefined
@@ -634,13 +685,15 @@ function load(netuid: number) {
   loading = ++asked
   clearSteps()
   busy(true)
-  $('outcome').textContent = `Reading subnet ${netuid} from the chain…`
-  $('plain').textContent =
+  askedBefore = $('asked').innerHTML
+  outcomeOf(true)
+  $('now').textContent = `Reading subnet ${netuid} from the chain…`
+  $('asked').textContent =
     'No file came with the page for this one, so your browser reads it from the public archive node. This can take several minutes.'
   notice(`Do not want to wait? Ready now: ${readyNow()}`)
-  $('computed').textContent = ''
-  for (const id of ['asked', 'results', 'closing', 'next']) $(id).innerHTML = ''
-  noRiver()
+  sayRunning(`Reading subnet ${netuid} from the chain`)
+  // the answer that stands is about another subnet: dimmed until the new one is there, and kept if it never comes
+  for (const el of [$('map'), $('results'), $('closing')]) el.classList.add('stale')
   send({ type: 'load', id: loading, netuid })
 }
 

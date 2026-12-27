@@ -242,6 +242,37 @@ input::placeholder {
   align-items: center;
   gap: 0 20px;
 }
+/* what the button is doing, in the place of the small print; or why it did not work, above it */
+.said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 40px;
+  padding-top: 4px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.said[hidden],
+.fine[hidden] {
+  display: none;
+}
+.said .clock {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#said-step {
+  color: var(--muted);
+}
+.said.bad {
+  display: block;
+  margin-top: 10px;
+  padding: 9px 12px;
+  background: #fbe9e7;
+  border: 1.4px solid var(--loss);
+}
+.said.bad[hidden] {
+  display: none;
+}
 .check-line:hover input {
   box-shadow: 0 0 0 3px var(--line);
 }
