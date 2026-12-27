@@ -172,10 +172,26 @@ const states = {
       await page.type('#other', '2') // not one of the page's saved subnets
       await page.click('#other-go')
       await waitText(page, '#notice', 'Ready now', 5_000)
-      await waitText(page, '#outcome', 'Node not reachable')
+      await waitText(page, '#said', 'The public node did not answer')
       const notice = await textOf(page, '#notice')
-      await page.click('#notice button.try[data-netuid="44"]')
-      await page.waitForFunction(() => document.querySelector('.results .bank'), { timeout: 30_000 })
+      expect(notice.includes('still subnet 44'), 'says whose answer is still on screen')
+      const kept = await page.evaluate(() => {
+        const { top, bottom } = document.getElementById('said').getBoundingClientRect()
+        return {
+          reasonOnScreen: top >= 0 && bottom <= innerHeight,
+          bands: document.querySelectorAll('#map path').length,
+          dimmed: document.getElementById('map').classList.contains('stale'),
+        }
+      })
+      expect(
+        kept.reasonOnScreen && kept.bands > 0 && !kept.dimmed,
+        `the old answer stands: ${JSON.stringify(kept)}`,
+      )
+      await page.click('#notice button.try[data-netuid="114"]')
+      await page.waitForFunction(
+        () => location.search.includes('subnet=114') && document.querySelector('.results .bank'),
+        { timeout: 30_000 },
+      )
       expect((await textOf(page, '#at-age')).includes('state: block'), 'a bundled subnet after it')
       return { notice }
     }),
