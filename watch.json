@@ -1,0 +1,260 @@
+[
+ {
+  "spec": 602,
+  "from": 601,
+  "published": "2026-12-22T21:37:57Z",
+  "started": "2026-12-23T23:21:02.339Z",
+  "finished": "2026-12-23T23:24:55.364Z",
+  "delayMinutes": null,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9780833,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 440,
+     "equal": 440
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9780903,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 454,
+     "equal": 454
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9780867,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ },
+ {
+  "spec": 603,
+  "from": 602,
+  "published": "2026-12-27T19:56:15Z",
+  "started": "2026-12-27T19:58:35.948Z",
+  "finished": "2026-12-27T20:02:36.443Z",
+  "delayMinutes": 6,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9816113,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 439,
+     "equal": 439
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9816183,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 453,
+     "equal": 453
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9816147,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ },
+ {
+  "spec": 604,
+  "from": 603,
+  "published": "2026-12-29T19:21:47Z",
+  "started": "2026-12-29T23:54:45.355Z",
+  "finished": "2026-12-29T23:58:08.652Z",
+  "delayMinutes": 276,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9830513,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 436,
+     "equal": 436
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9830223,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 453,
+     "equal": 453
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9830187,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ },
+ {
+  "spec": 606,
+  "from": 604,
+  "published": "2026-12-30T17:54:07Z",
+  "started": "2026-12-30T22:01:38.362Z",
+  "finished": "2026-12-30T22:12:31.147Z",
+  "delayMinutes": 258,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9833753,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 409,
+     "equal": 409
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9833823,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 453,
+     "equal": 453
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9833787,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ },
+ {
+  "spec": 607,
+  "from": 606,
+  "published": "2026-12-30T18:22:38Z",
+  "started": "2026-12-30T23:58:18.510Z",
+  "finished": "2026-12-31T00:02:07.430Z",
+  "delayMinutes": 339,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9834113,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 409,
+     "equal": 409
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9834183,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 453,
+     "equal": 453
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9834147,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ },
+ {
+  "spec": 608,
+  "from": 607,
+  "published": "2026-12-31T21:40:15Z",
+  "started": "2027-01-01T00:24:56.641Z",
+  "finished": "2027-01-01T00:30:46.761Z",
+  "delayMinutes": 171,
+  "subnets": [
+   {
+    "netuid": 114,
+    "block": 9844193,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 412,
+     "equal": 412
+    }
+   },
+   {
+    "netuid": 44,
+    "block": 9844263,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 453,
+     "equal": 453
+    }
+   },
+   {
+    "netuid": 80,
+    "block": 9844227,
+    "lose": 0,
+    "gain": 0,
+    "pots": [],
+    "control": {
+     "entries": 443,
+     "equal": 443
+    }
+   }
+  ]
+ }
+]
